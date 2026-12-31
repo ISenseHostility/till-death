@@ -301,6 +301,8 @@ final class Pictures {
 		for (int i = 0; i < blocks.size(); i++) {
 			this.test.command("setblock %d %d %d %s", x - 7 + i % 8 * 2, y + i / 8 * 2, z - 4 - i / 8, BuiltInRegistries.BLOCK.getKey(blocks.get(i)));
 		}
+		// The first thing ever built here: it takes a while until it has been lit, and drawn.
+		this.test.stage.waitTicks(100);
 		this.shoot("blocks", new Vec3(x + 0.5, y + 3.6, z + 1.6), new Vec3(x + 0.5, y + 1, z - 4.5));
 
 		// How they look next to more of the same
@@ -309,6 +311,7 @@ final class Pictures {
 			int left = x - 16 + i * 5;
 			this.test.command("fill %d %d %d %d %d %d tilldeath:%s", left, y, z + 12, left + 3, y + 3, z + 12, walls[i]);
 		}
+		this.test.stage.waitTicks(60);
 		this.shoot("walls", new Vec3(x + 1, y + 4, z - 5), new Vec3(x + 1, y + 1.5, z + 12));
 
 		// An organ, with everything that belongs to it
