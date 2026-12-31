@@ -283,7 +283,8 @@ final class Checks {
 		this.test.stage.waitTicks(2);
 		this.test.stage.setScreen(() -> null);
 		this.test.stage.waitFor(client -> client.player != null && client.player.isAlive(), 600);
-		this.test.stage.waitTicks(10);
+		// Newer versions let nothing at all happen to somebody until their game has shown them the world, or 60 ticks have passed.
+		this.test.stage.waitTicks(80);
 	}
 
 	// ---- The fight
@@ -386,6 +387,7 @@ final class Checks {
 		this.choking(church);
 		this.dance(church);
 		this.leaving(church, mourns);
+		this.lost(church, mourns);
 		this.interrupted(church);
 		this.ending(church);
 	}
@@ -619,7 +621,12 @@ final class Checks {
 			return null;
 		});
 		// Whatever she has just begun, she finishes first.
-		int waited = this.until(widow -> widow.doing() == Widow.Doing.FLYING, 150);
+		int waited = -1;
+		for (int i = 0; i < 150 && waited < 0; i++) {
+			this.survive();
+			waited = this.of(Widow.class, widow -> widow.doing() == Widow.Doing.FLYING, false) ? i : -1;
+			this.test.stage.waitTick();
+		}
 		check(waited >= 0 && this.of(Widow.class, Widow::isFurious, false), "below half she takes wing, after %d ticks", waited);
 	}
 
@@ -647,6 +654,25 @@ final class Checks {
 			this.test.stage.waitTick();
 		}
 		return check(waited >= 0, "%s is put away after %d ticks", what.getClass().getSimpleName(), waited);
+	}
+
+	/** The player loses. Whoever comes to look afterwards finds everything as it was. */
+	private void lost(Frame church, BlockPos mourns) {
+		this.test.command("gamemode survival @a");
+		this.survive();
+		this.go(church, 0, 16);
+		check(this.untilShe(one -> Song.BATTLE.contains(one.song()), 300) >= 0, "she fights once more");
+		this.test.ask(level -> {
+			this.one(level, Widow.class).setHealth(180);
+			return null;
+		});
+		this.test.command("kill @a");
+		this.comeBack();
+		this.test.command("gamemode spectator @a");
+		this.test.goTo(true, Vec3.atBottomCenterOf(church.pos(0, 8, 14)));
+		int waited = this.until(Widow::isMourning, 400);
+		check(waited >= 0 && this.of(Widow.class, one -> one.getHealth() == one.getMaxHealth() && one.blockPosition().distSqr(mourns) <= 1, false), "after the player has died she mourns again in full health, seen after %d ticks", waited);
+		check(this.sounding().isEmpty() && this.of(Organist.class, one -> one.song() == Song.VESPER && !one.isFighting(), false), "to vesper");
 	}
 
 	/** The world is closed in the middle of the fight, and opened again. */
@@ -813,6 +839,21 @@ final class Checks {
 		this.band();
 	}
 
+	/** A floor of eleven by eleven to land on, in a place that stays loaded until it is told otherwise. */
+	private void lay(String world, int x, int z, String of) {
+		String there = "execute in minecraft:" + world + " run ";
+		this.test.game.runCommand(there + DeathTest.at("forceload add %d %d %d %d", x, z, x + 10, z + 10));
+		for (int i = 0; i < 1200 && !this.test.game.computeOnServer(server -> {
+			ServerLevel level = world.equals("overworld") ? server.overworld() : server.getLevel(Level.END);
+			return level.hasChunk(x >> 4, z >> 4) && level.hasChunk(x + 10 >> 4, z >> 4) && level.hasChunk(x >> 4, z + 10 >> 4) && level.hasChunk(x + 10 >> 4, z + 10 >> 4);
+		}); i++) {
+			this.test.stage.waitTick();
+		}
+		this.test.stage.waitTicks(10);
+		this.test.game.runCommand(there + DeathTest.at("fill %d 200 %d %d 204 %d minecraft:air", x, z, x + 10, z + 10));
+		this.test.game.runCommand(there + DeathTest.at("fill %d 199 %d %d 199 %d minecraft:%s", x, z, x + 10, z + 10, of));
+	}
+
 	private void following() {
 		this.stand(14, 0);
 		int waited = this.test.waitUntil(level -> this.apart() < 5, 200);
@@ -827,38 +868,41 @@ final class Checks {
 		check(this.isFollowing(), "asked again, she comes");
 
 		// Far away
-		this.test.command("fill 895 199 495 905 199 505 minecraft:deepslate_tiles");
-		this.test.command("tp @a 900.5 230 500.5");
-		this.test.stage.waitFor(client -> client.level.getChunkSource().hasChunk(56, 31), 1200);
-		this.test.command("fill 895 199 495 905 199 505 minecraft:deepslate_tiles");
-		this.test.command("tp @a 900.5 200 500.5");
+		this.lay("overworld", 895, 495, "deepslate_tiles");
+		this.lay("the_end", 1995, -5, "end_stone");
+		this.lay("overworld", 495, 495, "deepslate_tiles");
 		this.stage = new Vec3(900.5, 200, 500.5);
+		this.test.go(this.stage);
 		waited = this.test.waitUntil(level -> this.apart() < 6, 200);
 		check(waited >= 0, "400 blocks further on she is there again, after %d ticks, %.1f blocks apart", waited, this.apart());
 
-		// To another world and back, on her own feet: she does not follow ghosts.
-		this.test.game.runCommand("execute in minecraft:the_end run forceload add 1995 -5 2005 5");
-		this.test.game.runCommand("execute in minecraft:overworld run forceload add 480 480 520 520");
-		for (int i = 0; i < 1200 && !this.test.game.computeOnServer(server -> server.getLevel(Level.END).hasChunk(125, 0) && server.getLevel(Level.END).hasChunk(124, -1) && server.overworld().hasChunk(31, 31)); i++) {
-			this.test.stage.waitTick();
+		// To another world and back. By command, that is between two ticks, and more than once: it is a close thing.
+		Vec3 end = new Vec3(2000.5, 200, 0.5);
+		for (int i = 0; i < 4; i++) {
+			Vec3 from = this.stage;
+			this.stage = end;
+			this.test.goTo(true, end);
+			waited = this.test.waitUntil(level -> this.apart() < 8, 200);
+			boolean isThere = check(waited >= 0 && this.test.askPlayer(player -> player.level().dimension() == Level.END), "she comes to the End as well, after %d ticks", waited);
+			check(this.test.askPlayer(player -> {
+				Organist organist = this.one((ServerLevel) player.level(), Organist.class);
+				return organist != null && organist.isWedTo(player) && organist.fondness() == Organist.WON_OVER;
+			}), "and remembers everything");
+			this.stage = isThere ? this.heart : from;
+			this.test.goTo(false, this.stage);
+			waited = this.test.waitUntil(level -> this.apart() < 8, 200);
+			if (isThere) {
+				check(waited >= 0, "and back, after %d ticks", waited);
+			} else {
+				check(false, "she had been left behind, and is %s where she was", waited >= 0 ? "still" : "not even");
+			}
+			this.stage = this.heart;
+			this.test.go(this.heart);
+			this.test.waitUntil(level -> this.apart() < 8, 200);
 		}
-		this.test.stage.waitTicks(20);
-		this.test.game.runCommand("execute in minecraft:the_end run fill 1995 200 -5 2005 204 5 minecraft:air");
-		this.test.game.runCommand("execute in minecraft:the_end run fill 1995 199 -5 2005 199 5 minecraft:end_stone");
-		this.stage = new Vec3(2000.5, 200, 0.5);
-		this.test.goTo(true, this.stage);
-		waited = this.test.waitUntil(level -> this.apart() < 8, 200);
-		check(waited >= 0 && this.test.askPlayer(player -> player.level().dimension() == Level.END), "she comes to the End as well, after %d ticks", waited);
-		check(this.test.askPlayer(player -> {
-			Organist organist = this.one((ServerLevel) player.level(), Organist.class);
-			return organist != null && organist.isWedTo(player) && organist.fondness() == Organist.WON_OVER;
-		}), "and remembers everything");
-		this.stage = this.heart;
-		this.test.goTo(false, this.heart);
-		waited = this.test.waitUntil(level -> this.apart() < 8, 200);
-		check(waited >= 0, "and back, after %d ticks", waited);
 		this.test.game.runCommand("execute in minecraft:the_end run forceload remove 1995 -5 2005 5");
-		this.test.game.runCommand("execute in minecraft:overworld run forceload remove 480 480 520 520");
+		this.test.game.runCommand("execute in minecraft:overworld run forceload remove 895 495 905 505");
+		this.test.game.runCommand("execute in minecraft:overworld run forceload remove 495 495 505 505");
 		int[] everywhere = this.test.game.computeOnServer(server -> {
 			int count = 0;
 			for (ServerLevel level : server.getAllLevels()) {

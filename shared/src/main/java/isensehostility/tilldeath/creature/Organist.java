@@ -471,9 +471,13 @@ public class Organist extends Beast implements Motion.Maker {
 			if (beloved == null) {
 				continue;
 			}
-			if (!beloved.isAlive() || beloved.isSpectator()) {
-				// Dead, watching the credits, or a ghost. Nothing else keeps this place loaded, and she would be left behind in it.
+			if (one.tickCount % 20 == 0 || !beloved.isAlive() || beloved.isSpectator()) {
+				// Whoever leaves takes along what keeps this place loaded, at times before anyone has looked after her here. So
+				// she keeps it loaded herself.
 				Game.stay(here, one);
+			}
+			if (!beloved.isAlive() || beloved.isSpectator()) {
+				// Dead, watching the credits, or a ghost: she waits.
 				continue;
 			}
 			ServerLevel there = (ServerLevel) beloved.level();
