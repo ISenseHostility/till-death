@@ -235,8 +235,10 @@ final class Checks {
 		});
 	}
 
+	/** Waits for the Widow. Nobody dies of waiting: she goes on fighting meanwhile. */
 	private int until(Predicate<Widow> what, int ticks) {
 		return this.test.waitUntil(level -> {
+			this.heal(DeathTest.player(level));
 			Widow widow = this.one(level, Widow.class);
 			return widow != null && what.test(widow);
 		}, ticks);
@@ -365,9 +367,9 @@ final class Checks {
 		check(this.of(Widow.class, one -> one.isMourning() && one.getHealth() == one.getMaxHealth(), false), "somebody in creative cannot wake her");
 
 		// In through the door
+		this.go(church, 0, 2);
 		this.test.command("gamemode survival @a");
 		this.test.hold(ItemStack.EMPTY);
-		this.go(church, 0, 2);
 		this.test.stage.waitTicks(30);
 		check(this.of(Widow.class, Widow::isMourning, false), "from the door she does not notice anyone");
 		int heard = this.test.told.size();
@@ -402,10 +404,16 @@ final class Checks {
 	/** Heals the player each tick, so that the fight goes on for as long as it has to. */
 	private void survive() {
 		this.test.askPlayer(player -> {
-			player.setHealth(player.getMaxHealth());
-			player.getFoodData().setFoodLevel(20);
+			this.heal(player);
 			return null;
 		});
+	}
+
+	private void heal(ServerPlayer player) {
+		if (player.isAlive()) {
+			player.setHealth(player.getMaxHealth());
+			player.getFoodData().setFoodLevel(20);
+		}
 	}
 
 	private void choking(Frame church) {
@@ -614,20 +622,19 @@ final class Checks {
 		most = this.loss(1000);
 		check(most > 5 && most <= 32 * 1.01F, "1000 damage take %.1f at once", most);
 
-		// Below half
-		this.until(widow -> widow.doing() == Widow.Doing.STALKING, 300);
-		this.test.ask(level -> {
-			this.one(level, Widow.class).setHealth(100);
-			return null;
-		});
-		// Whatever she has just begun, she finishes first.
-		int waited = -1;
-		for (int i = 0; i < 150 && waited < 0; i++) {
-			this.survive();
-			waited = this.of(Widow.class, widow -> widow.doing() == Widow.Doing.FLYING, false) ? i : -1;
-			this.test.stage.waitTick();
-		}
-		check(waited >= 0 && this.of(Widow.class, Widow::isFurious, false), "below half she takes wing, after %d ticks", waited);
+		// Below half. She does this once in a fight, and has done it by now: the choking took more than half of her. So it is given
+		// back to her, at a moment in which nothing keeps her from it.
+		int waited = this.until(widow -> {
+			if (widow.doing() != Widow.Doing.STALKING) {
+				return false;
+			}
+			check((boolean) DeathTest.peek(widow, "isRoused"), "she has been below half before");
+			DeathTest.poke(widow, "isRoused", false);
+			widow.setHealth(100);
+			return true;
+		}, 300);
+		this.test.stage.waitTicks(2);
+		check(waited >= 0 && this.of(Widow.class, one -> one.isFurious() && one.doing() == Widow.Doing.FLYING, false), "below half she takes wing at once: %s", this.of(Widow.class, one -> one.doing().toString(), "gone"));
 	}
 
 	private void leaving(Frame church, BlockPos mourns) {
@@ -786,6 +793,8 @@ final class Checks {
 			return null;
 		});
 		this.test.stage.waitTicks(5);
+		// The land around has only just been made, and she may take a moment to be seen in it.
+		this.test.waitUntil(level -> this.one(level, Organist.class) != null, 100);
 		check(this.of(Organist.class, one -> !one.isBound() && !one.isWed() && one.fondness() == 0, false), "an Organist who belongs to nobody");
 		this.offer(ItemStack.EMPTY);
 		this.offer(new ItemStack(Items.ROTTEN_FLESH));
@@ -839,7 +848,29 @@ final class Checks {
 		this.band();
 	}
 
-	/** A floor of eleven by eleven to land on, in a place that stays loaded until it is told otherwise. */
+	/**
+	 * Sends the player to another world the way a typed command does. Those come in while the server waits for its next tick, and
+	 * it spends that time on whatever its chunks have left to do. Elsewhere this test lets the next tick begin at once.
+	 */
+	private void depart(String world, Vec3 to) {
+		this.test.game.runOnServer(server -> {
+			server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "execute in minecraft:" + world + " run " + DeathTest.at("tp @a %.2f %.2f %.2f", to.x, to.y, to.z));
+			for (int i = 0; i < 50; i++) {
+				for (ServerLevel level : server.getAllLevels()) {
+					while (level.getChunkSource().pollTask()) {
+						Thread.onSpinWait();
+					}
+				}
+				try {
+					Thread.sleep(1);
+				} catch (InterruptedException e) {
+					throw new IllegalStateException(e);
+				}
+			}
+		});
+	}
+
+	/** A floor of eleven by eleven to land on. The place is not kept loaded afterwards: nobody may owe it to the test that they are not lost. */
 	private void lay(String world, int x, int z, String of) {
 		String there = "execute in minecraft:" + world + " run ";
 		this.test.game.runCommand(there + DeathTest.at("forceload add %d %d %d %d", x, z, x + 10, z + 10));
@@ -852,6 +883,7 @@ final class Checks {
 		this.test.stage.waitTicks(10);
 		this.test.game.runCommand(there + DeathTest.at("fill %d 200 %d %d 204 %d minecraft:air", x, z, x + 10, z + 10));
 		this.test.game.runCommand(there + DeathTest.at("fill %d 199 %d %d 199 %d minecraft:%s", x, z, x + 10, z + 10, of));
+		this.test.game.runCommand(there + DeathTest.at("forceload remove %d %d %d %d", x, z, x + 10, z + 10));
 	}
 
 	private void following() {
@@ -881,6 +913,7 @@ final class Checks {
 		for (int i = 0; i < 4; i++) {
 			Vec3 from = this.stage;
 			this.stage = end;
+			this.depart("the_end", end);
 			this.test.goTo(true, end);
 			waited = this.test.waitUntil(level -> this.apart() < 8, 200);
 			boolean isThere = check(waited >= 0 && this.test.askPlayer(player -> player.level().dimension() == Level.END), "she comes to the End as well, after %d ticks", waited);
@@ -889,6 +922,7 @@ final class Checks {
 				return organist != null && organist.isWedTo(player) && organist.fondness() == Organist.WON_OVER;
 			}), "and remembers everything");
 			this.stage = isThere ? this.heart : from;
+			this.depart("overworld", this.stage);
 			this.test.goTo(false, this.stage);
 			waited = this.test.waitUntil(level -> this.apart() < 8, 200);
 			if (isThere) {
@@ -900,9 +934,6 @@ final class Checks {
 			this.test.go(this.heart);
 			this.test.waitUntil(level -> this.apart() < 8, 200);
 		}
-		this.test.game.runCommand("execute in minecraft:the_end run forceload remove 1995 -5 2005 5");
-		this.test.game.runCommand("execute in minecraft:overworld run forceload remove 895 495 905 505");
-		this.test.game.runCommand("execute in minecraft:overworld run forceload remove 495 495 505 505");
 		int[] everywhere = this.test.game.computeOnServer(server -> {
 			int count = 0;
 			for (ServerLevel level : server.getAllLevels()) {
