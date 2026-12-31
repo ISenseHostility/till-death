@@ -6,7 +6,7 @@
 **Somebody in the outer End is playing the organ. She would like to stop.**<br>
 Walk in on a funeral, choke the music, bury the Widow, and marry the Organist.
 
-[![Build](https://github.com/ISenseHostility/Till-Death/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/ISenseHostility/Till-Death/actions/workflows/build.yml)
+[![Build](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8a57d8?labelColor=1a0f2e)](LICENSE)
 [![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-ea4b7c?labelColor=1a0f2e)](CHANGELOG.md)
 ![Client and server](https://img.shields.io/badge/needed_on-client_%26_server-a35384?labelColor=1a0f2e)
@@ -261,6 +261,6 @@ Releases are made by hand: **Actions → Publish to CurseForge → Run workflow*
 
 <p align="center"><img src="branding/divider.gif" alt=""></p>
 
-Found something wrong, or have an idea? [Open an issue](https://github.com/ISenseHostility/Till-Death/issues/new/choose). Pull requests are welcome.
+Found something wrong, or have an idea? [Open an issue](https://github.com/ISenseHostility/till-death/issues/new/choose). Pull requests are welcome.
 
 Till Death is made by **ISenseHostility** and free under the [MIT license](LICENSE). What changed in each version is in the [changelog](CHANGELOG.md). Not an official Minecraft product, and not approved by or associated with Mojang or Microsoft.

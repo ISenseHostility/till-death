@@ -35,7 +35,7 @@ sourceSets.main {
 clientSet.java.srcDirs rootProject.file('shared/src/client/java'), "$common/client/java"
 clientSet.resources.srcDirs "$common/client/resources"
 
-// -Ppart=storm has the game play that part of the tests by itself. They are never in a finished jar.
+// -Ppart=fight has the game play that part of the tests by itself. They are never in a finished jar.
 def part = project.findProperty('part')
 if (part) {
 	clientSet.java.srcDirs rootProject.file('shared/src/stage/java'), "$common/stage/java"
