@@ -109,7 +109,7 @@ final class Props {
 
 	/** Lets it be hurt again at once. */
 	static void expose(Entity one) {
-		one.setInvulnerableTime(0);
+		((net.minecraft.world.entity.LivingEntity) one).damageCooldownTime = 0;
 	}
 
 	static boolean isResting(ServerPlayer player, ItemStack stack) {

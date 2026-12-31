@@ -51,7 +51,7 @@ final class Pictures {
 		if (which.equals("things")) {
 			return;
 		}
-		this.church = this.test.cathedral(9);
+		this.church = which.equals("readme") ? this.test.cathedral(9, this.test.wellLit()) : this.test.cathedral(9);
 		if (this.church == null) {
 			return;
 		}
@@ -64,7 +64,7 @@ final class Pictures {
 		if (all || which.equals("people")) {
 			this.people();
 		}
-		if (all || which.equals("cathedral")) {
+		if (all || which.equals("readme") || which.equals("cathedral")) {
 			this.cathedral();
 		}
 		if (all || which.equals("readme")) {
@@ -223,6 +223,8 @@ final class Pictures {
 		this.shoot("readme-cathedral-1", this.in(-31, 15, -39), this.in(1, 20, 8));
 		this.shoot("readme-cathedral-2", this.in(-24, 11, -44), this.in(0, 20, 6));
 		this.shoot("readme-cathedral-3", this.in(-43, 18, -28), this.in(0, 19, 12));
+		this.shoot("readme-cathedral-4", this.in(31, 15, -39), this.in(-1, 20, 8));
+		this.shoot("readme-cathedral-5", this.in(43, 18, -28), this.in(0, 19, 12));
 		this.zoom(70);
 		this.width = 1280;
 		this.height = 720;

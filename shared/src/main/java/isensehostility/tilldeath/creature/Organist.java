@@ -468,12 +468,12 @@ public class Organist extends Beast implements Motion.Maker {
 				continue;
 			}
 			ServerPlayer beloved = one.beloved(server);
-			if (beloved != null && !beloved.isAlive()) {
-				// Dead, or watching the credits. Nothing else keeps this place loaded, and she would be left behind in it.
-				Game.stay(here, one);
+			if (beloved == null) {
 				continue;
 			}
-			if (beloved == null || beloved.isSpectator()) {
+			if (!beloved.isAlive() || beloved.isSpectator()) {
+				// Dead, watching the credits, or a ghost. Nothing else keeps this place loaded, and she would be left behind in it.
+				Game.stay(here, one);
 				continue;
 			}
 			ServerLevel there = (ServerLevel) beloved.level();

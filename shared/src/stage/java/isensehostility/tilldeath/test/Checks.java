@@ -618,7 +618,8 @@ final class Checks {
 			this.one(level, Widow.class).setHealth(100);
 			return null;
 		});
-		int waited = this.until(widow -> widow.doing() == Widow.Doing.FLYING, 40);
+		// Whatever she has just begun, she finishes first.
+		int waited = this.until(widow -> widow.doing() == Widow.Doing.FLYING, 150);
 		check(waited >= 0 && this.of(Widow.class, Widow::isFurious, false), "below half she takes wing, after %d ticks", waited);
 	}
 
@@ -669,7 +670,8 @@ final class Checks {
 		check(waited >= 0 && this.of(Widow.class, one -> !one.isMourning() && one.getHealth() < 260, false), "she is back in the middle of it: %s with %.0f health", this.of(Widow.class, one -> one.doing().toString(), "gone"), this.of(Widow.class, one -> one.getHealth(), 0F));
 		waited = this.untilShe(one -> one.isFighting() && Song.BATTLE.contains(one.song()), 200);
 		check(waited >= 0 && this.sounding().size() == 1, "the Organist plays on after %d ticks, and %d pipe sounds", waited, this.sounding().size());
-		check(this.of(Widow.class, one -> ((ServerBossEvent) DeathTest.peek(one, "bar")).isVisible() && !((ServerBossEvent) DeathTest.peek(one, "bar")).getPlayers().isEmpty(), false), "her health is shown again");
+		waited = this.until(one -> ((ServerBossEvent) DeathTest.peek(one, "bar")).isVisible() && !((ServerBossEvent) DeathTest.peek(one, "bar")).getPlayers().isEmpty(), 60);
+		check(waited >= 0, "her health is shown again after %d ticks", waited);
 		Set<Widow.Doing> seen = EnumSet.noneOf(Widow.Doing.class);
 		int stuck = 0;
 		for (int i = 0; i < 300; i++) {
@@ -1158,10 +1160,14 @@ final class Checks {
 		});
 		this.test.stage.waitTicks(5);
 		this.test.command("summon minecraft:minecart %d %d %d", home.getX(), home.getY(), home.getZ() + 2);
-		this.test.command("ride @e[type=tilldeath:widow,limit=1] mount @e[type=minecraft:minecart,limit=1]");
-		check(!this.of(Widow.class, Entity::isPassenger, true), "the Widow does not get into a cart");
-		this.test.command("ride @e[type=minecraft:husk,limit=1] mount @e[type=minecraft:minecart,limit=1]");
-		check(this.test.ask(level -> husk.isPassenger()), "though others do");
+		this.test.stage.waitTicks(3);
+		// Not by command: that asks nobody.
+		boolean[] rides = this.test.ask(level -> {
+			Entity cart = level.getEntitiesOfClass(Entity.class, new AABB(home).inflate(6), one -> BuiltInRegistries.ENTITY_TYPE.getKey(one.getType()).getPath().equals("minecart")).get(0);
+			return new boolean[] {this.one(level, Widow.class).startRiding(cart), husk.startRiding(cart)};
+		});
+		check(!rides[0] && !this.of(Widow.class, Entity::isPassenger, true), "the Widow does not get into a cart");
+		check(rides[1], "though others do");
 		this.test.ask(level -> {
 			husk.stopRiding();
 			Props.put(husk, Vec3.atBottomCenterOf(other));

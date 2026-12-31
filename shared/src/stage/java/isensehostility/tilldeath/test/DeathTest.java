@@ -175,9 +175,29 @@ public class DeathTest implements Stage.Script {
 
 	/** Goes to the nearest cathedral, and measures from its front door. Null if there is none. */
 	Frame cathedral(int around) {
+		return this.cathedral(around, new BlockPos(1600, 64, 300));
+	}
+
+	/** Where the nearest one is whose nave runs from north to south. The game draws whatever faces east or west darkest. */
+	BlockPos wellLit() {
+		this.goTo(true, new Vec3(1600, 110, 300));
+		return this.ask(level -> {
+			for (int i = 0; i < 24; i++) {
+				BlockPos from = new BlockPos((int) (Math.cos(i * 0.9) * (1800 + i * 160)), 64, (int) (Math.sin(i * 0.9) * (1800 + i * 160)));
+				BlockPos found = Props.nearest(level, from, 20);
+				CathedralPiece piece = found == null ? null : Props.piece(level, found);
+				if (piece != null && ((Plot) peek(piece, "plot")).turn() % 2 == 0) {
+					return found;
+				}
+			}
+			return new BlockPos(1600, 64, 300);
+		});
+	}
+
+	Frame cathedral(int around, BlockPos from) {
 		this.goTo(true, new Vec3(1600, 110, 300));
 		long start = System.nanoTime();
-		BlockPos found = this.ask(level -> Props.nearest(level, new BlockPos(1600, 64, 300), 40));
+		BlockPos found = this.ask(level -> Props.nearest(level, from, 40));
 		report("cathedral at %s, found in %.1f s", found == null ? "nowhere" : found.toShortString(), (System.nanoTime() - start) / 1e9);
 		if (!check(found != null, "there is a cathedral")) {
 			return null;
