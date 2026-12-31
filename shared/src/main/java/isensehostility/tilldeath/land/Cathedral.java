@@ -450,8 +450,10 @@ public final class Cathedral {
 				if (r > 5.2) {
 					continue;
 				}
-				boolean isPetal = Math.floorMod(Math.round(Math.atan2(u - 15, a) * 4 / Math.PI), 2) == 0;
-				Block block = r > 4.3 ? Content.CHISELED_BRICKS : r < 0.5 ? Content.ROSE_GLASS : r < 1.5 ? Content.VESPER_GLASS : r < 2.3 ? isPetal ? Content.ROSE_GLASS : Content.BRICKS : isPetal ? Content.ROSE_GLASS : Content.VESPER_GLASS;
+				// One ring around the other, held together by a bit of stone.
+				boolean isStone = r > 4.3 || Math.abs(a) == 2 && Math.abs(u - 15) == 2;
+				boolean isRose = r < 0.5 || r > 1.5 && r < 2.3 || r > 3.3;
+				Block block = isStone ? r > 4.3 ? Content.CHISELED_BRICKS : Content.BRICKS : isRose ? Content.ROSE_GLASS : Content.VESPER_GLASS;
 				this.f.set(a, u, 0, of(block));
 			}
 		}

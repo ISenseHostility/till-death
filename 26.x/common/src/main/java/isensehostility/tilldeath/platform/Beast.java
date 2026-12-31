@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
@@ -51,6 +52,21 @@ public abstract class Beast extends PathfinderMob {
 	/** Whether it never falls hard. */
 	protected boolean isLight() {
 		return false;
+	}
+
+	/** Whether nothing can carry it off: no boat, no cart and no portal. */
+	protected boolean isRooted() {
+		return false;
+	}
+
+	@Override
+	protected boolean canRide(Entity vehicle) {
+		return !this.isRooted() && super.canRide(vehicle);
+	}
+
+	@Override
+	public boolean canUsePortal(boolean ignorePassenger) {
+		return !this.isRooted() && super.canUsePortal(ignorePassenger);
 	}
 
 	/** Takes the damage, without asking further. */

@@ -38,8 +38,9 @@ public final class Make {
 		return new StairBlock(of.defaultBlockState(), properties) { };
 	}
 
+	/** Stained glass that looks as if there were light behind it. */
 	public static Block glass(BlockBehaviour.Properties properties) {
-		return new GlassBlock(properties);
+		return new GlassBlock(properties.emissiveRendering((state, level, pos) -> true));
 	}
 
 	public static Item.Properties item(String name) {

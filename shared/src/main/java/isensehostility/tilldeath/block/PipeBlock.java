@@ -118,8 +118,9 @@ public class PipeBlock extends PlainBlock {
 	}
 
 	@Override
-	protected boolean isClickable() {
-		return true;
+	protected boolean isClickable(BlockState state, Player player) {
+		// Whoever holds more of them wants to build, not to play.
+		return state.getValue(SOUNDING) || !player.getMainHandItem().is(this.asItem()) && !player.getOffhandItem().is(this.asItem());
 	}
 
 	@Override

@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -56,7 +57,7 @@ public class OrganBlock extends PlainBlock {
 	}
 
 	@Override
-	protected boolean isClickable() {
+	protected boolean isClickable(BlockState state, Player player) {
 		return true;
 	}
 

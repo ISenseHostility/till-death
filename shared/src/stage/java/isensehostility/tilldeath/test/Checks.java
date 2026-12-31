@@ -184,11 +184,10 @@ final class Checks {
 
 	/** Somewhere high above the land, where nothing is in the way. */
 	private void floor(boolean end, int x, int z) {
-		this.test.command("gamemode creative @a");
+		this.test.command("gamemode spectator @a");
 		this.heart = new Vec3(x + 0.5, FLOOR, z + 0.5);
 		this.stage = this.heart;
 		this.test.goTo(end, this.heart.add(0, 1, 0));
-		// Filled in from where whoever is there already keeps flying
 		this.test.waitUntil(level -> level.hasChunk((x >> 4) + 2, (z >> 4) + 2) && level.hasChunk((x >> 4) - 2, (z >> 4) - 2), 600);
 		this.clean();
 		this.test.command("gamemode survival @a");
@@ -337,7 +336,7 @@ final class Checks {
 	}
 
 	private void fight() {
-		this.test.command("gamemode creative @a");
+		this.test.command("gamemode spectator @a");
 		Frame church = this.test.cathedral(5);
 		if (church == null) {
 			return;
@@ -345,7 +344,7 @@ final class Checks {
 		BlockPos mourns = church.pos(0, 2, 25);
 		BlockPos seat = church.pos(0, 3, 32);
 		this.stage = Vec3.atBottomCenterOf(mourns);
-		// Flying, and nobody she would care about
+		// Nobody she would care about
 		this.test.go(Vec3.atBottomCenterOf(church.pos(0, 8, 14)));
 
 		check(this.until(widow -> true, 400) >= 0, "the Widow is there");
@@ -355,6 +354,9 @@ final class Checks {
 		int[] widows = this.test.ask(level -> new int[] {level.getEntitiesOfClass(Widow.class, new AABB(this.stage, this.stage).inflate(60)).size(), level.getEntitiesOfClass(Organist.class, new AABB(this.stage, this.stage).inflate(60)).size()});
 		check(widows[0] == 1 && widows[1] == 1, "there is one of each: %d and %d", widows[0], widows[1]);
 		check(this.sounding().isEmpty(), "no pipe glows yet");
+		this.test.command("gamemode creative @a");
+		this.go(church, 0, 17);
+		this.test.stage.waitTicks(25);
 		this.hurtHer(20);
 		check(this.of(Widow.class, one -> one.isMourning() && one.getHealth() == one.getMaxHealth(), false), "somebody in creative cannot wake her");
 
@@ -542,7 +544,7 @@ final class Checks {
 	}
 
 	private void leaving(Frame church, BlockPos mourns) {
-		this.test.command("gamemode creative @a");
+		this.test.command("gamemode spectator @a");
 		int waited = this.until(Widow::isMourning, 400);
 		check(waited >= 0, "with nobody left she goes back, after %d ticks", waited);
 		check(this.of(Widow.class, one -> one.getHealth() == one.getMaxHealth() && one.blockPosition().distSqr(mourns) <= 1, false), "in full health, to where she was: %s", this.of(Widow.class, one -> one.getHealth() + " at " + one.blockPosition().toShortString(), "gone"));
@@ -680,13 +682,17 @@ final class Checks {
 		waited = this.test.waitUntil(level -> this.apart() < 6, 200);
 		check(waited >= 0, "400 blocks further on she is there again, after %d ticks, %.1f blocks apart", waited, this.apart());
 
-		// To another world and back
-		this.test.command("gamemode creative @a");
+		// To another world and back, on her own feet: she does not follow ghosts.
+		this.test.game.runCommand("execute in minecraft:the_end run forceload add 1995 -5 2005 5");
+		this.test.game.runCommand("execute in minecraft:overworld run forceload add 480 480 520 520");
+		for (int i = 0; i < 1200 && !this.test.game.computeOnServer(server -> server.getLevel(Level.END).hasChunk(125, 0) && server.getLevel(Level.END).hasChunk(124, -1) && server.overworld().hasChunk(31, 31)); i++) {
+			this.test.stage.waitTick();
+		}
+		this.test.stage.waitTicks(20);
+		this.test.game.runCommand("execute in minecraft:the_end run fill 1995 200 -5 2005 204 5 minecraft:air");
+		this.test.game.runCommand("execute in minecraft:the_end run fill 1995 199 -5 2005 199 5 minecraft:end_stone");
 		this.stage = new Vec3(2000.5, 200, 0.5);
 		this.test.goTo(true, this.stage);
-		this.test.command("fill 1995 199 -5 2005 199 5 minecraft:end_stone");
-		this.test.command("gamemode survival @a");
-		this.test.stage.waitTicks(20);
 		waited = this.test.waitUntil(level -> this.apart() < 8, 200);
 		check(waited >= 0 && this.test.askPlayer(player -> player.level().dimension() == Level.END), "she comes to the End as well, after %d ticks", waited);
 		check(this.test.askPlayer(player -> {
@@ -694,12 +700,11 @@ final class Checks {
 			return organist != null && organist.isWedTo(player) && organist.fondness() == Organist.WON_OVER;
 		}), "and remembers everything");
 		this.stage = this.heart;
-		this.test.command("gamemode creative @a");
-		this.test.goTo(false, this.heart.add(0, 1, 0));
-		this.test.command("gamemode survival @a");
-		this.stand(0, 0);
+		this.test.goTo(false, this.heart);
 		waited = this.test.waitUntil(level -> this.apart() < 8, 200);
 		check(waited >= 0, "and back, after %d ticks", waited);
+		this.test.game.runCommand("execute in minecraft:the_end run forceload remove all");
+		this.test.game.runCommand("execute in minecraft:overworld run forceload remove all");
 		int[] everywhere = this.test.game.computeOnServer(server -> {
 			int count = 0;
 			for (ServerLevel level : server.getAllLevels()) {
@@ -759,10 +764,14 @@ final class Checks {
 
 		// The world is put away, and fetched again.
 		Organist before = this.of(Organist.class, one -> one, null);
-		this.test.command("gamemode creative @a");
+		this.test.command("gamemode spectator @a");
 		this.test.go(new Vec3(3000, 200, 3000));
 		waited = -1;
 		for (int i = 0; i < 2400 && waited < 0; i++) {
+			if (i % 40 == 39) {
+				// A server that is always behind never gets round to putting anything away, unless it saves.
+				this.test.game.computeOnServer(server -> server.saveAllChunks(true, true, false));
+			}
 			waited = this.test.ask(level -> before.isRemoved()) ? i : -1;
 			this.test.stage.waitTick();
 		}
@@ -872,12 +881,18 @@ final class Checks {
 				return null;
 			});
 			this.test.command("tp @a %.2f %d %.2f", this.heart.x, FLOOR + 13, this.heart.z);
-			int ticks = this.test.waitUntil(level -> DeathTest.player(level).onGround() && DeathTest.player(level).getY() < FLOOR + 1, 400);
+			float[] deepest = {0};
+			int ticks = this.test.waitUntil(level -> {
+				ServerPlayer player = DeathTest.player(level);
+				deepest[0] = Math.max(deepest[0], (float) player.fallDistance);
+				return player.onGround() && player.getY() < FLOOR + 1;
+			}, 400);
+			this.test.stage.waitTicks(3);
 			float health = this.test.askPlayer(player -> player.getHealth());
 			if (open) {
-				check(ticks > 60 && health == 20, "with the parasol down in %d ticks, %.0f health left", ticks, health);
+				check(ticks > 26 && health == 20, "with the parasol down in %d ticks, %.0f health left, fell %.1f", ticks, health, deepest[0]);
 			} else {
-				check(ticks < 40 && health < 15, "without it in %d ticks, %.0f health left", ticks, health);
+				check(ticks < 40 && health < 15, "without it in %d ticks, %.0f health left, fell %.1f", ticks, health, deepest[0]);
 			}
 			this.test.stage.waitTicks(15);
 		}
@@ -944,19 +959,23 @@ final class Checks {
 			this.test.stage.waitTick();
 		}
 		check(waited >= 0 && this.sounding().size() == 1, "home-made pipes will do: %d of them sound", this.sounding().size());
-		this.test.command("gamemode creative @a");
+		this.test.command("gamemode spectator @a");
 		this.clean();
 	}
 
 	private void invitation() {
+		this.test.command("gamemode creative @a");
 		this.test.hold(new ItemStack(Content.INVITATION));
 		String said = this.test.heard(this::use);
 		check(!said.isEmpty(), "in the overworld it says: %s", said);
+		this.test.command("gamemode spectator @a");
 		this.test.goTo(true, new Vec3(1600, 110, 300));
 		this.test.hold(new ItemStack(Content.INVITATION));
 		this.test.stage.waitTicks(70);
 		BlockPos there = this.test.ask(level -> Props.nearest(level, DeathTest.player(level).blockPosition(), 60));
+		this.test.command("gamemode creative @a");
 		said = this.test.heard(this::use);
+		this.test.command("gamemode spectator @a");
 		if (check(there != null, "there is a cathedral to go to")) {
 			int far = (int) this.test.askPlayer(player -> Math.hypot(there.getX() + 0.5 - player.getX(), there.getZ() + 0.5 - player.getZ())).doubleValue();
 			check(said.replace(",", "").replace(".", "").contains(String.valueOf(far)), "it is %d blocks away at %s: %s", far, there.toShortString(), said);

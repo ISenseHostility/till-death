@@ -37,6 +37,16 @@ public abstract class Gadget extends Item {
 	protected void carried(ServerLevel level, Entity by, ItemStack stack) {
 	}
 
+	/** Whether anything other than time, such as Mending, may repair it. Later versions ask a tag instead. */
+	protected boolean isMendable() {
+		return true;
+	}
+
+	@Override
+	public boolean canBeDepleted() {
+		return this.isMendable() && super.canBeDepleted();
+	}
+
 	protected final void rest(Player player, ItemStack held, int ticks) {
 		player.getCooldowns().addCooldown(this, ticks);
 	}

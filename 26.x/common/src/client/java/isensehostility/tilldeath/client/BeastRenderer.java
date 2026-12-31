@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 
 /** Draws any of our creatures. */
@@ -46,6 +47,12 @@ public class BeastRenderer<T extends Beast & Motion.Maker> extends MobRenderer<T
 		state.motion.headYaw = state.yRot;
 		state.motion.headPitch = state.xRot;
 		beast.move(state.motion, partialTick);
+	}
+
+	/** Their church is a dark one. They are not supposed to vanish in it. */
+	@Override
+	protected int getBlockLightLevel(T beast, BlockPos pos) {
+		return Math.max(12, super.getBlockLightLevel(beast, pos));
 	}
 
 	/** Whatever shines by itself. */

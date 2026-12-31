@@ -79,19 +79,19 @@ final class Pictures {
 		this.shoot("outside-corner", this.in(-34, 20, -44), this.in(0, 15, 8));
 		this.shoot("outside-corner2", this.in(38, 9, -30), this.in(0, 17, 8));
 		this.shoot("outside-front", this.in(0, 12, -40), this.in(0, 18, 0));
-		this.shoot("outside-door", this.in(4, 3, -14), this.in(-1, 11, 0));
+		this.shoot("outside-door", this.in(-2.5, 3, -6.5), this.in(0.5, 9, 1));
+		this.shoot("outside-steps", this.in(9, 6, -17), this.in(0, 1, -5));
 		this.shoot("outside-rose", this.in(0, 15, -12), this.in(0, 15, 0));
 		this.shoot("outside-side", this.in(58, 20, 14), this.in(0, 13, 14));
 		this.shoot("outside-back", this.in(-28, 24, 66), this.in(0, 13, 26));
 		this.shoot("outside-top", this.in(0, 78, 13), this.in(0, 0, 14));
 		this.shoot("outside-far", this.in(-70, 38, -62), this.in(0, 6, 14));
-		this.shoot("outside-below", this.in(44, -14, -26), this.in(0, 0, 14));
 	}
 
 	private void inside() {
 		this.shoot("inside-nave", this.in(0, 3.2, 1), this.in(0, 7, 30));
 		this.shoot("inside-nave-high", this.in(0, 13, 2), this.in(0, 7, 30));
-		this.shoot("inside-arena", this.in(-5, 5, 13), this.in(1, 4, 27));
+		this.shoot("inside-arena", this.in(-3, 5, 13), this.in(0.5, 4, 27));
 		this.shoot("inside-choir", this.in(3, 5, 20), this.in(0, 7, 34));
 		this.shoot("inside-organ", this.in(0, 7, 27), this.in(0, 7, 34));
 		this.shoot("inside-back", this.in(0, 8, 30), this.in(0, 12, 0));
@@ -150,7 +150,7 @@ final class Pictures {
 		this.moment("widow-rising", Widow.Doing.RISING, 20, eye, stands);
 		this.moment("widow-raising", Widow.Doing.SWEEPING, 9, eye, stands);
 		this.moment("widow-sweeping", Widow.Doing.SWEEPING, 15, eye, stands);
-		this.moment("widow-lunging", Widow.Doing.LUNGING, 12, this.in(-3.4, 2.8, 17.4), stands);
+		this.moment("widow-lunging", Widow.Doing.LUNGING, 12, this.in(3.4, 2.8, 17.4), stands);
 		this.moment("widow-casting", Widow.Doing.CASTING, 16, eye, stands);
 		this.moment("widow-flying", Widow.Doing.FLYING, 14, eye, stands);
 		this.moment("widow-reeling", Widow.Doing.REELING, 20, eye, stands);
@@ -208,15 +208,15 @@ final class Pictures {
 		for (int i = 0; i < blocks.size(); i++) {
 			this.test.command("setblock %d %d %d %s", x - 7 + i % 8 * 2, y + i / 8 * 2, z - 4 - i / 8, BuiltInRegistries.BLOCK.getKey(blocks.get(i)));
 		}
-		this.shoot("blocks", new Vec3(x + 0.5, y + 3.4, z + 4.5), new Vec3(x + 0.5, y + 1, z - 5));
+		this.shoot("blocks", new Vec3(x + 0.5, y + 3.6, z + 1.6), new Vec3(x + 0.5, y + 1, z - 4.5));
 
 		// How they look next to more of the same
 		String[] walls = {"mourning_bricks", "cracked_mourning_bricks", "chiseled_mourning_bricks", "mourning_pillar", "mourning_tiles", "rose_glass", "vesper_glass"};
 		for (int i = 0; i < walls.length; i++) {
-			int left = x - 17 + i * 5;
+			int left = x - 16 + i * 5;
 			this.test.command("fill %d %d %d %d %d %d tilldeath:%s", left, y, z + 12, left + 3, y + 3, z + 12, walls[i]);
 		}
-		this.shoot("walls", new Vec3(x + 0.5, y + 3, z), new Vec3(x + 0.5, y + 1.5, z + 12));
+		this.shoot("walls", new Vec3(x + 1, y + 4, z - 5), new Vec3(x + 1, y + 1.5, z + 12));
 
 		// An organ, with everything that belongs to it
 		this.test.command("fill %d %d %d %d %d %d minecraft:air", x - 20, y, z - 13, x + 20, y + 8, z + 13);
@@ -246,9 +246,10 @@ final class Pictures {
 			}
 			return null;
 		});
-		this.test.stage.waitTicks(5);
+		this.test.lookAt(new Vec3(x, y + 60, z + 40));
+		// The game has a lot to say about new recipes. It is done after a while.
+		this.test.stage.waitTicks(300);
 		this.test.stage.toggleGui();
-		this.test.stage.runOnClient(client -> client.options.guiScale().set(4));
 		this.test.stage.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
 		this.test.stage.waitTicks(6);
 		this.test.stage.takeScreenshot("items");

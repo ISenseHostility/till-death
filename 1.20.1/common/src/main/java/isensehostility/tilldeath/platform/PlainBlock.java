@@ -25,8 +25,8 @@ public abstract class PlainBlock extends Block {
 		return state;
 	}
 
-	/** Whether using it does anything at all. */
-	protected boolean isClickable() {
+	/** Whether using it does anything at all for this player. */
+	protected boolean isClickable(BlockState state, Player player) {
 		return false;
 	}
 
@@ -40,7 +40,7 @@ public abstract class PlainBlock extends Block {
 
 	@Override
 	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (!this.isClickable()) {
+		if (!this.isClickable(state, player)) {
 			return InteractionResult.PASS;
 		}
 		if (level instanceof ServerLevel server && player instanceof ServerPlayer there) {

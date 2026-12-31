@@ -31,6 +31,16 @@ public class WeddingBand extends Gadget {
 	}
 
 	@Override
+	protected boolean isMendable() {
+		return false;
+	}
+
+	@Override
+	public boolean isBarVisible(ItemStack stack) {
+		return stack.getDamageValue() > 0;
+	}
+
+	@Override
 	public boolean isFoil(ItemStack stack) {
 		return stack.getDamageValue() == 0;
 	}

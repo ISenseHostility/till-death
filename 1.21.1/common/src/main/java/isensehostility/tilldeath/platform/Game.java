@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -110,6 +112,11 @@ public final class Game {
 		entity.teleportTo(to, spot.x, spot.y, spot.z, Set.of(), entity.getYRot(), 0);
 	}
 
+	/** Keeps the place where something stands from being put away for the next 15 seconds. */
+	public static void stay(ServerLevel level, Entity entity) {
+		level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(entity.blockPosition()), 2, entity.blockPosition());
+	}
+
 	public static boolean hurt(ServerLevel level, Entity target, DamageSource source, float damage) {
 		return target.hurt(source, damage);
 	}
@@ -146,7 +153,8 @@ public final class Game {
 	}
 
 	public static void hand(ServerPlayer player, ItemStack stack) {
-		if (!player.getInventory().add(stack)) {
+		// It says yes even when only a part of it has found room.
+		if (!player.getInventory().add(stack) || !stack.isEmpty()) {
 			player.drop(stack, false);
 		}
 	}

@@ -18,7 +18,7 @@ public class Parasol extends Gadget {
 
 	@Override
 	protected void carried(ServerLevel level, Entity by, ItemStack stack) {
-		if (!(by instanceof LivingEntity one) || one.onGround() || one.isInWater() || one.isShiftKeyDown()) {
+		if (!(by instanceof LivingEntity one) || one.onGround() || one.isInWater() || one.isShiftKeyDown() || one.isFallFlying()) {
 			return;
 		}
 		boolean isMain = one.getMainHandItem() == stack;

@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -71,6 +72,8 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 	private int rests;
 	private int alone;
 	private boolean isRoused;
+	/** She has just been loaded, in the middle of a fight. */
+	private boolean isBack;
 	private Vec3 aim = Vec3.ZERO;
 	private final List<Vec3> roses = new ArrayList<>();
 	private final Set<LivingEntity> struck = new HashSet<>();
@@ -153,11 +156,6 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 		return nearest;
 	}
 
-	private Song song(ServerLevel level) {
-		Organist organist = this.organist(level);
-		return organist == null ? Song.SILENCE : organist.song();
-	}
-
 	// ---- One tick at a time
 
 	@Override
@@ -173,6 +171,14 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 			return;
 		}
 
+		if (this.isBack) {
+			this.isBack = false;
+			// She may have been on the wing, inside of a wall.
+			if (!level.noCollision(this, this.getBoundingBox())) {
+				Vec3 altar = this.altar();
+				this.teleportTo(altar.x, altar.y, altar.z);
+			}
+		}
 		Player player = this.rival(level, HALL);
 		if (player == null) {
 			this.getNavigation().stop();
@@ -182,7 +188,11 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 			return;
 		}
 		this.alone = 0;
-		Song song = this.song(level);
+		Organist organist = this.organist(level);
+		if (organist != null && organist.isBound() && !organist.isFighting() && doing != Doing.RISING) {
+			organist.accompany();
+		}
+		Song song = organist == null ? Song.SILENCE : organist.song();
 		if (song == Song.REQUIEM && this.since % 20 == 0 && doing != Doing.REELING) {
 			this.mend(level, 1.5F);
 		}
@@ -530,6 +540,14 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 
 	@Override
 	protected boolean struck(ServerLevel level, DamageSource source, float damage) {
+		if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) {
+			// The End has many edges, and she is not that easy to get rid of.
+			Vec3 altar = this.altar();
+			this.teleportTo(altar.x, altar.y, altar.z);
+			this.setDeltaMovement(Vec3.ZERO);
+			this.fallDistance = 0;
+			return false;
+		}
 		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return this.suffer(level, source, damage);
 		}
@@ -555,8 +573,9 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 
 	@Override
 	public void die(DamageSource source) {
+		boolean wasDead = this.dead;
 		super.die(source);
-		if (!(this.level() instanceof ServerLevel level)) {
+		if (wasDead || !this.dead || !(this.level() instanceof ServerLevel level)) {
 			return;
 		}
 		this.bar.setVisible(false);
@@ -634,6 +653,9 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 		this.isRoused = notes.get("Roused", false);
 		boolean awake = notes.get("Awake", false);
 		this.begin(awake ? Doing.STALKING : Doing.MOURNING);
+		// If nobody is there any more by now, she does not wait long for them.
+		this.alone = awake ? 140 : 0;
+		this.isBack = awake;
 		this.bar.setVisible(awake);
 	}
 
@@ -644,6 +666,11 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 
 	@Override
 	protected boolean isLight() {
+		return true;
+	}
+
+	@Override
+	protected boolean isRooted() {
 		return true;
 	}
 

@@ -132,8 +132,8 @@ public final class Content {
 		CHISELED_BRICKS = block("chiseled_mourning_bricks", Blocks.POLISHED_BLACKSTONE_BRICKS, Block::new);
 		PILLAR = block("mourning_pillar", Blocks.POLISHED_BLACKSTONE_BRICKS, RotatedPillarBlock::new);
 		TILES = block("mourning_tiles", Blocks.POLISHED_BLACKSTONE_BRICKS, Block::new);
-		ROSE_GLASS = block("rose_glass", Blocks.GLASS, p -> Make.glass(p.lightLevel(state -> 3)));
-		VESPER_GLASS = block("vesper_glass", Blocks.GLASS, p -> Make.glass(p.lightLevel(state -> 3)));
+		ROSE_GLASS = block("rose_glass", Blocks.GLASS, p -> Make.glass(p.lightLevel(state -> 7)));
+		VESPER_GLASS = block("vesper_glass", Blocks.GLASS, p -> Make.glass(p.lightLevel(state -> 7)));
 		CANDELABRA = block("candelabra", Blocks.LANTERN, p -> new CandelabraBlock(p.noOcclusion().lightLevel(state -> 14)));
 		ORGAN = block("organ", Blocks.DARK_OAK_PLANKS, p -> new OrganBlock(p.noOcclusion()));
 		ORGAN_PIPE = block("organ_pipe", Blocks.IRON_BLOCK, p -> new PipeBlock(p.strength(3, 6).noOcclusion().lightLevel(state -> state.getValue(PipeBlock.SOUNDING) ? 11 : 0)));

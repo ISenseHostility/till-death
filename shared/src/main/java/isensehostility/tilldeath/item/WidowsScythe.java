@@ -33,10 +33,10 @@ public class WidowsScythe extends Blade {
 		player.setDeltaMovement(look.x * 1.5, Math.max(0.25, look.y * 1.1), look.z * 1.5);
 		player.fallDistance = 0;
 		player.playSound(Noises.WINGS, 1, 0.8F);
+		this.rest(player, held, 90);
 		if (level instanceof ServerLevel server) {
 			server.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + 1, player.getZ(), 18, 0.3, 0.6, 0.3, 0.03);
 			Game.wear(held, player, hand);
-			this.rest(player, held, 90);
 		}
 		return true;
 	}

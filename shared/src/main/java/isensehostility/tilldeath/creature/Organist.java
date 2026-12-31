@@ -11,11 +11,14 @@ import isensehostility.tilldeath.platform.Game;
 import isensehostility.tilldeath.platform.Notes;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -82,7 +85,8 @@ public class Organist extends Beast implements Motion.Maker {
 	private int widowless;
 
 	// Afterwards
-	private final Set<String> presents = new LinkedHashSet<>();
+	/** Who has given her what. Nobody gets anywhere with the presents of another. */
+	private final Map<String, Set<String>> presents = new LinkedHashMap<>();
 	private String spouse = "";
 	private boolean isFollowing;
 	private int nextPresent;
@@ -129,8 +133,13 @@ public class Organist extends Beast implements Motion.Maker {
 		return this.isWed() && player.getUUID().toString().equals(this.spouse);
 	}
 
+	/** How far the one who has got furthest with her has got. */
 	public int fondness() {
-		return this.presents.size();
+		return this.presents.values().stream().mapToInt(Set::size).max().orElse(0);
+	}
+
+	public int fondness(Player of) {
+		return this.presents.getOrDefault(of.getUUID().toString(), Set.of()).size();
 	}
 
 	private void sing(Song song) {
@@ -232,6 +241,8 @@ public class Organist extends Beast implements Motion.Maker {
 		this.quiet(level);
 		this.sing(Song.SILENCE);
 		this.hush = 150;
+		// The rest of it is not played. After that comes the next one.
+		this.bars = 0;
 		for (Widow widow : level.getEntitiesOfClass(Widow.class, this.getBoundingBox().inflate(CHURCH))) {
 			widow.reel(level);
 		}
@@ -457,7 +468,12 @@ public class Organist extends Beast implements Motion.Maker {
 				continue;
 			}
 			ServerPlayer beloved = one.beloved(server);
-			if (beloved == null || !beloved.isAlive() || beloved.isSpectator()) {
+			if (beloved != null && !beloved.isAlive()) {
+				// Dead, or watching the credits. Nothing else keeps this place loaded, and she would be left behind in it.
+				Game.stay(here, one);
+				continue;
+			}
+			if (beloved == null || beloved.isSpectator()) {
 				continue;
 			}
 			ServerLevel there = (ServerLevel) beloved.level();
@@ -465,6 +481,7 @@ public class Organist extends Beast implements Motion.Maker {
 			if (isElsewhere || one.distanceToSqr(beloved) > 20 * 20 && (beloved.onGround() || one.distanceToSqr(beloved) > 48 * 48)) {
 				Vec3 spot = one.beside(there, beloved);
 				one.getNavigation().stop();
+				one.stopRiding();
 				if (isElsewhere) {
 					Game.carry(one, there, spot);
 				} else {
@@ -604,7 +621,8 @@ public class Organist extends Beast implements Motion.Maker {
 			this.say(player, "taken", 2);
 			return;
 		}
-		if (!this.isWed() && this.presents.contains(name)) {
+		Set<String> given = this.presents.computeIfAbsent(player.getUUID().toString(), one -> new LinkedHashSet<>());
+		if (!this.isWed() && given.contains(name)) {
 			this.say(player, "again", 0);
 			return;
 		}
@@ -615,9 +633,9 @@ public class Organist extends Beast implements Motion.Maker {
 			this.say(player, "spoiled", 3);
 			return;
 		}
-		this.presents.add(name);
-		this.hearts(level, Math.min(6, this.fondness() * 2));
-		this.say(player, "present_" + Math.min(WON_OVER, this.fondness()), 0);
+		given.add(name);
+		this.hearts(level, Math.min(6, given.size() * 2));
+		this.say(player, "present_" + Math.min(WON_OVER, given.size()), 0);
 		Game.award(player, "courting");
 	}
 
@@ -626,7 +644,7 @@ public class Organist extends Beast implements Motion.Maker {
 			this.say(player, this.isWedTo(player) ? "already" : "taken.0", 0);
 			return;
 		}
-		if (this.fondness() < WON_OVER) {
+		if (this.fondness(player) < WON_OVER) {
 			// She has had enough of people who simply decide such things.
 			this.say(player, "too_soon", 0);
 			return;
@@ -751,7 +769,7 @@ public class Organist extends Beast implements Motion.Maker {
 		notes.put("SoundingX", this.sounding.getX());
 		notes.put("SoundingY", this.sounding.getY());
 		notes.put("SoundingZ", this.sounding.getZ());
-		notes.put("Presents", String.join(" ", this.presents));
+		notes.put("Presents", this.presents.entrySet().stream().flatMap(one -> one.getValue().stream().map(name -> one.getKey() + "=" + name)).collect(Collectors.joining(" ")));
 		notes.put("Spouse", this.spouse);
 		notes.put("Following", this.isFollowing);
 		notes.put("NextPresent", this.nextPresent);
@@ -769,7 +787,7 @@ public class Organist extends Beast implements Motion.Maker {
 		this.sing(Song.of(notes.get("Song", Song.SILENCE.ordinal())));
 		this.sounding = new BlockPos(notes.get("SoundingX", 0), notes.get("SoundingY", 0), notes.get("SoundingZ", 0));
 		this.presents.clear();
-		Arrays.stream(notes.get("Presents", "").split(" ")).filter(name -> !name.isEmpty()).forEach(this.presents::add);
+		Arrays.stream(notes.get("Presents", "").split(" ")).map(one -> one.split("=", 2)).filter(one -> one.length == 2).forEach(one -> this.presents.computeIfAbsent(one[0], who -> new LinkedHashSet<>()).add(one[1]));
 		this.spouse = notes.get("Spouse", "");
 		this.entityData.set(WED, !this.spouse.isEmpty());
 		this.isFollowing = notes.get("Following", false);

@@ -72,6 +72,7 @@ final class Poses {
 			// She carries it upright, as if it were a cane.
 			turn(rightArm, -0.3F + 0.02F * breath + 0.12F * step, 0, 0.16F);
 			turn(rightHand, -0.6F, 0, 0);
+			place(scythe, 0, 5.2F, -1.5F);
 			turn(scythe, 0.9F, 0.25F, -0.1F);
 			turn(leftArm, 0.05F - 0.02F * breath - 0.25F * step, 0, -0.1F);
 			turn(leftHand, -0.3F, 0, 0.12F);
@@ -79,13 +80,15 @@ final class Poses {
 			if (m.on) {
 				// Both hands on it, and her head down
 				float sigh = Mth.sin(m.age * 0.045F);
-				turn(body, 0.05F + 0.008F * sigh, 0, 0);
-				turn(head, 0.42F + 0.03F * sigh, 0, 0);
-				turn(rightArm, -0.62F, -0.5F, 0);
-				turn(rightHand, -0.62F, -0.35F, 0);
-				turn(scythe, 1.12F, 0.75F, -0.36F);
-				turn(leftArm, -0.7F, 0.55F, 0);
-				turn(leftHand, -0.62F, 0.35F, 0);
+				turn(body, 0.13F + 0.008F * sigh, 0.14F, 0);
+				turn(head, 0.36F + 0.03F * sigh, -0.1F, 0);
+				turn(rightArm, -1.02F, -0.53F, 0);
+				turn(rightHand, -0.05F, -0.25F, 0);
+				// Upright, with its end on the floor
+				place(scythe, 2.29F, 9.62F, 3.34F);
+				turn(scythe, 0.84F, 0.36F, -0.10F);
+				turn(leftArm, -0.89F, 0.36F, 0);
+				turn(leftHand, -0.44F, 0.23F, 0);
 			}
 
 			// Arms up, with something bad about to happen
@@ -120,8 +123,8 @@ final class Poses {
 			float down = -(head.xRot + body.xRot);
 			turn(hair, clamp(down * 0.9F, -0.55F, 0.45F) + 0.06F + 0.1F * stride + 0.015F * breath, 0, 0.02F * step);
 			turn(drape, hair.xRot + 0.03F + 0.03F * stride, 0, 0.02F * step);
-			turn(rightLock, clamp(down, -0.75F, 0.2F) + 0.16F, 0, 0.05F);
-			turn(leftLock, clamp(down, -0.75F, 0.2F) + 0.16F, 0, -0.05F);
+			turn(rightLock, clamp(down, -0.75F, 0.2F) + 0.16F, 0, -0.07F);
+			turn(leftLock, clamp(down, -0.75F, 0.2F) + 0.16F, 0, 0.07F);
 
 			skirt.y = 7 + 1.5F * m.c;
 			skirt.z = -1.5F * m.c * Mth.sin(body.xRot);
@@ -130,6 +133,12 @@ final class Poses {
 			turn(hem, 0.08F * stride + 0.015F * breath, 0.04F * step, 0.05F * Mth.sin(m.walk * 0.5F - 0.8F) * stride);
 			turn(train, -(skirt.xRot + second.xRot + hem.xRot) - 0.03F, 0.12F * Mth.sin(m.walk * 0.5F - 1.4F) * stride, 0);
 		};
+	}
+
+	private static void place(ModelPart part, float x, float y, float z) {
+		part.x = x;
+		part.y = y;
+		part.z = z;
 	}
 
 	/** Neither Mth nor Math has one in every version this is compiled for. */

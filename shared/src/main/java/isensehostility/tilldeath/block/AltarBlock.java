@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -37,7 +38,7 @@ public class AltarBlock extends PlainBlock {
 	}
 
 	@Override
-	protected boolean isClickable() {
+	protected boolean isClickable(BlockState state, Player player) {
 		return true;
 	}
 

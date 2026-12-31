@@ -29,10 +29,10 @@ public class Invitation extends Gadget {
 
 	@Override
 	protected boolean used(Level level, Player player, ItemStack held, InteractionHand hand) {
+		player.playSound(Noises.PAGE, 1, 1);
 		if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer reader)) {
 			return true;
 		}
-		player.playSound(Noises.PAGE, 1, 1);
 		this.rest(player, held, 60);
 		BlockPos there = level.dimension() == Level.END ? server.findNearestMapStructure(CATHEDRALS, player.blockPosition(), 60, false) : null;
 		if (there == null) {
