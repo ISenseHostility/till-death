@@ -42,6 +42,10 @@ The Widow has buried eleven husbands, and the same organist has had to play at e
 <td align="center" width="50%"><img src="branding/shots/widow.png" alt="The Widow in a black gown and a veil, with a scythe in her hand"><br><b>The Widow</b>, who keeps what she takes</td>
 <td align="center" width="50%"><img src="branding/shots/organist.png" alt="The Organist, with violet hair and a very small top hat"><br><b>The Organist</b>, who has had enough of funerals</td>
 </tr>
+<tr>
+<td align="center" width="50%"><img src="branding/shots/playing.png" alt="The Organist on her bench, playing the organ"><br><b>Music</b>, written for this mod</td>
+<td align="center" width="50%"><img src="branding/shots/bride.png" alt="The Organist in a white dress, with a veil and a crown of roses"><br><b>A wedding</b>, if she says yes</td>
+</tr>
 </table>
 
 <h3 align="center"><img src="branding/headings/cathedral.gif" alt="The cathedral"></h3>

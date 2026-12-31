@@ -204,7 +204,11 @@ public final class Stage {
 
 	/** Photographs the game at full size, however small its window. */
 	public Path takeScreenshot(String name) {
-		return this.computeOnClient(client -> Rig.photograph(client, name, 1280, 720));
+		return this.takeScreenshot(name, 1280, 720);
+	}
+
+	public Path takeScreenshot(String name, int width, int height) {
+		return this.computeOnClient(client -> Rig.photograph(client, name, width, height));
 	}
 
 	public StageWorld createWorld(String seed) {

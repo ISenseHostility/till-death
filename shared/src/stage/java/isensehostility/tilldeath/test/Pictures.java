@@ -6,6 +6,8 @@ import isensehostility.tilldeath.creature.Organist;
 import isensehostility.tilldeath.creature.Widow;
 import isensehostility.tilldeath.land.Frame;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,15 +22,27 @@ import net.minecraft.world.phys.Vec3;
 final class Pictures {
 	private static final String NOBODY = "Spouse:\"00000000-0000-0001-0000-000000000001\"";
 
+	/** Those worth taking again after the figures have been drawn anew. */
+	private static final Set<String> AGAIN = Set.of(
+		"widow", "widow-face", "widow-behind", "widow-mourning", "widow-reeling", "widow-lunging", "widow-casting", "organist", "organist-face", "organist-side", "organist-behind", "bride", "bride-face", "bride-behind",
+		"seated-side-vesper", "both", "inside-nave", "inside-choir", "inside-vault", "outside-corner", "outside-front", "outside-rose", "outside-door", "items", "blocks", "walls", "held-widows_scythe", "held-lace_parasol"
+	);
+
 	private final DeathTest test;
 	private Frame church;
+	private Predicate<String> wanted = name -> true;
+	private int width = 1280;
+	private int height = 720;
 
 	Pictures(DeathTest test) {
 		this.test = test;
 	}
 
 	void take(String which) {
-		boolean all = which.isEmpty();
+		boolean all = which.isEmpty() || which.equals("again");
+		if (which.equals("again")) {
+			this.wanted = AGAIN::contains;
+		}
 		this.test.game.runCommand("gamemode spectator @a");
 		this.test.stage.toggleGui();
 		if (all || which.equals("things")) {
@@ -50,6 +64,12 @@ final class Pictures {
 		if (all || which.equals("people")) {
 			this.people();
 		}
+		if (all || which.equals("cathedral")) {
+			this.cathedral();
+		}
+		if (all || which.equals("readme")) {
+			this.readme();
+		}
 	}
 
 	/** A place in the church: across from the middle of the aisle, up from the floor, and deep from the front. */
@@ -64,13 +84,22 @@ final class Pictures {
 	}
 
 	private void shoot(String name, Vec3 from, Vec3 to) {
+		if (!this.wanted.test(name)) {
+			return;
+		}
 		// The eye of whoever looks is above the place where they are.
 		this.test.go(from.add(0, -1.62, 0));
 		this.test.lookAt(to);
 		// Land that has just come into view fades in.
 		this.test.stage.waitTicks(25);
 		this.test.game.waitForChunksRender(60);
-		this.test.stage.takeScreenshot(name);
+		this.test.stage.takeScreenshot(name, this.width, this.height);
+	}
+
+	/** How wide the view is, in degrees. The less, the more of the picture somebody fills without looking bent. */
+	private void zoom(int degrees) {
+		this.test.stage.runOnClient(client -> client.options.fov().set(degrees));
+		this.test.stage.waitTicks(3);
 	}
 
 	// ---- Places
@@ -186,14 +215,76 @@ final class Pictures {
 		this.clear();
 	}
 
+	/** The church itself, from where all of it can be seen. */
+	private void cathedral() {
+		this.width = 1600;
+		this.height = 900;
+		this.zoom(55);
+		this.shoot("readme-cathedral-1", this.in(-31, 15, -39), this.in(1, 20, 8));
+		this.shoot("readme-cathedral-2", this.in(-24, 11, -44), this.in(0, 20, 6));
+		this.shoot("readme-cathedral-3", this.in(-43, 18, -28), this.in(0, 19, 12));
+		this.zoom(70);
+		this.width = 1280;
+		this.height = 720;
+	}
+
+	/** For those who have not decided yet whether they want to go there. */
+	private void readme() {
+		this.wanted = name -> true;
+		this.width = 1600;
+		this.height = 900;
+		this.zoom(65);
+		this.shoot("readme-nave-1", this.in(0, 3.4, 0.5), this.in(0, 6.6, 30));
+		this.shoot("readme-nave-2", this.in(0, 5, 5), this.in(0, 6.5, 30));
+
+		Vec3 stands = this.in(0, 1.07, 19);
+		Vec3 front = this.in(0.9, 2.5, 14.3);
+		Vec3 half = this.in(0.7, 2.9, 15.6);
+		this.test.go(this.in(0, 5, 14));
+		this.clear();
+		this.zoom(36);
+		this.summon("widow", stands, front, "");
+		this.has(Widow.Doing.STALKING);
+		this.test.stage.waitTicks(10);
+		this.shoot("readme-widow-1", front, stands.add(0, 1.3, 0));
+		this.shoot("readme-widow-2", half, stands.add(0, 1.65, 0));
+		this.moment("readme-widow-3", Widow.Doing.CASTING, 16, this.in(0.9, 2.3, 13.4), stands.add(0, 0.3, 0));
+		this.moment("readme-widow-4", Widow.Doing.SWEEPING, 15, this.in(0.9, 2.5, 13.4), stands);
+		this.clear();
+		this.summon("organist", stands, front, "");
+		this.shoot("readme-organist-1", this.in(0.9, 2.4, 14.9), stands.add(0, 1.05, 0));
+		this.shoot("readme-organist-2", this.in(0.7, 2.8, 16), stands.add(0, 1.4, 0));
+		this.clear();
+		this.summon("organist", stands, front, NOBODY);
+		this.shoot("readme-bride-1", this.in(0.9, 2.4, 14.9), stands.add(0, 1.05, 0));
+		this.shoot("readme-bride-2", this.in(0.7, 2.8, 16), stands.add(0, 1.4, 0));
+		this.clear();
+		this.summon("organist", this.in(0, 3, 32), this.in(0, 3, 40), "Seated:1b,Song:" + Song.VESPER.ordinal());
+		this.shoot("readme-organist-3", this.in(3.6, 4.6, 32.1), this.in(0.4, 4.3, 32.6));
+		this.clear();
+		this.summon("widow", this.in(0.85, 1.07, 19), this.in(0.4, 1, 14), "");
+		this.has(Widow.Doing.STALKING);
+		this.summon("organist", this.in(-0.8, 1.07, 18.6), this.in(0, 1, 14), "");
+		this.test.stage.waitTicks(10);
+		this.shoot("readme-both-1", this.in(0.1, 2.5, 13.8), this.in(0.05, 2.3, 19));
+		this.shoot("readme-both-2", this.in(0.1, 2.8, 15.2), this.in(0.05, 2.65, 19));
+		this.clear();
+		this.zoom(70);
+		this.width = 1280;
+		this.height = 720;
+	}
+
 	private void moment(String name, Widow.Doing doing, int ticks, Vec3 from, Vec3 stands) {
+		if (!this.wanted.test(name)) {
+			return;
+		}
 		this.has(Widow.Doing.STALKING);
 		this.test.go(from.add(0, -1.62, 0));
 		this.test.lookAt(stands.add(0, 1.15, 0));
 		this.test.stage.waitTicks(12);
 		this.has(doing);
 		this.test.stage.waitTicks(ticks);
-		this.test.stage.takeScreenshot(name);
+		this.test.stage.takeScreenshot(name, this.width, this.height);
 	}
 
 	// ---- Blocks and things
@@ -252,7 +343,9 @@ final class Pictures {
 		this.test.stage.toggleGui();
 		this.test.stage.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
 		this.test.stage.waitTicks(6);
-		this.test.stage.takeScreenshot("items");
+		if (this.wanted.test("items")) {
+			this.test.stage.takeScreenshot("items");
+		}
 		this.test.stage.setScreen(() -> null);
 		for (Item item : List.of(Content.SCYTHE, Content.PARASOL)) {
 			this.test.hold(new ItemStack(item));
