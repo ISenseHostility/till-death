@@ -72,24 +72,22 @@ final class Poses {
 			// She carries it upright, as if it were a cane.
 			turn(rightArm, -0.3F + 0.02F * breath + 0.12F * step, 0, 0.16F);
 			turn(rightHand, -0.6F, 0, 0);
-			place(scythe, 0, 5.2F, -1.5F);
 			turn(scythe, 0.9F, 0.25F, -0.1F);
 			turn(leftArm, 0.05F - 0.02F * breath - 0.25F * step, 0, -0.1F);
 			turn(leftHand, -0.3F, 0, 0.12F);
 
-			if (m.on) {
-				// Both hands on it, and her head down
-				float sigh = Mth.sin(m.age * 0.045F);
-				turn(body, 0.13F + 0.008F * sigh, 0.14F, 0);
-				turn(head, 0.36F + 0.03F * sigh, -0.1F, 0);
-				turn(rightArm, -1.02F, -0.53F, 0);
-				turn(rightHand, -0.05F, -0.25F, 0);
-				// Upright, with its end on the floor
-				place(scythe, 2.29F, 9.62F, 3.34F);
-				turn(scythe, 0.84F, 0.36F, -0.10F);
-				turn(leftArm, -0.89F, 0.36F, 0);
-				turn(leftHand, -0.44F, 0.23F, 0);
-			}
+			// Both hands on it, and her head down
+			float grief = m.e;
+			float sigh = Mth.sin(m.age * 0.045F);
+			lean(body, grief, 0.13F + 0.008F * sigh, 0.14F, 0);
+			lean(head, grief, 0.26F + 0.03F * sigh, -0.1F, 0);
+			lean(rightArm, grief, -1.02F, -0.53F, 0);
+			lean(rightHand, grief, -0.05F, -0.25F, 0);
+			// Upright, with its end on the floor
+			place(scythe, mix(grief, 0, 2.29F), mix(grief, 5.2F, 9.62F), mix(grief, -1.5F, 3.34F));
+			lean(scythe, grief, 0.84F, 0.36F, -0.10F);
+			lean(leftArm, grief, -0.89F, 0.36F, 0);
+			lean(leftHand, grief, -0.44F, 0.23F, 0);
 
 			// Arms up, with something bad about to happen
 			lean(rightArm, m.a, -2.5F + 0.05F * breath, 0, -0.55F);
@@ -110,7 +108,7 @@ final class Poses {
 			// Low to the ground, or no longer able to stay up
 			body.y += 2.5F * m.c;
 			body.xRot += 0.5F * m.c;
-			head.xRot += (0.35F - 1.05F * m.b) * m.c;
+			head.xRot -= (0.2F + 0.5F * m.b) * m.c;
 			body.zRot += 0.05F * m.c * Mth.sin(m.age * 0.35F) * (1 - m.b);
 			float reeling = m.c * (1 - m.b);
 			lean(rightArm, reeling, -0.95F, 0, 0.25F);
@@ -187,7 +185,7 @@ final class Poses {
 		ModelPart bust = body.getChild("bust");
 		return m -> {
 			bust.xRot = -0.42F;
-			turn(hat, -0.12F, 0, 0.3F);
+			turn(hat, -0.07F, -0.2F, 0.17F);
 			hat.visible = m.look == 0;
 			veil.visible = m.look == 1;
 
@@ -244,7 +242,7 @@ final class Poses {
 				float beat = m.age * 0.16F * m.a;
 				body.xRot = 0.1F + 0.05F * Mth.sin(beat);
 				body.zRot = 0.05F * Mth.sin(beat * 0.5F);
-				turn(head, 0.24F + 0.1F * Mth.sin(beat + 0.6F), 0.12F * Mth.sin(beat * 0.5F), 0.06F * Mth.sin(beat * 0.5F + 0.8F));
+				turn(head, 0.08F + 0.08F * Mth.sin(beat + 0.6F), 0.12F * Mth.sin(beat * 0.5F), 0.06F * Mth.sin(beat * 0.5F + 0.8F));
 				// Up and down the keys, each hand for itself
 				turn(rightArm, -0.62F + 0.05F * Mth.sin(beat * 1.5F), 0.12F + 0.2F * Mth.sin(beat * 0.75F), 0.06F);
 				turn(rightHand, -0.92F + 0.14F * Mth.sin(beat * 3), -0.1F, 0);

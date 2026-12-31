@@ -35,8 +35,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -354,6 +356,7 @@ final class Checks {
 		int[] widows = this.test.ask(level -> new int[] {level.getEntitiesOfClass(Widow.class, new AABB(this.stage, this.stage).inflate(60)).size(), level.getEntitiesOfClass(Organist.class, new AABB(this.stage, this.stage).inflate(60)).size()});
 		check(widows[0] == 1 && widows[1] == 1, "there is one of each: %d and %d", widows[0], widows[1]);
 		check(this.sounding().isEmpty(), "no pipe glows yet");
+		this.reach(church, seat);
 		this.test.command("gamemode creative @a");
 		this.go(church, 0, 17);
 		this.test.stage.waitTicks(25);
@@ -383,6 +386,7 @@ final class Checks {
 		this.choking(church);
 		this.dance(church);
 		this.leaving(church, mourns);
+		this.interrupted(church);
 		this.ending(church);
 	}
 
@@ -404,13 +408,21 @@ final class Checks {
 
 	private void choking(Frame church) {
 		Song before = null;
-		for (String way : List.of("a hand", "a fist", "an arrow")) {
+		long choked = 0;
+		for (String way : List.of("a hand", "a fist", "an arrow", "a hand full of pipes")) {
 			int waited = -1;
 			for (int i = 0; i < 260 && waited < 0; i++) {
 				this.survive();
 				waited = this.of(Organist.class, one -> Song.BATTLE.contains(one.song()), false) ? i : -1;
 				this.test.stage.waitTick();
 			}
+			long since = this.time() - choked;
+			if (before != null) {
+				check(since > 140 && since < 175, "the next song comes %d ticks after she was choked", since);
+			}
+			// Not while she is a cloud of bats, or the numbers do not mean anything.
+			this.until(widow -> widow.doing() == Widow.Doing.STALKING, 200);
+			this.survive();
 			List<BlockPos> feet = this.sounding();
 			Song song = this.of(Organist.class, Organist::song, Song.SILENCE);
 			if (!check(waited >= 0 && feet.size() == 1, "%s after %d ticks, and %d pipe sounds", song, waited, feet.size()) || feet.isEmpty()) {
@@ -422,9 +434,6 @@ final class Checks {
 			DeathTest.report("the pipe at %s is %s long", foot.toShortString(), this.pipe(foot));
 			check(!this.pipe(foot).contains("BROKEN"), "all of it glows");
 
-			// Not while she is a cloud of bats, or the numbers do not mean anything.
-			this.until(widow -> widow.doing() == Widow.Doing.STALKING, 200);
-			this.survive();
 			float whole = this.loss(20);
 			if (way.equals("a hand")) {
 				this.useOn(foot);
@@ -433,10 +442,16 @@ final class Checks {
 					player.level().getBlockState(foot).attack(player.level(), foot, player);
 					return null;
 				});
-			} else {
+			} else if (way.equals("an arrow")) {
 				this.test.command("summon minecraft:arrow %.2f %d %.2f {Motion:[0.0d,-1.0d,0.0d]}", foot.getX() + 0.5, foot.getY() + Integer.parseInt(this.pipe(foot)) + 1, foot.getZ() + 0.5);
 				this.test.waitUntil(level -> !level.getBlockState(foot).getValue(PipeBlock.SOUNDING), 40);
+			} else {
+				this.test.hold(new ItemStack(Content.ORGAN_PIPE));
+				this.useOn(foot);
+				check(this.carried(Content.ORGAN_PIPE.asItem()) == 1, "nothing is built onto a pipe that sounds");
+				this.test.hold(ItemStack.EMPTY);
 			}
+			choked = this.time();
 			check(this.of(Organist.class, one -> one.song() == Song.SILENCE, false), "%s chokes it", way);
 			check(this.of(Widow.class, one -> one.doing() == Widow.Doing.REELING, false), "she reels: %s", this.of(Widow.class, one -> one.doing().toString(), "gone"));
 			check(this.sounding().isEmpty(), "no pipe glows any more");
@@ -448,6 +463,70 @@ final class Checks {
 			int reels = this.until(widow -> widow.doing() != Widow.Doing.REELING, 200);
 			DeathTest.report("she reeled for %d ticks", reels);
 		}
+	}
+
+	private long time() {
+		return this.test.ask(level -> level.getGameTime());
+	}
+
+	/** Whether somebody can stand here, and with their eyes where. Null if not. */
+	private static Vec3 eyes(ServerLevel level, double x, int y, double z) {
+		AABB body = new AABB(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3);
+		return level.noCollision(body) && !level.noCollision(body.move(0, -0.2, 0)) ? new Vec3(x, y + 1.62, z) : null;
+	}
+
+	/** Whether anything of the pipe that stands here can be seen from there, and is no further away than this. */
+	private static boolean sees(ServerLevel level, Vec3 eyes, BlockPos foot, double reach) {
+		for (int up = 0; level.getBlockState(foot.above(up)).is(Content.ORGAN_PIPE); up++) {
+			for (int i = 0; i < 9; i++) {
+				Vec3 at = Vec3.atCenterOf(foot.above(up)).add((i % 3 - 1) * 0.28, 0, (i / 3 - 1) * 0.28);
+				if (eyes.distanceTo(at) <= reach) {
+					BlockPos hit = level.clip(new ClipContext(eyes, at, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, DeathTest.player(level))).getBlockPos();
+					if (hit.getX() == foot.getX() && hit.getZ() == foot.getZ() && level.getBlockState(hit).is(Content.ORGAN_PIPE)) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Any of the pipes may be the one that sounds, so there has to be a way to strike each of them. */
+	private void reach(Frame church, BlockPos seat) {
+		List<String> far = new ArrayList<>();
+		List<String> never = new ArrayList<>();
+		int count = this.test.ask(level -> {
+			int all = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-40, -5, -40), seat.offset(40, 3, 40))) {
+				if (!PipeBlock.isFoot(level.getBlockState(pos))) {
+					continue;
+				}
+				all++;
+				BlockPos foot = pos.immutable();
+				boolean isNear = false;
+				for (int i = 0; i < 21 * 21 * 9 && !isNear; i++) {
+					Vec3 eyes = eyes(level, foot.getX() + 0.5 + (i % 21 - 10) * 0.5, foot.getY() + i / 441 - 6, foot.getZ() + 0.5 + (i / 21 % 21 - 10) * 0.5);
+					isNear = eyes != null && sees(level, eyes, foot, 4.5);
+				}
+				if (isNear) {
+					continue;
+				}
+				boolean isSeen = false;
+				for (int across = -5; across <= 5 && !isSeen; across++) {
+					for (int deep = 2; deep < 33 && !isSeen; deep++) {
+						for (int up = 0; up <= 3 && !isSeen; up++) {
+							BlockPos stands = church.pos(across, up, deep);
+							Vec3 eyes = eyes(level, stands.getX() + 0.5, stands.getY(), stands.getZ() + 0.5);
+							isSeen = eyes != null && sees(level, eyes, foot, 60);
+						}
+					}
+				}
+				(isSeen ? far : never).add(foot.toShortString());
+			}
+			return all;
+		});
+		check(count > 0 && never.isEmpty(), "%d pipes, of which nobody can ever strike %s", count, never);
+		check(far.isEmpty(), "only with a bow: %s", far);
 	}
 
 	/** Lets her do what she likes for a while, and writes down what that is. */
@@ -553,6 +632,62 @@ final class Checks {
 		check(this.sounding().isEmpty(), "no pipe is left glowing");
 	}
 
+	/** Goes far away from something, and waits until the world has put it away. */
+	private boolean abandon(Entity what, Vec3 to) {
+		this.test.command("gamemode spectator @a");
+		this.test.go(to);
+		int waited = -1;
+		for (int i = 0; i < 1200 && waited < 0; i++) {
+			if (i % 20 == 19) {
+				// A server that is always behind never gets round to putting anything away, unless it saves.
+				this.test.game.computeOnServer(server -> server.saveAllChunks(true, true, false));
+			}
+			waited = this.test.ask(level -> what.isRemoved()) ? i : -1;
+			this.test.stage.waitTick();
+		}
+		return check(waited >= 0, "%s is put away after %d ticks", what.getClass().getSimpleName(), waited);
+	}
+
+	/** The world is closed in the middle of the fight, and opened again. */
+	private void interrupted(Frame church) {
+		this.test.command("gamemode survival @a");
+		this.survive();
+		this.go(church, 0, 16);
+		check(this.untilShe(one -> Song.BATTLE.contains(one.song()), 300) >= 0, "another fight begins");
+		this.test.stage.waitTicks(20);
+		Widow before = this.of(Widow.class, one -> one, null);
+		this.test.ask(level -> {
+			// How long it takes the world to do so is not what this is about.
+			DeathTest.poke(before, "alone", -100000);
+			before.setHealth(200);
+			return null;
+		});
+		this.abandon(before, this.stage.add(4000, 60, 0));
+		this.test.command("gamemode survival @a");
+		this.test.go(Vec3.atBottomCenterOf(church.pos(0, 1, 16)));
+		int waited = this.until(widow -> widow != before, 200);
+		check(waited >= 0 && this.of(Widow.class, one -> !one.isMourning() && one.getHealth() < 260, false), "she is back in the middle of it: %s with %.0f health", this.of(Widow.class, one -> one.doing().toString(), "gone"), this.of(Widow.class, one -> one.getHealth(), 0F));
+		waited = this.untilShe(one -> one.isFighting() && Song.BATTLE.contains(one.song()), 200);
+		check(waited >= 0 && this.sounding().size() == 1, "the Organist plays on after %d ticks, and %d pipe sounds", waited, this.sounding().size());
+		check(this.of(Widow.class, one -> ((ServerBossEvent) DeathTest.peek(one, "bar")).isVisible() && !((ServerBossEvent) DeathTest.peek(one, "bar")).getPlayers().isEmpty(), false), "her health is shown again");
+		Set<Widow.Doing> seen = EnumSet.noneOf(Widow.Doing.class);
+		int stuck = 0;
+		for (int i = 0; i < 300; i++) {
+			this.survive();
+			seen.add(this.of(Widow.class, Widow::doing, Widow.Doing.MOURNING));
+			stuck += this.test.ask(level -> {
+				Widow widow = this.one(level, Widow.class);
+				return widow.doing() != Widow.Doing.FLYING && !level.noCollision(widow, widow.getBoundingBox().deflate(0.05)) ? 1 : 0;
+			});
+			this.test.stage.waitTick();
+		}
+		check(seen.size() > 2 && !seen.contains(Widow.Doing.MOURNING) && stuck < 10, "she goes on: %s, in a wall for %d ticks", seen, stuck);
+		// The way to the altar is hers as well.
+		this.test.command("gamemode spectator @a");
+		check(this.until(Widow::isMourning, 400) >= 0, "and gives up as always");
+		check(this.sounding().isEmpty() && this.of(Organist.class, one -> one.song() == Song.VESPER, false), "with nothing left glowing");
+	}
+
 	private void ending(Frame church) {
 		this.test.command("gamemode survival @a");
 		this.survive();
@@ -628,6 +763,21 @@ final class Checks {
 		this.offer(new ItemStack(Items.ROTTEN_FLESH));
 		check(this.carried(Items.ROTTEN_FLESH) == 1 && this.of(Organist.class, Organist::fondness, -1) == 0, "she does not want just anything");
 
+		// What somebody else has given her does not count.
+		this.test.ask(level -> {
+			@SuppressWarnings("unchecked")
+			Map<String, Set<String>> presents = (Map<String, Set<String>>) DeathTest.peek(this.one(level, Organist.class), "presents");
+			presents.put("00000000-0000-0001-0000-000000000001", Set.of("minecraft:poppy", "minecraft:cake", "minecraft:book"));
+			return null;
+		});
+		check(this.of(Organist.class, Organist::fondness, -1) == 3 && this.test.askPlayer(player -> this.one((ServerLevel) player.level(), Organist.class).fondness(player)) == 0, "somebody else has given her presents");
+		this.offer(new ItemStack(Content.WIDOWS_RING));
+		check(!this.of(Organist.class, Organist::isWed, true) && this.carried(Content.WIDOWS_RING) == 1, "which does not help anyone but them");
+		this.test.ask(level -> {
+			((Map<?, ?>) DeathTest.peek(this.one(level, Organist.class), "presents")).clear();
+			return null;
+		});
+
 		// Too soon
 		this.offer(new ItemStack(Content.WIDOWS_RING));
 		check(!this.of(Organist.class, Organist::isWed, true) && this.carried(Content.WIDOWS_RING) == 1, "a stranger's ring she gives back");
@@ -655,6 +805,8 @@ final class Checks {
 		check(waited >= 0 && this.isFollowing(), "after %d ticks the wedding is over, and she comes along", waited);
 
 		this.following();
+		this.cart();
+		this.left();
 		this.home();
 		this.band();
 	}
@@ -703,8 +855,8 @@ final class Checks {
 		this.test.goTo(false, this.heart);
 		waited = this.test.waitUntil(level -> this.apart() < 8, 200);
 		check(waited >= 0, "and back, after %d ticks", waited);
-		this.test.game.runCommand("execute in minecraft:the_end run forceload remove all");
-		this.test.game.runCommand("execute in minecraft:overworld run forceload remove all");
+		this.test.game.runCommand("execute in minecraft:the_end run forceload remove 1995 -5 2005 5");
+		this.test.game.runCommand("execute in minecraft:overworld run forceload remove 480 480 520 520");
 		int[] everywhere = this.test.game.computeOnServer(server -> {
 			int count = 0;
 			for (ServerLevel level : server.getAllLevels()) {
@@ -715,6 +867,43 @@ final class Checks {
 			return new int[] {count};
 		});
 		check(everywhere[0] == 1, "there is still only one of her: %d", everywhere[0]);
+	}
+
+	/** She sits in something, and the player goes. */
+	private void cart() {
+		this.stand(-18, -18);
+		this.test.waitUntil(level -> this.apart() < 5, 200);
+		BlockPos at = this.of(Organist.class, Entity::blockPosition, BlockPos.ZERO);
+		this.test.command("summon minecraft:minecart %d %d %d", at.getX(), at.getY(), at.getZ());
+		this.test.command("ride @e[type=tilldeath:organist,limit=1] mount @e[type=minecraft:minecart,limit=1]");
+		check(this.of(Organist.class, Entity::isPassenger, false), "she sits in a cart");
+		this.stand(18, 18);
+		int waited = this.test.waitUntil(level -> this.apart() < 6, 100);
+		check(waited >= 0 && !this.of(Organist.class, Entity::isPassenger, true), "and gets out when the player goes: %d ticks", waited);
+	}
+
+	/** The player dies far from where they come back, and takes their time about it. */
+	private void left() {
+		this.stand(0, 0);
+		this.test.waitUntil(level -> this.apart() < 5, 200);
+		this.test.command("kill @a");
+		for (int i = 0; i < 200; i++) {
+			if (i % 20 == 19) {
+				this.test.game.computeOnServer(server -> server.saveAllChunks(true, true, false));
+			}
+			this.test.stage.waitTick();
+		}
+		this.comeBack();
+		this.stage = this.test.askPlayer(player -> player.position());
+		double far = this.stage.distanceTo(this.heart);
+		int waited = this.test.waitUntil(level -> this.apart() < 8, 200);
+		check(far > 200 && waited >= 0, "after the player has died, and come back %.0f blocks away, she is there in %d ticks", far, waited);
+		this.stage = this.heart;
+		this.test.command("gamemode spectator @a");
+		this.test.go(this.heart.add(0, 1, 0));
+		this.test.command("gamemode survival @a");
+		this.stand(0, 0);
+		check(this.test.waitUntil(level -> this.apart() < 8, 200) >= 0, "and comes back with them");
 	}
 
 	private void home() {
@@ -764,18 +953,7 @@ final class Checks {
 
 		// The world is put away, and fetched again.
 		Organist before = this.of(Organist.class, one -> one, null);
-		this.test.command("gamemode spectator @a");
-		this.test.go(new Vec3(3000, 200, 3000));
-		waited = -1;
-		for (int i = 0; i < 2400 && waited < 0; i++) {
-			if (i % 40 == 39) {
-				// A server that is always behind never gets round to putting anything away, unless it saves.
-				this.test.game.computeOnServer(server -> server.saveAllChunks(true, true, false));
-			}
-			waited = this.test.ask(level -> before.isRemoved()) ? i : -1;
-			this.test.stage.waitTick();
-		}
-		check(waited >= 0, "she is put away after %d ticks", waited);
+		this.abandon(before, new Vec3(3000, 200, 3000));
 		this.test.go(this.heart.add(3, 1, 2));
 		this.test.command("gamemode survival @a");
 		check(this.untilShe(one -> one != before, 600) >= 0, "and is there again");
@@ -834,6 +1012,7 @@ final class Checks {
 		this.parasol();
 		this.pipes();
 		this.altar();
+		this.rooted();
 		this.invitation();
 	}
 
@@ -960,6 +1139,43 @@ final class Checks {
 		}
 		check(waited >= 0 && this.sounding().size() == 1, "home-made pipes will do: %d of them sound", this.sounding().size());
 		this.test.command("gamemode spectator @a");
+		this.clean();
+	}
+
+	/** The Widow belongs where she belongs. */
+	private void rooted() {
+		this.test.command("gamemode spectator @a");
+		this.clean();
+		BlockPos home = this.spot(0, 0, 4);
+		BlockPos other = this.spot(6, 0, 4);
+		Mob husk = this.test.ask(level -> {
+			Game.settle(level, Content.WIDOW, home, 180, widow -> widow.moveIn(home, 180));
+			Mob mob = Props.husk(level);
+			Props.put(mob, Vec3.atBottomCenterOf(other));
+			mob.setPersistenceRequired();
+			level.addFreshEntity(mob);
+			return mob;
+		});
+		this.test.stage.waitTicks(5);
+		this.test.command("summon minecraft:minecart %d %d %d", home.getX(), home.getY(), home.getZ() + 2);
+		this.test.command("ride @e[type=tilldeath:widow,limit=1] mount @e[type=minecraft:minecart,limit=1]");
+		check(!this.of(Widow.class, Entity::isPassenger, true), "the Widow does not get into a cart");
+		this.test.command("ride @e[type=minecraft:husk,limit=1] mount @e[type=minecraft:minecart,limit=1]");
+		check(this.test.ask(level -> husk.isPassenger()), "though others do");
+		this.test.ask(level -> {
+			husk.stopRiding();
+			Props.put(husk, Vec3.atBottomCenterOf(other));
+			level.setBlockAndUpdate(home, Blocks.END_PORTAL.defaultBlockState());
+			level.setBlockAndUpdate(other, Blocks.END_PORTAL.defaultBlockState());
+			return null;
+		});
+		int waited = this.test.waitUntil(level -> husk.isRemoved() || husk.level() != level, 200);
+		this.test.stage.waitTicks(20);
+		check(waited >= 0 && this.of(Widow.class, one -> one.blockPosition().equals(home), false), "nor does she use the door that takes others after %d ticks", waited);
+		this.test.ask(level -> level.setBlockAndUpdate(home, Blocks.AIR.defaultBlockState()));
+		this.test.command("tp @e[type=tilldeath:widow,limit=1] %d -150 %d", home.getX(), home.getZ());
+		waited = this.until(widow -> widow.blockPosition().equals(home), 200);
+		check(waited >= 0, "out of the void she comes back after %d ticks", waited);
 		this.clean();
 	}
 

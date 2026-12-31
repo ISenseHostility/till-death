@@ -117,7 +117,7 @@ Nothing can hurt her, so you do not have to look after her in a fight. She takes
 - **Lace Parasol.** Hold it while you fall, and you come down slowly. Sneak to drop faster.
 - **Funeral Invitation.** Read it in the End, and it tells you how far away the nearest cathedral is, and in which direction. Laid on the altar, it calls the Widow back for another fight.
 - **Six records**, one for each song, with Vesper and the Wedding March. All of the music was written for this mod.
-- **Mourning bricks** in every shape, tiles, pillars, rose glass, vesper glass and candelabras, so you can build a church of your own.
+- **Mourning bricks** in every shape, tiles, pillars, candelabras, and rose and vesper glass that shines in the dark, so you can build a church of your own.
 - **Organ pipes.** Stack them: the longer the pipe, the deeper the note.
 
 <p align="center"><img src="branding/divider.gif" alt=""></p>

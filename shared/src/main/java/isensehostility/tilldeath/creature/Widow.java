@@ -87,6 +87,8 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 	private float crouchO;
 	private float bats;
 	private float batsO;
+	private float grief = 1;
+	private float griefO = 1;
 
 	public Widow(EntityType<? extends Widow> type, Level level) {
 		super(type, level);
@@ -603,11 +605,14 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 		this.swingO = this.swing;
 		this.crouchO = this.crouch;
 		this.batsO = this.bats;
+		this.griefO = this.grief;
 		this.since = doing == Doing.SWEEPING ? this.since + 1 : 0;
 		boolean isSwinging = doing == Doing.SWEEPING && this.since >= SWEEPS_AT - 2;
 		this.raise += ((doing == Doing.SWEEPING && !isSwinging || doing == Doing.CASTING ? 1 : 0) - this.raise) * 0.28F;
 		this.swing += ((isSwinging || doing == Doing.LUNGING ? 1 : 0) - this.swing) * (isSwinging ? 0.55F : 0.25F);
 		this.crouch += ((doing == Doing.LUNGING ? 0.6F : doing == Doing.REELING ? 1 : 0) - this.crouch) * 0.25F;
+		// She takes her time to look up.
+		this.grief = Mth.approach(this.grief, doing == Doing.MOURNING ? 1 : 0, 0.05F);
 		this.bats = Mth.approach(this.bats, doing == Doing.FLYING ? 1 : 0, 0.17F);
 		if (this.bats > 0.3F && this.tickCount % 2 == 0) {
 			this.level().addParticle(ParticleTypes.SMOKE, this.getRandomX(0.9), this.getRandomY(), this.getRandomZ(0.9), 0, 0, 0);
@@ -620,6 +625,7 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 		motion.b = Mth.lerp(partialTick, this.swingO, this.swing);
 		motion.c = Mth.lerp(partialTick, this.crouchO, this.crouch);
 		motion.d = Mth.lerp(partialTick, this.batsO, this.bats);
+		motion.e = Mth.lerp(partialTick, this.griefO, this.grief);
 		motion.on = this.isMourning();
 		motion.look = 0;
 	}

@@ -83,7 +83,7 @@ def read_shapes():
 
 
 def read_leaning():
-    """Where the panels hang, and how far they lean: x, y, z, xRot, zRot."""
+    """Where the panels hang, and how they are turned: x, y, z, xRot, yRot, zRot."""
     panels = re.findall(r'panel\(\w+, "(\w+)", ([-\d., ]+), (?:box|mirror)', SHAPES.read_text())
     return {name: tuple(map(float, numbers.split(","))) for name, numbers in panels}
 
@@ -170,41 +170,51 @@ def flower(s, wide=5, high=5):
     return 2 if (x, y) == (2, 2) else 1 if (x, y) in ((1, 2), (3, 2), (2, 1), (2, 3)) else 0
 
 
-def mantilla(is_drape, net, lace, light):
-    """A veil of lace. From the forehead it sweeps down to a point between the shoulders. The upper half of it lies on her head, the drape hangs from that."""
+def paint_veil(sheet, folds, lace, light):
+    """Fine cloth in deep folds, with a border of lace. It is longest in the middle, and sweeps up towards her shoulders."""
+    half = sheet.parts["veil_back"][0].wide / 2
 
-    def brush(s):
-        if s.face in ("front", "bottom") or is_drape and s.face == "top":
-            return None
-        if s.face == "top":
-            return light if s.z == 0 else None if (s.x + s.z) % 4 == 0 and (s.x - s.z) % 4 == 0 else ramp(net, 0.45 + 0.35 * math.sin(s.x * 1.9))
-        down = s.y + 9 * is_drape
-        if s.face == "back":
-            half = s.box.wide / 2
-            length = 21.6 - 6.5 * (abs(s.side) / half) ** 2
-        else:
-            length = 15 * ((s.z + 3 * is_drape + 1) / 7) ** 0.75
-        left = length - (s.around % 3 == 1) - down
-        if left <= 0:
-            return None
-        if left <= 1:
-            return light
-        if left <= 2:
-            return lace if s.around % 3 else None
-        bloom = flower(s, 6, 6)
-        if bloom:
-            return None if bloom == 2 else lace
-        # Fine enough to see through
-        if (s.around + down) % 4 == 0 and (s.around - down) % 4 == 0:
-            return None
-        return ramp(net, 0.45 + 0.35 * math.sin(s.around * 1.9) + 0.2 * (chance("veil", s.around) - 0.5))
+    def cloth(is_side, above):
+        def brush(s):
+            # A single layer is enough for something this thin.
+            if s.face != "back":
+                return None
+            out = half + s.x + 0.5 if is_side else abs(s.side)
+            row = above + s.y
+            scallop = int(out) % 4
+            left = round(21 - 7 * (out / 8) ** 2) - (scallop in (0, 3)) - row - 1
+            if left < 0:
+                return None
+            if left == 0 or left == 5:
+                return light
+            if left < 5:
+                # Lace: a row of small holes, a row of petals
+                is_hole = left == 3 and scallop % 2 == 0 or left == 1 and scallop == 1
+                return None if is_hole else lace if left != 2 or scallop % 2 else light
+            if out > 7:
+                return lace if row % 2 else light
+            deep = 0.5 + 0.4 * math.cos(out * 2 * math.pi / 3.7 + 0.25 * math.sin(row * 0.4)) + 0.12 * (chance("veil", int(out)) - 0.5)
+            return ramp(folds, deep - 0.012 * row + 0.06)
 
-    return brush
+        return brush
+
+    for part, above in (("veil", 0), ("drape", 8)):
+        sheet.paint(part + "_back", 0, cloth(False, above))
+        sheet.paint(part + "_left", 0, cloth(True, above))
 
 
 # ---- The Widow
 
-SKIN = {"base": rgb("f7e6e3"), "light": rgb("fff5f1"), "shade": rgb("dcbcc2"), "dark": rgb("b58f9c")}
+SKIN = {"base": rgb("ffe8e4"), "light": rgb("fff4f0"), "shade": rgb("f3cbc9")}
+
+
+def beside(s, jewel):
+    """The rest of a head: an ear, and something that hangs from it."""
+    if s.face in ("left", "right") and s.z == 3 and s.y in (4, 5, 6):
+        return jewel if s.y == 6 else SKIN["shade"]
+    return SKIN["shade"] if s.face == "bottom" or s.y > 6 else SKIN["base"]
+
+
 GOWN = Cloth(rgb("1a0d20"), rgb("371f41"), rgb("6d487d"), 1)
 BLOOD = Cloth(rgb("4d0719"), rgb("8c1230"), rgb("c8304f"), 5, 2.6)
 LACE = rgb("6d5273")
@@ -220,23 +230,23 @@ def widow():
     face = [
         "llllllll",
         "llllllll",
-        "sKKssKKs",
+        "sKksskKs",
         "sWCssCWs",
         "sVcsscVs",
         "sppsspps",
-        "dssMMssd",
-        "ddsmmsdd",
+        "sssMMsss",
+        "dssmmssd",
     ]
     colors = {
-        "s": SKIN["base"], "l": SKIN["light"], "d": SKIN["shade"], "K": rgb("1a0b16"), "W": rgb("f6eef4"), "V": rgb("dccad6"), "C": rgb("4c0a1c"), "c": rgb("a01c3a"),
-        "p": rgb("f1cfd1"), "M": rgb("8a2644"), "m": rgb("dba9b1"),
+        "s": SKIN["base"], "l": SKIN["light"], "d": SKIN["shade"], "K": rgb("2a1220"), "k": rgb("6b4152"), "W": rgb("fffafc"), "V": rgb("ecd9e2"), "C": rgb("4c0a1c"), "c": rgb("a01c3a"),
+        "p": rgb("ffcfd0"), "M": rgb("9c2946"), "m": rgb("f3c0c0"),
     }
     front = drawn(face, colors)
 
     def head(s):
         if s.face == "front":
             return front(s)
-        return SKIN["shade"] if s.face == "bottom" or s.y > 5 else SKIN["base"]
+        return beside(s, ROSE["R"])
 
     sheet.paint("head", 0, head)
 
@@ -248,7 +258,8 @@ def widow():
             return None
         if s.face == "front":
             return RAVEN(s, shine=2) if fringe[s.j][s.i] == "#" else None
-        if s.face in ("left", "right") and s.z == 0 and s.y > 7:
+        # Tucked behind the ear
+        if s.face in ("left", "right") and s.y > 3 and s.z < min(4, s.y - 2):
             return None
         if s.face == "top" and s.x == 4 and s.z < 5:
             return RAVEN.colors[0]
@@ -282,9 +293,7 @@ def widow():
     bloom = ["Rrk", "rRr", "krg"]
     sheet.paint("crown", 1, lambda s: ROSE[bloom[min(2, s.j)][min(2, s.i)]])
 
-    net = (rgb("1d1424"), rgb("2c2036"), rgb("3c2c49"), rgb("4e3b5c"))
-    sheet.paint("veil", 0, mantilla(False, net, LACE, LACE_LIGHT))
-    sheet.paint("drape", 0, mantilla(True, net, LACE, LACE_LIGHT))
+    paint_veil(sheet, (rgb("1b1222"), rgb("2d2038"), rgb("453354"), rgb("604a72")), LACE, LACE_LIGHT)
 
     # The gown. Lace up to the throat, then silk.
     tulle = blend(SKIN["base"], LACE, 0.55)
@@ -308,26 +317,29 @@ def widow():
             return ROSE["R"] if is_waist and s.y % 2 == 0 else GOWN.colors[0]
         # Darker towards the sides, which makes it look as narrow as it is
         if s.face == "front":
-            return GOWN.colors[3 if abs(s.side) < 2 else 1]
-        return GOWN.colors[2 if s.around % 2 else 1]
+            return GOWN.colors[0] if abs(s.side) >= 2 else blend(GOWN.colors[4], LACE_LIGHT, 0.4) if is_waist or s.y else GOWN.colors[0]
+        return GOWN.colors[3 if s.around % 2 else 0]
 
     sheet.paint("body", 1, corset)
     sheet.paint("body", 2, corset)
     sheet.paint("body", 3, lambda s: (ROSE["R"] if s.face == "front" and s.i == 0 else rgb("1b0f1f")) if s.j == 1 or not s.is_wall else LACE if s.around % 2 else tulle)
 
+    silk_light = rgb("a57bbb")
+
     def bust(s):
         if s.face == "top":
             return LACE if (s.x + s.z) % 2 else tulle
         if s.face == "bottom":
-            return GOWN.colors[3]
+            return GOWN.colors[0]
         if s.face == "front":
             out = abs(s.side)
             if s.y == 0:
                 return LACE_LIGHT if s.x % 2 else LACE
             if out < 0.5:
                 return GOWN.colors[1 if s.y < 3 else 0]
-            return GOWN.colors[4 if s.y == 1 and 1 < out < 3 else 3 if s.y < 3 and out < 3 else 2 if s.y < 3 else 1]
-        return GOWN.colors[2 if s.y < 2 else 1]
+            # Light from above, and a shadow underneath
+            return (silk_light if out < 3 else GOWN.colors[4], GOWN.colors[4] if out < 3 else GOWN.colors[3], GOWN.colors[1])[s.y - 1]
+        return (LACE, GOWN.colors[3], GOWN.colors[2], GOWN.colors[1])[s.y]
 
     sheet.paint("bust", 0, bust)
 
@@ -383,7 +395,7 @@ def widow():
 
     def silk(ring, look, above):
         """above is how many rows of it there are in the rings on top of this one"""
-        across, _, _, _, lean = leaning[ring + "_left"]
+        across, _, _, _, _, lean = leaning[ring + "_left"]
         deep = leaning[ring + "_back"][2]
         starts = across if look != "right" else deep
 
@@ -478,24 +490,27 @@ def organist(name, dress, corset, ruffle, trim, thread, is_bride):
         "llllllll",
         "llllllll",
         "llllllll",
-        "KKKssKKK",
-        "eWIssIWe",
+        "sKksskKs",
+        "sWIssIWs",
         "sVCssCVs",
         "pssMMssp",
-        "ddsssssd",
+        "dssmmssd",
     ]
     colors = {
-        "s": SKIN["base"], "l": SKIN["light"], "d": SKIN["shade"], "K": rgb("26122f"), "W": rgb("ffffff"), "I": rgb("5b2a9a"), "C": rgb("b47bff"), "V": rgb("ddd2ee"), "e": rgb("a992b5"),
-        "p": rgb("f0bfc4"), "M": rgb("b85a80") if not is_bride else rgb("c23a5a"),
+        "s": SKIN["base"], "l": SKIN["light"], "d": SKIN["shade"], "K": rgb("2c1638"), "k": rgb("6c4a78"), "m": rgb("f6c4c6"), "W": rgb("ffffff"), "I": rgb("5b2a9a"), "C": rgb("b47bff"), "V": rgb("ddd2ee"), "e": rgb("a992b5"),
+        "p": rgb("ffc4c8"), "M": rgb("c4587e") if not is_bride else rgb("c83a5a"),
     }
     front = drawn(face, colors)
-    sheet.paint("head", 0, lambda s: front(s) if s.face == "front" else SKIN["shade"] if s.face == "bottom" or s.y > 5 else SKIN["base"])
+    sheet.paint("head", 0, lambda s: front(s) if s.face == "front" else beside(s, thread))
 
     # Cut straight, right above the eyes
     fringe = ["#########", "#########", "#########", "###.##.##", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#"]
 
     def hair(s):
         if s.face == "bottom" or s.face == "front" and fringe[s.j][s.i] != "#":
+            return None
+        # Tucked behind the ear
+        if s.face in ("left", "right") and s.y > 3 and s.z < min(4, s.y - 2):
             return None
         if s.face == "front" and s.j >= 2:
             return VIOLET.colors[1 if s.i % 2 else 2] if s.j == 3 or s.i % 3 else VIOLET.colors[3]
@@ -518,7 +533,7 @@ def organist(name, dress, corset, ruffle, trim, thread, is_bride):
     sheet.paint("back_hair", 0, waves(0))
     curls = waves(8)
     sheet.paint("ends", 0, lambda s: None if s.is_wall and s.j > 3 and (s.around + (s.j > 5)) % 4 >= 7 - s.j else curls(s))
-    sheet.paint("right_lock", 0, lambda s: None if s.is_wall and s.j > 7 and s.around % 3 == s.j % 3 else waves(2)(s))
+    sheet.paint("right_lock", 0, lambda s: None if s.is_wall and s.j > 5 and s.around % 2 == 0 else waves(2)(s))
 
     # A hat no head could ever fit into, and a rose to make up for it
     felt = (rgb("17131d"), rgb("2a2434"), rgb("443b55"))
@@ -529,13 +544,12 @@ def organist(name, dress, corset, ruffle, trim, thread, is_bride):
     sheet.paint("hat", 2, lambda s: rose.get(bloom[min(2, s.y)][min(2, s.x)]) if s.face != "back" else None)
 
     # What she wears instead on one particular day, and on every day after it
-    sheer = (rgb("cfc2cc"), rgb("e2d8de"), rgb("f4eef0"), rgb("ffffff"))
+    sheer = (rgb("bdaebb"), rgb("d8ccd5"), rgb("ede4e8"), rgb("ffffff"))
 
-    sheet.paint("veil", 0, mantilla(False, sheer[:3], sheer[2], sheer[3]))
-    sheet.paint("drape", 0, mantilla(True, sheer[:3], sheer[2], sheer[3]))
+    paint_veil(sheet, sheer, sheer[2], sheer[3])
     garland = ["RrgWwgRrgW", "kr.Ww.kr.w"]
     leaves = {"R": ROSE["R"], "r": ROSE["r"], "k": ROSE["k"], "g": rgb("45603f"), "W": rgb("fffaf4"), "w": rgb("dccfd0")}
-    sheet.paint("veil", 1, lambda s: leaves.get(garland[s.y][s.around % 10]) if s.is_wall else None)
+    sheet.paint("veil", 0, lambda s: leaves.get(garland[s.y][s.around % 10]) if s.is_wall else None)
 
     # A high collar, puffed sleeves, and a corset laced by somebody who had the time
     tulle = blend(SKIN["base"], trim, 0.5)
@@ -550,20 +564,23 @@ def organist(name, dress, corset, ruffle, trim, thread, is_bride):
 
     sheet.paint("body", 0, chest)
 
+    under = blend(dress.colors[0], rgb("4a3048"), 0.15)
+
     def bust(s):
         if s.face == "top":
             return trim if (s.x + s.z) % 2 else tulle
         if s.face == "bottom":
-            return dress.colors[3]
+            return under
         if s.face == "front":
             out = abs(s.side)
             if s.y == 0:
                 # A brooch where the lace comes together
                 return thread if out < 1 else trim
             if out < 1:
-                return dress.colors[1]
-            return dress.colors[4 if s.y == 1 and out < 2 else 3 if s.y < 3 and out < 3 else 2 if s.y < 3 else 1]
-        return dress.colors[2 if s.y < 2 else 1]
+                return dress.colors[(3, 2, 0)[s.y - 1]]
+            # Light from above, and a shadow underneath
+            return (blend(dress.colors[4], trim, 0.45), dress.colors[4 if out < 2 else 3], under)[s.y - 1]
+        return (trim, dress.colors[3], dress.colors[2], under)[s.y]
 
     sheet.paint("bust", 0, bust)
 
@@ -577,7 +594,9 @@ def organist(name, dress, corset, ruffle, trim, thread, is_bride):
         if s.face == "front" and abs(s.side) < 1:
             return thread if (s.x + s.y) % 2 else corset.colors[0]
         # Boned, and drawn in tightest in the middle
-        return corset.colors[(3 if s.around % 2 == 0 else 2) - (s.y == 3 or s.face == "back")]
+        if s.face == "front":
+            return corset.colors[0] if abs(s.side) == 2 else blend(corset.colors[4], trim, 0.3)
+        return corset.colors[3 if s.around % 2 else 0]
 
     sheet.paint("body", 1, waist)
 
