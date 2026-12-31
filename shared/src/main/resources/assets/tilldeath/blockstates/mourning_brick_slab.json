@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"type=bottom": {
+			"model": "tilldeath:block/mourning_brick_slab"
+		},
+		"type=top": {
+			"model": "tilldeath:block/mourning_brick_slab_top"
+		},
+		"type=double": {
+			"model": "tilldeath:block/mourning_bricks"
+		}
+	}
+}

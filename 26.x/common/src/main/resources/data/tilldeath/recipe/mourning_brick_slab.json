@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"#": "tilldeath:mourning_bricks"
+	},
+	"pattern": [
+		"###"
+	],
+	"result": {
+		"id": "tilldeath:mourning_brick_slab",
+		"count": 6
+	}
+}

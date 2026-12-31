@@ -1,0 +1,50 @@
+package isensehostility.tilldeath.platform;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+/** What our blocks are built on. It hides what this version of the game does in its own way. */
+public abstract class PlainBlock extends Block {
+	protected PlainBlock(BlockBehaviour.Properties properties) {
+		super(properties);
+	}
+
+	/** What it becomes when something next to it has changed. */
+	protected BlockState reshape(BlockState state, Direction from, BlockState neighbor) {
+		return state;
+	}
+
+	/** Whether using it does anything at all. */
+	protected boolean isClickable() {
+		return false;
+	}
+
+	protected void clicked(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+	}
+
+	@Override
+	protected BlockState updateShape(BlockState state, Direction from, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+		return this.reshape(state, from, neighbor);
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (!this.isClickable()) {
+			return InteractionResult.PASS;
+		}
+		if (level instanceof ServerLevel server && player instanceof ServerPlayer there) {
+			this.clicked(server, pos, state, there);
+		}
+		return InteractionResult.sidedSuccess(level.isClientSide());
+	}
+}

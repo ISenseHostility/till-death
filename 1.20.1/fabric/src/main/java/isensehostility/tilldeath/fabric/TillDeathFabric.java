@@ -1,0 +1,34 @@
+package isensehostility.tilldeath.fabric;
+
+import isensehostility.tilldeath.Content;
+import isensehostility.tilldeath.TillDeath;
+import isensehostility.tilldeath.platform.Game;
+import isensehostility.tilldeath.platform.Registrar;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
+
+public class TillDeathFabric implements ModInitializer, Registrar {
+	@Override
+	public void onInitialize() {
+		Content.REGISTRIES.forEach(registry -> Content.register(registry, this));
+		Content.attributes(FabricDefaultAttributeRegistry::register);
+		ServerTickEvents.END_WORLD_TICK.register(TillDeath::ticked);
+	}
+
+	@Override
+	@SuppressWarnings("unchecked")
+	public <T> void put(ResourceKey<? extends Registry<T>> registry, String name, T thing) {
+		Registry.register((Registry<T>) BuiltInRegistries.REGISTRY.getOrThrow((ResourceKey) registry), Game.id(name), thing);
+	}
+
+	@Override
+	public CreativeModeTab.Builder tab() {
+		return FabricItemGroup.builder();
+	}
+}

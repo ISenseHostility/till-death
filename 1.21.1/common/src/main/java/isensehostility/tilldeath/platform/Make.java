@@ -1,0 +1,77 @@
+package isensehostility.tilldeath.platform;
+
+import isensehostility.tilldeath.TillDeath;
+import isensehostility.tilldeath.land.CathedralStructure;
+import java.util.Collection;
+import java.util.Map;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+
+/** Puts new things together the way this version of the game wants it. */
+public final class Make {
+	private Make() {
+	}
+
+	/** The properties of a block that feels like one of the game's own. */
+	public static BlockBehaviour.Properties like(String name, Block other) {
+		return BlockBehaviour.Properties.ofFullCopy(other);
+	}
+
+	public static Block stairs(Block of, BlockBehaviour.Properties properties) {
+		return new StairBlock(of.defaultBlockState(), properties) { };
+	}
+
+	public static Block glass(BlockBehaviour.Properties properties) {
+		return new TransparentBlock(properties) { };
+	}
+
+	public static Item.Properties item(String name) {
+		return new Item.Properties();
+	}
+
+	public static Item blockItem(String name, Block block) {
+		return new BlockItem(block, item(name));
+	}
+
+	/** Something for a jukebox. From 1.21 on, what is on it is written down in data/tilldeath/jukebox_song. */
+	public static Item disc(String name, String song, SoundEvent sound, int seconds) {
+		return new Item(item(name).stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, Game.id(song))));
+	}
+
+	public static Item egg(String name, EntityType<? extends Mob> type) {
+		return new SpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, item(name));
+	}
+
+	public static <T extends Entity> EntityType<T> creature(Map<String, EntityType<?>> into, String name, EntityType.EntityFactory<T> maker, MobCategory category, float wide, float high, float eyes, int range) {
+		EntityType.Builder<T> builder = EntityType.Builder.of(maker, category).sized(wide, high).clientTrackingRange(range).fireImmune();
+		builder.eyeHeight(eyes);
+		EntityType<T> type = builder.build(TillDeath.ID + ":" + name);
+		into.put(name, type);
+		return type;
+	}
+
+	public static void structures(Registrar to, String name) {
+		to.put(Registries.STRUCTURE_TYPE, name, CathedralStructure.TYPE);
+	}
+
+	public static CreativeModeTab tab(CreativeModeTab.Builder builder, String title, Supplier<Item> icon, Collection<Item> items) {
+		return builder.title(Component.translatable(title)).icon(() -> new ItemStack(icon.get())).displayItems((parameters, output) -> items.forEach(output::accept)).build();
+	}
+}

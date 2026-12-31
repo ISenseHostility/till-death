@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_column",
+	"textures": {
+		"end": "tilldeath:block/mourning_pillar_top",
+		"side": "tilldeath:block/mourning_pillar"
+	}
+}

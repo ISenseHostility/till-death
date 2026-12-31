@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"key": {
+		"C": "#minecraft:candles",
+		"G": "minecraft:gold_ingot",
+		"#": "tilldeath:mourning_bricks"
+	},
+	"pattern": [
+		"CGC",
+		"###",
+		"###"
+	],
+	"result": {
+		"id": "tilldeath:mourning_altar"
+	}
+}

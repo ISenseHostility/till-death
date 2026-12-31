@@ -1,0 +1,29 @@
+license = "${license}"
+issueTrackerURL = "${homepage}/issues"
+
+[[mods]]
+modId = "tilldeath"
+version = "${version}"
+displayName = "${name}"
+authors = "${author}"
+displayURL = "${homepage}"
+iconFile = "tilldeath_icon.png"
+bannerFile = "tilldeath_banner.png"
+description = '''${description}'''
+
+[[mixins]]
+config = "tilldeath.mixins.json"
+
+[[dependencies.tilldeath]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.4.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tilldeath]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.4.1,26.5)"
+ordering = "NONE"
+side = "BOTH"

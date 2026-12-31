@@ -1,0 +1,8 @@
+{
+	"type": "minecraft:stonecutting",
+	"ingredient": "tilldeath:mourning_bricks",
+	"result": {
+		"id": "tilldeath:mourning_brick_slab",
+		"count": 2
+	}
+}

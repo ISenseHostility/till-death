@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/root",
+	"display": {
+		"icon": {
+			"id": "tilldeath:funeral_invitation"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.uninvited.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.uninvited.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

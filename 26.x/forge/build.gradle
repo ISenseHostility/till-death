@@ -1,0 +1,40 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+minecraft {
+	runs {
+		configureEach {
+			workingDir = file(playground)
+			args '--mixin.config', 'tilldeath.mixins.json'
+		}
+		register('client') {
+			if (stage) {
+				systemProperty 'tilldeath.part', stage
+				args '--mixin.config', 'tilldeath.stage.mixins.json'
+			}
+		}
+		register('server') {
+			args '--nogui'
+		}
+	}
+}
+
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
+}
+
+tasks.named('jar') {
+	manifest.attributes 'MixinConfigs': 'tilldeath.mixins.json'
+}

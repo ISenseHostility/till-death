@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "tilldeath:item/organist_spawn_egg"
+	}
+}

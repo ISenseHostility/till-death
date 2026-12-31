@@ -1,0 +1,28 @@
+{
+	"variants": {
+		"foot=true,sounding=false,top=true": {
+			"model": "tilldeath:block/organ_pipe_single"
+		},
+		"foot=true,sounding=true,top=true": {
+			"model": "tilldeath:block/organ_pipe_single_sounding"
+		},
+		"foot=true,sounding=false,top=false": {
+			"model": "tilldeath:block/organ_pipe_foot"
+		},
+		"foot=true,sounding=true,top=false": {
+			"model": "tilldeath:block/organ_pipe_foot_sounding"
+		},
+		"foot=false,sounding=false,top=false": {
+			"model": "tilldeath:block/organ_pipe_middle"
+		},
+		"foot=false,sounding=true,top=false": {
+			"model": "tilldeath:block/organ_pipe_middle_sounding"
+		},
+		"foot=false,sounding=false,top=true": {
+			"model": "tilldeath:block/organ_pipe_top"
+		},
+		"foot=false,sounding=true,top=true": {
+			"model": "tilldeath:block/organ_pipe_top_sounding"
+		}
+	}
+}

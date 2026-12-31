@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"key": {
+		"C": "minecraft:copper_ingot",
+		"N": "minecraft:note_block"
+	},
+	"pattern": [
+		"C C",
+		"C C",
+		"CNC"
+	],
+	"result": {
+		"id": "tilldeath:organ_pipe",
+		"count": 4
+	}
+}

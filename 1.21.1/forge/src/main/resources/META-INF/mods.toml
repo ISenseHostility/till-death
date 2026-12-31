@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[52,)"
+license = "${license}"
+issueTrackerURL = "${homepage}/issues"
+
+[[mods]]
+modId = "tilldeath"
+version = "${version}"
+displayName = "${name}"
+authors = "${author}"
+displayURL = "${homepage}"
+logoFile = "tilldeath_logo.png"
+description = '''${description}'''
+
+[[dependencies.tilldeath]]
+modId = "forge"
+mandatory = true
+versionRange = "[52.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tilldeath]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"

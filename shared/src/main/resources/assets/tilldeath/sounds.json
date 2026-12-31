@@ -1,0 +1,137 @@
+{
+	"music.requiem": {
+		"subtitle": "subtitles.tilldeath.music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/requiem",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"music.dirge": {
+		"subtitle": "subtitles.tilldeath.music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/dirge",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"music.toccata": {
+		"subtitle": "subtitles.tilldeath.music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/toccata",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"music.nocturne": {
+		"subtitle": "subtitles.tilldeath.music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/nocturne",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"music.vesper": {
+		"subtitle": "subtitles.tilldeath.music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/vesper",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"music.wedding": {
+		"subtitle": "subtitles.tilldeath.music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/wedding",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"disc.requiem": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/requiem",
+				"stream": true
+			}
+		]
+	},
+	"disc.dirge": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/dirge",
+				"stream": true
+			}
+		]
+	},
+	"disc.toccata": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/toccata",
+				"stream": true
+			}
+		]
+	},
+	"disc.nocturne": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/nocturne",
+				"stream": true
+			}
+		]
+	},
+	"disc.vesper": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/vesper",
+				"stream": true
+			}
+		]
+	},
+	"disc.wedding": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/wedding",
+				"stream": true
+			}
+		]
+	},
+	"organ.choke": {
+		"subtitle": "subtitles.tilldeath.choke",
+		"sounds": [
+			{
+				"name": "tilldeath:organ/choke",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"organ.wake": {
+		"subtitle": "subtitles.tilldeath.wake",
+		"sounds": [
+			{
+				"name": "tilldeath:organ/wake",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"organ.key": {
+		"subtitle": "subtitles.tilldeath.key",
+		"sounds": [
+			"tilldeath:organ/key_1",
+			"tilldeath:organ/key_2",
+			"tilldeath:organ/key_3",
+			"tilldeath:organ/key_4"
+		]
+	}
+}

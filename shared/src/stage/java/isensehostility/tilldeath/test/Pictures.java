@@ -1,0 +1,265 @@
+package isensehostility.tilldeath.test;
+
+import isensehostility.tilldeath.Content;
+import isensehostility.tilldeath.Song;
+import isensehostility.tilldeath.creature.Organist;
+import isensehostility.tilldeath.creature.Widow;
+import isensehostility.tilldeath.land.Frame;
+import java.util.List;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
+
+/** Goes everywhere, and photographs it. Nothing is checked here: somebody has to look at the pictures. */
+final class Pictures {
+	private static final String NOBODY = "Spouse:\"00000000-0000-0001-0000-000000000001\"";
+
+	private final DeathTest test;
+	private Frame church;
+
+	Pictures(DeathTest test) {
+		this.test = test;
+	}
+
+	void take(String which) {
+		boolean all = which.isEmpty();
+		this.test.game.runCommand("gamemode spectator @a");
+		this.test.stage.toggleGui();
+		if (all || which.equals("things")) {
+			this.things();
+		}
+		if (which.equals("things")) {
+			return;
+		}
+		this.church = this.test.cathedral(9);
+		if (this.church == null) {
+			return;
+		}
+		if (all || which.equals("outside")) {
+			this.outside();
+		}
+		if (all || which.equals("inside")) {
+			this.inside();
+		}
+		if (all || which.equals("people")) {
+			this.people();
+		}
+	}
+
+	/** A place in the church: across from the middle of the aisle, up from the floor, and deep from the front. */
+	private Vec3 in(double across, double up, double deep) {
+		BlockPos zero = this.church.pos(0, 0, 0);
+		BlockPos right = this.church.pos(1, 0, 0);
+		BlockPos ahead = this.church.pos(0, 0, 1);
+		return new Vec3(
+			zero.getX() + 0.5 + (right.getX() - zero.getX()) * across + (ahead.getX() - zero.getX()) * deep, zero.getY() + up,
+			zero.getZ() + 0.5 + (right.getZ() - zero.getZ()) * across + (ahead.getZ() - zero.getZ()) * deep
+		);
+	}
+
+	private void shoot(String name, Vec3 from, Vec3 to) {
+		// The eye of whoever looks is above the place where they are.
+		this.test.go(from.add(0, -1.62, 0));
+		this.test.lookAt(to);
+		// Land that has just come into view fades in.
+		this.test.stage.waitTicks(25);
+		this.test.game.waitForChunksRender(60);
+		this.test.stage.takeScreenshot(name);
+	}
+
+	// ---- Places
+
+	private void outside() {
+		this.shoot("outside-corner", this.in(-34, 20, -44), this.in(0, 15, 8));
+		this.shoot("outside-corner2", this.in(38, 9, -30), this.in(0, 17, 8));
+		this.shoot("outside-front", this.in(0, 12, -40), this.in(0, 18, 0));
+		this.shoot("outside-door", this.in(4, 3, -14), this.in(-1, 11, 0));
+		this.shoot("outside-rose", this.in(0, 15, -12), this.in(0, 15, 0));
+		this.shoot("outside-side", this.in(58, 20, 14), this.in(0, 13, 14));
+		this.shoot("outside-back", this.in(-28, 24, 66), this.in(0, 13, 26));
+		this.shoot("outside-top", this.in(0, 78, 13), this.in(0, 0, 14));
+		this.shoot("outside-far", this.in(-70, 38, -62), this.in(0, 6, 14));
+		this.shoot("outside-below", this.in(44, -14, -26), this.in(0, 0, 14));
+	}
+
+	private void inside() {
+		this.shoot("inside-nave", this.in(0, 3.2, 1), this.in(0, 7, 30));
+		this.shoot("inside-nave-high", this.in(0, 13, 2), this.in(0, 7, 30));
+		this.shoot("inside-arena", this.in(-5, 5, 13), this.in(1, 4, 27));
+		this.shoot("inside-choir", this.in(3, 5, 20), this.in(0, 7, 34));
+		this.shoot("inside-organ", this.in(0, 7, 27), this.in(0, 7, 34));
+		this.shoot("inside-back", this.in(0, 8, 30), this.in(0, 12, 0));
+		this.shoot("inside-vault", this.in(0, 2.5, 20), this.in(0, 20, 14));
+		this.shoot("inside-pipes", this.in(-1, 3.5, 13.5), this.in(-7, 3, 17));
+		this.shoot("inside-widow", this.in(2.6, 4.2, 22), this.in(0, 3.2, 25));
+		this.shoot("inside-organist", this.in(-2.6, 5.2, 30), this.in(0, 4.2, 32.4));
+		this.shoot("inside-organist-front", this.in(1.7, 4.9, 33.2), this.in(0, 4.3, 32));
+		this.test.command("effect give @a minecraft:night_vision 100000 0 true");
+		this.shoot("inside-crypt", this.in(0, -4, 9.6), this.in(0, -5.2, 25));
+		this.shoot("inside-crypt-end", this.in(2.4, -3.8, 20), this.in(-0.5, -5.6, 25));
+		this.shoot("inside-stairs", this.in(-11.4, -3.6, -0.5), this.in(-8.5, -5, 6));
+		this.shoot("inside-study", this.in(-8, 16.4, -0.6), this.in(-11.6, 14.6, 3));
+		this.shoot("inside-vestry", this.in(8, 16.4, -0.6), this.in(11.6, 14.6, 2));
+		this.shoot("inside-bells", this.in(8.4, 21, -0.6), this.in(10.6, 21.6, 2));
+		this.test.command("effect clear @a");
+	}
+
+	// ---- People
+
+	private void clear() {
+		this.test.ask(level -> {
+			level.getEntitiesOfClass(Entity.class, DeathTest.player(level).getBoundingBox().inflate(80), one -> !(one instanceof Player)).forEach(Entity::discard);
+			return null;
+		});
+		this.test.stage.waitTicks(5);
+	}
+
+	private void summon(String name, Vec3 at, Vec3 facing, String more) {
+		double yaw = Math.toDegrees(Math.atan2(-(facing.x - at.x), facing.z - at.z));
+		this.test.command("summon tilldeath:%s %.2f %.2f %.2f {NoAI:1b,Rotation:[%.1ff,0f]%s}", name, at.x, at.y, at.z, yaw, more.isEmpty() ? "" : "," + more);
+		this.test.stage.waitTicks(3);
+	}
+
+	private void has(Widow.Doing doing) {
+		this.test.ask(level -> {
+			level.getEntitiesOfClass(Widow.class, DeathTest.player(level).getBoundingBox().inflate(60)).forEach(widow -> DeathTest.call(widow, "begin", doing));
+			return null;
+		});
+	}
+
+	private void people() {
+		Vec3 stands = this.in(0, 1.07, 19);
+		Vec3 eye = this.in(0.6, 2.9, 16.1);
+		this.test.go(this.in(0, 5, 14));
+		this.clear();
+
+		this.summon("widow", stands, eye, "");
+		this.has(Widow.Doing.STALKING);
+		this.shoot("widow", eye, stands.add(0, 1.15, 0));
+		this.shoot("widow-face", this.in(0.35, 3.1, 17.6), stands.add(0, 1.75, 0));
+		this.shoot("widow-side", this.in(-2.9, 2.7, 18.4), stands.add(0, 1.1, 0));
+		this.shoot("widow-behind", this.in(-1.2, 3.2, 21.6), stands.add(0, 1.1, 0));
+		this.has(Widow.Doing.MOURNING);
+		this.shoot("widow-mourning", eye, stands.add(0, 1.15, 0));
+		this.moment("widow-rising", Widow.Doing.RISING, 20, eye, stands);
+		this.moment("widow-raising", Widow.Doing.SWEEPING, 9, eye, stands);
+		this.moment("widow-sweeping", Widow.Doing.SWEEPING, 15, eye, stands);
+		this.moment("widow-lunging", Widow.Doing.LUNGING, 12, this.in(-3.4, 2.8, 17.4), stands);
+		this.moment("widow-casting", Widow.Doing.CASTING, 16, eye, stands);
+		this.moment("widow-flying", Widow.Doing.FLYING, 14, eye, stands);
+		this.moment("widow-reeling", Widow.Doing.REELING, 20, eye, stands);
+		this.clear();
+
+		this.summon("organist", stands, eye, "");
+		this.shoot("organist", eye, stands.add(0, 1, 0));
+		this.shoot("organist-face", this.in(0.35, 2.9, 17.6), stands.add(0, 1.6, 0));
+		this.shoot("organist-side", this.in(-2.9, 2.6, 18.4), stands.add(0, 1, 0));
+		this.shoot("organist-behind", this.in(-1.2, 3.1, 21.6), stands.add(0, 1, 0));
+		this.clear();
+		this.summon("organist", stands, eye, NOBODY);
+		this.shoot("bride", eye, stands.add(0, 1, 0));
+		this.shoot("bride-face", this.in(0.35, 2.9, 17.6), stands.add(0, 1.6, 0));
+		this.shoot("bride-behind", this.in(-1.2, 3.1, 21.6), stands.add(0, 1, 0));
+		this.clear();
+
+		// At the organ
+		Vec3 seat = this.in(0, 3, 32);
+		for (Song song : List.of(Song.VESPER, Song.TOCCATA)) {
+			this.summon("organist", seat, this.in(0, 3, 40), "Seated:1b,Song:" + song.ordinal());
+			this.shoot("seated-" + song.id(), this.in(-2.4, 4.9, 31), this.in(0, 4.1, 32.3));
+			this.shoot("seated-side-" + song.id(), this.in(2.7, 4.3, 32.2), this.in(0, 4, 32.4));
+			this.clear();
+		}
+
+		// Both of them, as for a poster
+		this.summon("widow", this.in(-0.75, 1.07, 19), this.in(0.4, 1, 15), "");
+		this.has(Widow.Doing.STALKING);
+		this.summon("organist", this.in(0.95, 1.07, 18.6), this.in(-0.1, 1, 15), "");
+		this.shoot("both", this.in(0.1, 2.7, 15.4), this.in(0.1, 2.1, 19));
+		this.shoot("both-wide", this.in(0, 3.4, 12.5), this.in(0, 5, 30));
+		this.clear();
+	}
+
+	private void moment(String name, Widow.Doing doing, int ticks, Vec3 from, Vec3 stands) {
+		this.has(Widow.Doing.STALKING);
+		this.test.go(from.add(0, -1.62, 0));
+		this.test.lookAt(stands.add(0, 1.15, 0));
+		this.test.stage.waitTicks(12);
+		this.has(doing);
+		this.test.stage.waitTicks(ticks);
+		this.test.stage.takeScreenshot(name);
+	}
+
+	// ---- Blocks and things
+
+	private void things() {
+		int x = 200;
+		int y = 200;
+		int z = 200;
+		this.test.go(new Vec3(x, y + 4, z));
+		this.test.command("fill %d %d %d %d %d %d minecraft:smooth_quartz", x - 22, y - 1, z - 14, x + 22, y - 1, z + 14);
+		List<Block> blocks = this.test.ask(level -> Props.blocks());
+		for (int i = 0; i < blocks.size(); i++) {
+			this.test.command("setblock %d %d %d %s", x - 7 + i % 8 * 2, y + i / 8 * 2, z - 4 - i / 8, BuiltInRegistries.BLOCK.getKey(blocks.get(i)));
+		}
+		this.shoot("blocks", new Vec3(x + 0.5, y + 3.4, z + 4.5), new Vec3(x + 0.5, y + 1, z - 5));
+
+		// How they look next to more of the same
+		String[] walls = {"mourning_bricks", "cracked_mourning_bricks", "chiseled_mourning_bricks", "mourning_pillar", "mourning_tiles", "rose_glass", "vesper_glass"};
+		for (int i = 0; i < walls.length; i++) {
+			int left = x - 17 + i * 5;
+			this.test.command("fill %d %d %d %d %d %d tilldeath:%s", left, y, z + 12, left + 3, y + 3, z + 12, walls[i]);
+		}
+		this.shoot("walls", new Vec3(x + 0.5, y + 3, z), new Vec3(x + 0.5, y + 1.5, z + 12));
+
+		// An organ, with everything that belongs to it
+		this.test.command("fill %d %d %d %d %d %d minecraft:air", x - 20, y, z - 13, x + 20, y + 8, z + 13);
+		this.test.command("setblock %d %d %d tilldeath:organ[facing=south]", x, y, z - 4);
+		int[] lengths = {4, 3, 2};
+		for (int side = -1; side <= 1; side += 2) {
+			for (int i = 0; i < 3; i++) {
+				for (int up = 0; up < lengths[i]; up++) {
+					this.test.command("setblock %d %d %d tilldeath:organ_pipe[foot=%b,top=%b,sounding=%b]", x + side * (i + 1), y + up, z - 5, up == 0, up == lengths[i] - 1, side > 0 && i == 0);
+				}
+			}
+			this.test.command("setblock %d %d %d tilldeath:candelabra", x + side * 2, y, z - 3);
+			this.test.command("setblock %d %d %d tilldeath:mourning_altar", x + 5 + side, y, z - 4);
+		}
+		this.test.command("setblock %d %d %d tilldeath:mourning_altar", x + 5, y, z - 4);
+		this.shoot("organ", new Vec3(x + 1.6, y + 2.6, z + 0.2), new Vec3(x + 1, y + 1, z - 4));
+		this.shoot("organ-near", new Vec3(x - 1.2, y + 2, z - 1.4), new Vec3(x + 0.5, y + 0.8, z - 3.5));
+		this.shoot("altar", new Vec3(x + 6.8, y + 2.2, z - 1.2), new Vec3(x + 5.5, y + 0.7, z - 3.5));
+
+		// Everything one can hold
+		this.test.game.runCommand("gamemode survival @a");
+		this.test.askPlayer(player -> {
+			player.getInventory().clearContent();
+			List<Item> items = Props.items();
+			for (int i = 0; i < items.size() && i < 36; i++) {
+				player.getInventory().setItem((i + 9) % 36, new ItemStack(items.get(i)));
+			}
+			return null;
+		});
+		this.test.stage.waitTicks(5);
+		this.test.stage.toggleGui();
+		this.test.stage.runOnClient(client -> client.options.guiScale().set(4));
+		this.test.stage.setScreen(() -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+		this.test.stage.waitTicks(6);
+		this.test.stage.takeScreenshot("items");
+		this.test.stage.setScreen(() -> null);
+		for (Item item : List.of(Content.SCYTHE, Content.PARASOL)) {
+			this.test.hold(new ItemStack(item));
+			this.test.stage.waitTicks(12);
+			this.test.stage.takeScreenshot("held-" + BuiltInRegistries.ITEM.getKey(item).getPath());
+		}
+		this.test.stage.toggleGui();
+		this.test.game.runCommand("gamemode spectator @a");
+		this.test.game.runCommand("clear @a");
+	}
+}

@@ -1,0 +1,641 @@
+#!/usr/bin/env python3
+"""Paints the Widow, the Organist, and the bats.
+
+Reads the boxes out of Shapes.java, so the paint always fits what it is for. Paint is not laid on the flat sheet but on
+the model: every texel knows where on the body it is, and which way it looks. That way folds, hair and lace go around
+corners.
+
+    python3 tools/make_creatures.py
+"""
+import math
+import pathlib
+import random
+import re
+
+from PIL import Image
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHAPES = ROOT / "shared/src/client/java/isensehostility/tilldeath/client/Shapes.java"
+OUT = ROOT / "shared/src/main/resources/assets/tilldeath/textures/entity"
+SIZE = 128
+
+
+# ---- Color
+
+def rgb(text):
+    return tuple(int(text[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def blend(a, b, by):
+    return tuple(round(x + (y - x) * by) for x, y in zip(a, b))
+
+
+def ramp(colors, at):
+    """From the first color at 0 to the last one at 1, in steps: this is pixel art."""
+    return colors[max(0, min(len(colors) - 1, int(at * len(colors))))]
+
+
+def chance(*what):
+    """Always the same for the same spot."""
+    return random.Random(repr(what)).random()
+
+
+# ---- Reading and painting boxes
+
+class Box:
+    def __init__(self, u, v, x, y, z, wide, high, deep):
+        self.u, self.v, self.wide, self.high, self.deep = int(u), int(v), int(wide), int(high), int(deep)
+        self.x, self.y, self.z = x, y, z
+
+
+class Spot:
+    """One texel. x, y and z are measured in texels from the box's own corner, i and j on the face it is on."""
+
+    def __init__(self, box, face, i, j, wide, high, x, y, z):
+        self.box, self.face, self.i, self.j, self.wide, self.high, self.x, self.y, self.z = box, face, i, j, wide, high, x, y, z
+
+    @property
+    def side(self):
+        """How far it is from the middle, to the left and to the right."""
+        return self.x - (self.box.wide - 1) / 2
+
+    @property
+    def around(self):
+        """How far around the box it is, starting at the front, on her right."""
+        b = self.box
+        return {"front": self.x, "left": b.wide + self.z, "back": 2 * b.wide + b.deep - 1 - self.x, "right": 2 * b.wide + 2 * b.deep - 1 - self.z}.get(self.face, 0)
+
+    @property
+    def is_wall(self):
+        return self.face not in ("top", "bottom")
+
+
+def read_shapes():
+    """The boxes of each creature, by the name of their part, in the order in which they are written."""
+    shapes = {}
+    for name, code in re.findall(r"static LayerDefinition (\w+)\(\) \{(.*?)\n\t\}", SHAPES.read_text(), re.S):
+        parts = shapes[name] = {}
+        for part, boxes in re.findall(r'part\(\w+, "(\w+)"[^;]*?((?:, (?:box|mirror)\([^()]*\))+)\)', code):
+            parts[part] = [Box(*map(float, numbers.split(","))) for numbers in re.findall(r"(?:box|mirror)\(([^()]*)\)", boxes)]
+    # Bats are numbered in a loop.
+    shapes["widow"]["bat"] = [Box(*map(float, n.split(","))) for n in re.findall(r"box\(([^()]*)\)", re.search(r'"bat" \+ i.*', SHAPES.read_text()).group())]
+    return shapes
+
+
+class Sheet:
+    def __init__(self, shape):
+        self.parts = read_shapes()[shape]
+        self.check(shape)
+        self.image = Image.new("RGBA", (SIZE, SIZE))
+
+    def check(self, shape):
+        """No two boxes may want the same spot on the sheet, unless they share all of it."""
+        taken = {}
+        for part, boxes in self.parts.items():
+            for b in boxes:
+                own = (b.u, b.v, b.wide, b.high, b.deep)
+                for x in range(b.u, b.u + 2 * (b.wide + b.deep)):
+                    for y in range(b.v, b.v + b.high + b.deep):
+                        if x >= SIZE or y >= SIZE or taken.setdefault((x, y), own) != own:
+                            raise SystemExit(f"{shape}: a box of {part} has no room of its own at {x}, {y}")
+
+    def paint(self, part, index, brush):
+        """Asks the brush for the color of every texel of a box. None leaves a hole."""
+        b = self.parts[part][index]
+        w, h, d = b.wide, b.high, b.deep
+        faces = {
+            "top": (d, 0, w, d, lambda i, j: (i, 0, d - 1 - j)),
+            "bottom": (d + w, 0, w, d, lambda i, j: (i, h - 1, d - 1 - j)),
+            "right": (0, d, d, h, lambda i, j: (0, j, d - 1 - i)),
+            "front": (d, d, w, h, lambda i, j: (i, j, 0)),
+            "left": (d + w, d, d, h, lambda i, j: (w - 1, j, i)),
+            "back": (d + w + d, d, w, h, lambda i, j: (w - 1 - i, j, d - 1)),
+        }
+        for face, (u, v, wide, high, place) in faces.items():
+            for i in range(wide):
+                for j in range(high):
+                    color = brush(Spot(b, face, i, j, wide, high, *place(i, j)))
+                    if color is not None:
+                        self.image.putpixel((b.u + u + i, b.v + v + j), (*color, 255) if len(color) == 3 else color)
+
+    def save(self, name):
+        OUT.mkdir(parents=True, exist_ok=True)
+        self.image.save(OUT / f"{name}.png", optimize=True)
+
+
+def drawn(rows, colors, otherwise=None):
+    """A brush for something drawn by hand, one letter for each texel."""
+    return lambda s: colors.get(rows[s.j][s.i]) if s.j < len(rows) and s.i < len(rows[s.j]) else otherwise
+
+
+# ---- What things are made of
+
+class Cloth:
+    """Something heavy that falls in folds."""
+
+    def __init__(self, dark, base, light, seed, folds=3.1):
+        self.colors, self.seed, self.folds = (dark, blend(dark, base, 0.5), base, blend(base, light, 0.5), light), seed, folds
+
+    def __call__(self, s, lift=0.0):
+        if not s.is_wall:
+            return self.colors[1]
+        fold = 0.5 + 0.32 * math.sin(s.around * 2 * math.pi / self.folds + self.seed + 0.5 * math.sin(s.around * 0.9)) + 0.16 * (chance(self.seed, s.around) - 0.5)
+        return ramp(self.colors, fold + lift)
+
+
+class Hair:
+    def __init__(self, dark, base, light, seed):
+        self.colors, self.seed = (dark, blend(dark, base, 0.55), base, blend(base, light, 0.45), light), seed
+
+    def __call__(self, s, lift=0.0, shine=None):
+        """shine is the row in which the light catches it"""
+        strand = chance(self.seed, s.around if s.is_wall else s.x) * 0.5 + 0.18
+        if s.is_wall and shine is not None:
+            far = abs(s.j - shine - (0.6 if s.around % 3 == 0 else 0))
+            strand += max(0, 0.42 - far * 0.22)
+        if not s.is_wall:
+            strand += 0.08
+        return ramp(self.colors, strand + lift)
+
+
+def flower(s, wide=5, high=5):
+    """Small flowers, scattered over lace in rows that are set off against each other: 2 in the middle, 1 for a petal."""
+    x, y = (s.around + (s.j // high % 2) * (wide // 2 + 1)) % wide, s.j % high
+    return 2 if (x, y) == (2, 2) else 1 if (x, y) in ((1, 2), (3, 2), (2, 1), (2, 3)) else 0
+
+
+# ---- The Widow
+
+SKIN = {"base": rgb("f7e6e3"), "light": rgb("fff5f1"), "shade": rgb("dcbcc2"), "dark": rgb("b58f9c")}
+GOWN = Cloth(rgb("1a0d20"), rgb("371f41"), rgb("6d487d"), 1)
+BLOOD = Cloth(rgb("4d0719"), rgb("8c1230"), rgb("c8304f"), 5, 2.6)
+LACE = rgb("6d5273")
+LACE_LIGHT = rgb("9a7ba0")
+RAVEN = Hair(rgb("0e0b15"), rgb("201a2c"), rgb("5d4f7d"), 11)
+ROSE = {"r": rgb("8c1230"), "R": rgb("c8304f"), "k": rgb("4d0719"), "g": rgb("2c3a2a")}
+SILVER = (rgb("4a4657"), rgb("7f7b90"), rgb("bdb9cc"), rgb("efeef6"))
+
+
+def widow():
+    sheet = Sheet("widow")
+
+    face = [
+        "llllllll",
+        "llllllll",
+        "sblssbls",
+        "KKKssKKK",
+        "eWcsscWe",
+        "sppsspps",
+        "dssMMssd",
+        "dddmmddd",
+    ]
+    colors = {
+        "s": SKIN["base"], "l": SKIN["light"], "d": SKIN["shade"], "b": rgb("8d6675"), "K": rgb("1a0b16"), "e": rgb("c98a9c"), "W": rgb("ffffff"),
+        "c": rgb("d3183c"), "p": rgb("ecc6c8"), "M": rgb("8a0f30"), "m": rgb("bd96a0"),
+    }
+    front = drawn(face, colors)
+
+    def head(s):
+        if s.face == "front":
+            return front(s)
+        return SKIN["shade"] if s.face == "bottom" or s.y > 5 else SKIN["base"]
+
+    sheet.paint("head", 0, head)
+
+    # The hairline comes down to a point. What else would it do.
+    fringe = ["#########", "#########", "##..#..##", "##.....##", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#"]
+
+    def hair(s):
+        if s.face == "bottom":
+            return None
+        if s.face == "front":
+            return RAVEN(s, shine=2) if fringe[s.j][s.i] == "#" else None
+        if s.face in ("left", "right") and s.z == 0 and s.y > 7:
+            return None
+        if s.face == "top" and s.x == 4 and s.z < 5:
+            return RAVEN.colors[0]
+        return RAVEN(s, shine=3)
+
+    sheet.paint("head", 1, hair)
+    sheet.paint("back_hair", 0, lambda s: None if s.is_wall and s.y > 13 and chance("ends", s.around) < (s.y - 13) * 0.28 else RAVEN(s, -0.05 if s.y < 2 else 0, shine=6))
+    sheet.paint("right_lock", 0, lambda s: None if s.y > 8 and chance("lock", s.around) < (s.y - 8) * 0.4 else RAVEN(s, shine=4))
+
+    # A crown of thorns, in tarnished silver, with roses in it
+    spikes = [2, 1, 3, 1, 5, 5, 1, 3, 1, 2]
+
+    def crown(s):
+        if not s.is_wall:
+            return None
+        if s.face == "front":
+            high = spikes[s.i]
+        else:
+            back = s.z if s.face in ("left", "right") else 10
+            high = 4 if back % 5 == 2 and back < 8 else 2 if back % 5 in (1, 3) and back < 9 else 1
+        up = s.box.high - 1 - s.j
+        if up >= high:
+            return None
+        if s.face == "front" and up == 0 and s.i in (4, 5):
+            return ROSE["R"] if s.i == 4 else ROSE["r"]
+        if s.face == "front" and up == 1 and s.i in (4, 5):
+            return ROSE["r"] if s.i == 4 else ROSE["k"]
+        return SILVER[3] if up == high - 1 and high > 2 else SILVER[2] if (s.around + up) % 3 == 0 else SILVER[1] if up else SILVER[0]
+
+    sheet.paint("crown", 0, crown)
+    bloom = ["Rrk", "rRr", "krg"]
+    sheet.paint("crown", 1, lambda s: ROSE[bloom[min(2, s.j)][min(2, s.i)]])
+
+    veil_colors = (rgb("1d1424"), rgb("2c2036"), rgb("3c2c49"), rgb("4e3b5c"))
+
+    def veil(drape):
+        def brush(s):
+            if s.face in ("front", "bottom") or drape and s.face == "top":
+                return None
+            if s.face == "top":
+                return LACE_LIGHT if s.z == 0 else ramp(veil_colors, 0.45 + 0.35 * math.sin(s.x * 1.9))
+            # Scalloped along the bottom, and shorter at the sides than behind
+            length = 13 if s.face == "back" else 9 + s.z
+            if drape and s.y >= length - (s.around % 3 == 1):
+                return None
+            if drape and s.y >= length - 1:
+                return LACE_LIGHT
+            if drape and s.y == length - 2 or s.face != "back" and s.z == 0:
+                return LACE
+            bloom = flower(s, 5, 5) if s.y < length - 3 else 0
+            return None if bloom == 2 else LACE if bloom else ramp(veil_colors, 0.45 + 0.35 * math.sin(s.around * 1.9) + 0.2 * (chance("veil", s.around) - 0.5))
+
+        return brush
+
+    sheet.paint("veil", 0, veil(False))
+    sheet.paint("drape", 0, veil(True))
+
+    # The gown. Lace up to the throat, then silk.
+    def chest(s):
+        if s.face == "bottom":
+            return GOWN.colors[0]
+        if s.face == "top":
+            return LACE if (s.x + s.z) % 2 else SKIN["shade"]
+        if s.y == 0 or s.y == 1 and s.face != "front":
+            return LACE if (s.around + s.y) % 2 else SKIN["base"] if s.face == "front" else SKIN["shade"]
+        if s.y == 1 and abs(s.side) < 3:
+            return LACE if (s.around + s.y) % 2 else SKIN["base"]
+        return GOWN(s, -0.06)
+
+    sheet.paint("body", 0, chest)
+
+    def waist(s):
+        if not s.is_wall:
+            return GOWN.colors[0]
+        if s.y == 4:
+            return ramp((ROSE["k"], ROSE["r"], ROSE["R"]), 0.4 + 0.4 * chance("belt", s.around))
+        if s.face == "front" and abs(s.side) < 1:
+            return ROSE["R"] if (s.x + s.y) % 2 else GOWN.colors[0]
+        bone = s.around % 2 == 0
+        return GOWN.colors[3 if bone and s.face == "front" else 2 if bone else 1]
+
+    sheet.paint("body", 1, waist)
+    sheet.paint("body", 2, lambda s: (ROSE["R"] if s.face == "front" and s.i == 0 else rgb("1b0f1f")) if s.j == 1 or not s.is_wall else SKIN["shade"])
+
+    def bust(s):
+        if s.face == "top":
+            return LACE if (s.x + s.z) % 2 else SKIN["base"]
+        if s.face == "bottom":
+            return GOWN.colors[3]
+        if s.face == "front":
+            out = abs(s.side)
+            if s.y == 0:
+                return LACE_LIGHT if s.x % 2 else LACE
+            if out < 0.5:
+                return GOWN.colors[1 if s.y < 3 else 0]
+            return GOWN.colors[4 if s.y == 1 and 1 < out < 3 else 3 if s.y < 3 and out < 3 else 2 if s.y < 3 else 1]
+        return GOWN.colors[2 if s.y < 2 else 1]
+
+    sheet.paint("bust", 0, bust)
+
+    # Arms: silk puffs, long gloves one can almost see through, pale hands
+    sheer = [blend(SKIN["base"], rgb("2b1830"), by) for by in (0.85, 0.72, 0.6)]
+
+    def glove(s):
+        if not s.is_wall:
+            return sheer[0]
+        bloom = flower(s, 4, 4)
+        return rgb("2b1830") if bloom == 2 else sheer[{"front": 2, "back": 0}.get(s.face, 1)] if not bloom else sheer[0]
+
+    sheet.paint("right_arm", 0, glove)
+
+    def puff(s):
+        if not s.is_wall:
+            return GOWN.colors[3 if s.face == "top" else 0]
+        return ROSE["r"] if s.y == 3 else GOWN.colors[(2, 4, 3)[s.y] - s.around % 2 * (1 if s.y else 0)]
+
+    sheet.paint("right_arm", 1, puff)
+
+    def hand(s):
+        if s.y < 4 and s.is_wall:
+            return glove(s)
+        if s.face == "bottom":
+            return ROSE["r"] if s.z == 0 else SKIN["shade"]
+        return SKIN["light"] if s.y == 4 else SKIN["shade"] if s.face == "back" or s.i == 1 else SKIN["base"]
+
+    sheet.paint("right_forearm", 0, hand)
+    sheet.paint("right_forearm", 1, lambda s: None if not s.is_wall or s.y == 2 and s.around % 2 else (ROSE["r"], LACE, LACE_LIGHT)[s.y])
+
+    # A tall black shaft bound in silver, and a blade that has been used
+    sheet.paint("scythe", 0, lambda s: SILVER[2] if s.y in (0, 1, 31) else SILVER[1] if s.y in (12, 24) else rgb("2a1c22") if s.around % 2 else rgb("4a323a"))
+    blade = [
+        "...........5555#.",
+        ".......55554444#.",
+        "....5554443333##.",
+        "..55444333222###.",
+        ".5443332221111##.",
+        "5443221111....#..",
+        "54321..........  ",
+        "5321.............",
+        "521..............",
+        "61...............",
+    ]
+    metal = {"5": SILVER[3], "4": SILVER[2], "3": rgb("9a96aa"), "2": rgb("6c677c"), "1": rgb("4a4657"), "#": rgb("2a1c22"), "6": ROSE["R"]}
+    sheet.paint("scythe", 1, lambda s: metal.get(blade[s.y][s.x]) if s.is_wall else None)
+
+    # Six tiers of silk over something red, each a little wider than the one above
+    tiers = [("skirt", 0), ("skirt", 1), ("skirt2", 0), ("skirt2", 1), ("hem", 0), ("hem", 1)]
+    rows = [3, 3, 3, 3, 4, 3]
+
+    def tier(number):
+        above = sum(rows[:number])
+        whole = sum(rows)
+
+        def brush(s):
+            last = s.box.high - 1
+            if not s.is_wall:
+                return GOWN.colors[1 if s.face == "top" else 0]
+            down = above + s.y
+            slit = 0.4 + down * 0.25
+            if s.face == "front" and abs(s.side) < slit + 1 and down > 1:
+                if abs(s.side) >= slit:
+                    return LACE_LIGHT if down % 3 == 0 else LACE
+                return BLOOD(s, -0.3 + 0.03 * down)
+            if number in (1, 3) and s.y == last:
+                return LACE_LIGHT if s.around % 3 == 1 else LACE
+            if number == 5:
+                if s.y == 0:
+                    return LACE if s.around % 2 else GOWN.colors[2]
+                # Roses along the edge, one every few steps
+                rose = {(0, 1): "r", (1, 1): "R", (0, 2): "k", (1, 2): "r", (2, 2): "g"}.get((s.around % 6, s.y))
+                return ROSE[rose] if rose else GOWN.colors[2 if s.y == 1 else 1]
+            # A little darker right under the tier above
+            return GOWN(s, (-0.1 if s.y == 0 and number else 0.06) + (0.1 if s.face == "front" else 0))
+
+        return brush
+
+    for number, (part, index) in enumerate(tiers):
+        sheet.paint(part, index, tier(number))
+
+    def train(s):
+        far = s.z
+        half = 6.6 - (0 if far < 5 else (far - 4) * 0.55)
+        if abs(s.side) > half or s.face == "front":
+            return None
+        if s.face in ("left", "right") and far > 5:
+            return None
+        if s.face == "back":
+            return LACE if abs(s.side) < 3.5 and s.x % 2 else None
+        edge = abs(s.side) > half - 1 or far >= 8
+        if edge:
+            return None if far == 9 and s.x % 2 else LACE if (s.x + s.z) % 2 else LACE_LIGHT
+        return ramp(GOWN.colors, 0.35 + 0.35 * chance("train", s.x) + (0.12 if s.x % 3 == 0 else 0))
+
+    sheet.paint("train", 0, train)
+
+    # Bats
+    fur = (rgb("171019"), rgb("2a1d2e"), rgb("45304a"))
+
+    def bat(s):
+        if s.face == "front" and s.y == 1 and s.x != 1:
+            return rgb("ff2f4f")
+        if s.face == "front" and s.y == 2 and s.x == 1:
+            return rgb("8c6a76")
+        return fur[0 if s.face == "bottom" or s.y == 3 else 2 if s.face == "top" or s.y == 0 else 1]
+
+    sheet.paint("bat", 0, bat)
+    sheet.paint("bat", 1, lambda s: fur[2 if s.y else 1] if s.is_wall and s.x != 1 else None)
+    wing = ["b.....b", "bb..bbb", "bmbbmmb", "bmmbmmb", ".mmbmm.", "..m.m..", "......."]
+    skin = {"b": rgb("45304a"), "m": rgb("6b1a33")}
+    sheet.paint("right_wing", 0, lambda s: skin.get(wing[s.y][s.x]) if s.is_wall else None)
+    sheet.save("widow")
+
+    eyes = Sheet("widow")
+    eyes.paint("head", 0, lambda s: rgb("8c1028") if s.face == "front" and s.i in (2, 5) and s.j == 4 else None)
+    eyes.paint("bat", 0, lambda s: rgb("d01c38") if s.face == "front" and s.y == 1 and s.x != 1 else None)
+    eyes.save("widow_eyes")
+
+
+# ---- The Organist
+
+VIOLET = Hair(rgb("3a1d55"), rgb("5f3488"), rgb("b98be0"), 23)
+BLACK = Cloth(rgb("1a1522"), rgb("332b42"), rgb("655a7c"), 3, 2.8)
+PLUM = Cloth(rgb("2e1846"), rgb("55307d"), rgb("8b5cbc"), 6)
+LILAC = Cloth(rgb("60418a"), rgb("946fc0"), rgb("cbb0ea"), 8, 2.7)
+IVORY = Cloth(rgb("b9a8ae"), rgb("e6dad8"), rgb("fffaf4"), 9, 2.8)
+CREAM = Cloth(rgb("cbb9ba"), rgb("f1e7e2"), rgb("ffffff"), 4, 2.7)
+
+
+def organist(name, dress, corset, ruffle, trim, thread, is_bride):
+    """dress is what most of it is made of, ruffle what shows underneath, trim the lace along the edges."""
+    sheet = Sheet("organist")
+
+    face = [
+        "llllllll",
+        "llllllll",
+        "llllllll",
+        "KKKssKKK",
+        "eWIssIWe",
+        "sVCssCVs",
+        "pssMMssp",
+        "ddsssssd",
+    ]
+    colors = {
+        "s": SKIN["base"], "l": SKIN["light"], "d": SKIN["shade"], "K": rgb("26122f"), "W": rgb("ffffff"), "I": rgb("5b2a9a"), "C": rgb("b47bff"), "V": rgb("ddd2ee"), "e": rgb("a992b5"),
+        "p": rgb("f0bfc4"), "M": rgb("b85a80") if not is_bride else rgb("c23a5a"),
+    }
+    front = drawn(face, colors)
+    sheet.paint("head", 0, lambda s: front(s) if s.face == "front" else SKIN["shade"] if s.face == "bottom" or s.y > 5 else SKIN["base"])
+
+    # Cut straight, right above the eyes
+    fringe = ["#########", "#########", "#########", "###.##.##", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#"]
+
+    def hair(s):
+        if s.face == "bottom" or s.face == "front" and fringe[s.j][s.i] != "#":
+            return None
+        if s.face == "front" and s.j >= 2:
+            return VIOLET.colors[1 if s.i % 2 else 2] if s.j == 3 or s.i % 3 else VIOLET.colors[3]
+        return VIOLET(s, shine=1 if s.face == "front" else 3)
+
+    sheet.paint("head", 1, hair)
+
+    def waves(first):
+        def brush(s):
+            if not s.is_wall:
+                return VIOLET(s, -0.15)
+            y = first + s.j
+            # What lies on top moves from side to side on its way down.
+            x = s.around + round(1.2 * math.sin(y * 0.75))
+            crest = 0.5 + 0.5 * math.sin(y * 0.75 + (x % 4) * 0.8)
+            return ramp(VIOLET.colors, 0.12 + 0.28 * chance("wave", x) + 0.5 * crest * (1 if x % 4 < 2 else 0.35))
+
+        return brush
+
+    sheet.paint("back_hair", 0, waves(0))
+    curls = waves(8)
+    sheet.paint("ends", 0, lambda s: None if s.is_wall and s.j > 3 and (s.around + (s.j > 5)) % 4 >= 7 - s.j else curls(s))
+    sheet.paint("right_lock", 0, lambda s: None if s.is_wall and s.j > 7 and s.around % 3 == s.j % 3 else waves(2)(s))
+
+    # A hat no head could ever fit into, and a rose to make up for it
+    felt = (rgb("17131d"), rgb("2a2434"), rgb("443b55"))
+    sheet.paint("hat", 0, lambda s: felt[2 if s.face != "bottom" and s.is_wall else 1 if s.face == "top" else 0])
+    sheet.paint("hat", 1, lambda s: LILAC.colors[1 if s.around % 3 else 3] if s.is_wall and s.y == 3 else felt[2 if s.face == "top" or s.is_wall and s.around % 5 == 1 else 1])
+    bloom = [".Rr", "RrR", "krg"]
+    rose = {"r": rgb("8c4fc0"), "R": rgb("c79bff"), "k": rgb("4d2478"), "g": rgb("33453a")}
+    sheet.paint("hat", 2, lambda s: rose.get(bloom[min(2, s.y)][min(2, s.x)]) if s.face != "back" else None)
+
+    # What she wears instead on one particular day, and on every day after it
+    sheer = (rgb("cfc2cc"), rgb("e2d8de"), rgb("f4eef0"), rgb("ffffff"))
+
+    def veil(drape):
+        def brush(s):
+            if s.face in ("front", "bottom") or drape and s.face == "top":
+                return None
+            if s.face == "top":
+                return sheer[3] if s.z == 0 else ramp(sheer[1:], 0.5 + 0.45 * math.sin(s.x * 1.9))
+            length = 13 if s.face == "back" else 9 + s.z
+            if drape and s.y >= length - (s.around % 3 == 1):
+                return None
+            if drape and s.y >= length - 3 or s.face != "back" and s.z == 0:
+                return sheer[3 if (s.around + s.y) % 2 else 2]
+            bloom = flower(s, 5, 5)
+            return None if bloom == 2 else sheer[3] if bloom else ramp(sheer[:3], 0.5 + 0.45 * math.sin(s.around * 1.9))
+
+        return brush
+
+    sheet.paint("veil", 0, veil(False))
+    sheet.paint("drape", 0, veil(True))
+    garland = ["RrgWwgRrgW", "kr.Ww.kr.w"]
+    leaves = {"R": ROSE["R"], "r": ROSE["r"], "k": ROSE["k"], "g": rgb("45603f"), "W": rgb("fffaf4"), "w": rgb("dccfd0")}
+    sheet.paint("veil", 1, lambda s: leaves.get(garland[s.y][s.around % 10]) if s.is_wall else None)
+
+    # A high collar, puffed sleeves, and a corset laced by somebody who had the time
+    sheet.paint("body", 2, lambda s: (thread if s.face == "front" else rgb("17131d")) if s.j == 1 else SKIN["shade"])
+
+    def chest(s):
+        if s.face == "top":
+            return trim if (s.x + s.z) % 2 else SKIN["shade"]
+        if s.is_wall and s.y == 0:
+            return trim if s.around % 2 else SKIN["base"] if s.face == "front" else SKIN["shade"]
+        return dress(s, -0.05)
+
+    sheet.paint("body", 0, chest)
+
+    def bust(s):
+        if s.face == "top":
+            return trim if (s.x + s.z) % 2 else SKIN["base"]
+        if s.face == "bottom":
+            return dress.colors[3]
+        if s.face == "front":
+            out = abs(s.side)
+            if s.y == 0:
+                # A brooch where the lace comes together
+                return thread if out < 1 else trim
+            if out < 1:
+                return dress.colors[1]
+            return dress.colors[4 if s.y == 1 and out < 2 else 3 if s.y < 3 and out < 3 else 2 if s.y < 3 else 1]
+        return dress.colors[2 if s.y < 2 else 1]
+
+    sheet.paint("bust", 0, bust)
+
+    def waist(s):
+        if not s.is_wall:
+            return dress.colors[1]
+        if s.y == 0:
+            return trim
+        if s.y == 4:
+            return ruffle.colors[2 if s.around % 2 else 3]
+        if s.face == "front" and abs(s.side) < 1:
+            return thread if (s.x + s.y) % 2 else corset.colors[0]
+        # Boned, and drawn in tightest in the middle
+        return corset.colors[(3 if s.around % 2 == 0 else 2) - (s.y == 3 or s.face == "back")]
+
+    sheet.paint("body", 1, waist)
+
+    net = [blend(SKIN["base"], BLACK.colors[1] if not is_bride else rgb("ffffff"), by) for by in (0.75, 0.6, 0.45)]
+    sheet.paint("right_arm", 0, lambda s: net[{"front": 2, "back": 0}.get(s.face, 1)] if (s.around + s.y) % 3 else net[0])
+
+    def puff(s):
+        if not s.is_wall:
+            return dress.colors[3 if s.face == "top" else 1]
+        return thread if s.y == 3 else dress.colors[(2, 4, 3)[s.y] - s.around % 2 * (1 if s.y else 0)]
+
+    sheet.paint("right_arm", 1, puff)
+
+    def hand(s):
+        if s.is_wall and s.y < 4:
+            return net[{"front": 2, "back": 0}.get(s.face, 1)] if (s.around + s.y) % 3 else net[0]
+        if s.face == "bottom":
+            return thread if s.z == 0 else SKIN["shade"]
+        return SKIN["light"] if s.y == 4 else SKIN["shade"] if s.face == "back" or s.i == 1 else SKIN["base"]
+
+    sheet.paint("right_forearm", 0, hand)
+    sheet.paint("right_forearm", 1, lambda s: None if not s.is_wall else thread if s.y == 0 else trim if s.around % 2 else None)
+
+    # The skirt
+    def top(s):
+        return dress(s, 0.05 if s.is_wall else -0.2) if not (s.is_wall and s.y == 3) else trim if s.around % 2 else dress.colors[1]
+
+    sheet.paint("skirt", 0, top)
+    bow = ["R....R", "rRkkRr", "R.rr.R", ".R..R."]
+    silk = {"R": ruffle.colors[3], "r": ruffle.colors[2], "k": ruffle.colors[0]}
+    sheet.paint("skirt", 1, lambda s: silk.get(bow[s.j][s.i]) if s.face in ("front", "back") else None)
+
+    def flounce(cloth, number):
+        def brush(s):
+            if not s.is_wall:
+                # On top it shows when she sits down.
+                return cloth.colors[1 if s.face == "top" and s.x % 3 else 0]
+            last = s.box.high - 1
+            if s.y == last:
+                return trim if number == 0 or s.around % 2 else None
+            if number == 0 and s.y == last - 1:
+                return thread if s.around % 5 == 2 else cloth.colors[2 if s.around % 2 else 1]
+            return cloth(s, -0.12 if s.y == 0 else 0.08 if number == 0 else -0.05)
+
+        return brush
+
+    sheet.paint("skirt2", 0, flounce(dress, 0))
+    sheet.paint("hem", 0, flounce(ruffle, 1))
+
+    # Stripes, and boots to stand on pedals with
+    stripe = (BLACK.colors[1], ruffle.colors[2])
+    sheet.paint("right_leg", 0, lambda s: stripe[s.y % 2] if s.is_wall else stripe[0])
+    leather = (rgb("120e17"), rgb("231d2c"), rgb("3d3449"), rgb("6a5d7d")) if not is_bride else (rgb("9c8d92"), rgb("d8ccca"), rgb("efe6e2"), rgb("ffffff"))
+
+    def shin(s):
+        if s.is_wall and s.y < 2:
+            return stripe[s.y % 2]
+        if s.y == 5 or s.face == "bottom":
+            return leather[0]
+        if s.is_wall and s.y == 2:
+            return leather[3]
+        return thread if s.face == "front" and s.i == 1 and s.y % 2 else leather[2 if s.face == "front" else 1]
+
+    sheet.paint("right_shin", 0, shin)
+    sheet.paint("right_shin", 1, lambda s: leather[0] if s.y == 1 or s.face == "bottom" else leather[3 if s.face == "top" else 2])
+    sheet.save(name)
+
+
+def main():
+    widow()
+    organist("organist", BLACK, PLUM, LILAC, rgb("cdb2ea"), rgb("c79bff"), False)
+    organist("organist_wed", IVORY, BLACK, CREAM, rgb("fffaf4"), rgb("a81c3c"), True)
+    Image.new("RGBA", (SIZE, SIZE)).save(OUT / "none.png", optimize=True)
+
+
+if __name__ == "__main__":
+    main()

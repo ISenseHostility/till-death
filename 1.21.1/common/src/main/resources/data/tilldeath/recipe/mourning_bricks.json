@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"#": {
+			"item": "minecraft:polished_blackstone_bricks"
+		},
+		"D": {
+			"item": "minecraft:purple_dye"
+		}
+	},
+	"pattern": [
+		"###",
+		"#D#",
+		"###"
+	],
+	"result": {
+		"id": "tilldeath:mourning_bricks",
+		"count": 8
+	}
+}

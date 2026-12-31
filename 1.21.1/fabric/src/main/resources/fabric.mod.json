@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "tilldeath",
+	"version": "${version}",
+	"name": "${name}",
+	"description": "${description}",
+	"authors": [
+		"${author}"
+	],
+	"contact": {
+		"homepage": "${homepage}",
+		"sources": "${homepage}",
+		"issues": "${homepage}/issues"
+	},
+	"license": "${license}",
+	"icon": "assets/tilldeath/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"isensehostility.tilldeath.fabric.TillDeathFabric"
+		],
+		"client": [
+			"isensehostility.tilldeath.fabric.TillDeathFabricClient"
+		]
+	},
+	"mixins": [
+		"tilldeath.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "1.21.1",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	}
+}

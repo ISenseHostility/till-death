@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/uninvited",
+	"display": {
+		"icon": {
+			"item": "tilldeath:organ_pipe"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.choke.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.choke.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

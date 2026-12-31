@@ -1,0 +1,12 @@
+{
+	"type": "tilldeath:cathedral",
+	"biomes": "#tilldeath:has_cathedral",
+	"spawn_overrides": {
+		"monster": {
+			"bounding_box": "full",
+			"spawns": []
+		}
+	},
+	"step": "surface_structures",
+	"terrain_adaptation": "none"
+}

@@ -1,0 +1,60 @@
+plugins {
+	id 'net.neoforged.moddev.legacyforge' version '2.0.152'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+legacyForge {
+	enable {
+		forgeVersion = "$minecraft_version-$forge_version"
+		// On a build server the plugin would skip this to save time. The game it compiles against then has
+		// parameters that are all called the same, and no class without a name can extend one of its classes.
+		disableRecompilation = false
+	}
+	mods {
+		tilldeath {
+			sourceSet sourceSets.main
+		}
+	}
+	runs {
+		configureEach {
+			gameDirectory = file(playground)
+		}
+		client {
+			client()
+			if (stage) {
+				systemProperty 'tilldeath.part', stage
+			}
+		}
+		server {
+			server()
+			programArgument '--nogui'
+		}
+	}
+}
+
+ext.finishedJar = tasks.named('reobfJar')
+
+mixin {
+	add sourceSets.main, 'tilldeath.refmap.json'
+	config 'tilldeath.mixins.json'
+	if (stage) {
+		config 'tilldeath.stage.mixins.json'
+	}
+}
+
+dependencies {
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('jar') {
+	// How Forge learns of the mixins in a finished jar. Without it the game starts, but nothing of it is changed.
+	manifest.attributes('MixinConfigs': 'tilldeath.mixins.json')
+}
+
+tasks.withType(ProcessResources).configureEach {
+	// A finished jar has other names for the game's parts than the source.
+	filesMatching('*.mixins.json') {
+		filter { it.replace('	"required": true,', '	"required": true,\n	"refmap": "tilldeath.refmap.json",') }
+	}
+}

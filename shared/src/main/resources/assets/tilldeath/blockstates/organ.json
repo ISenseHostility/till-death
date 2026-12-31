@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "tilldeath:block/organ"
+		},
+		"facing=east": {
+			"model": "tilldeath:block/organ",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "tilldeath:block/organ",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "tilldeath:block/organ",
+			"y": 270
+		}
+	}
+}

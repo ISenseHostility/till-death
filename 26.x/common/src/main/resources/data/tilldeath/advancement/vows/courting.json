@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/widow",
+	"display": {
+		"icon": {
+			"id": "minecraft:wither_rose"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.courting.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.courting.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"S": "minecraft:string",
+		"W": "minecraft:black_wool",
+		"M": "minecraft:phantom_membrane",
+		"T": "minecraft:stick"
+	},
+	"pattern": [
+		"SWS",
+		"WMW",
+		" T "
+	],
+	"result": {
+		"id": "tilldeath:lace_parasol"
+	}
+}

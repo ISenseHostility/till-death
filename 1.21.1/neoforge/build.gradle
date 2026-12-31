@@ -1,0 +1,29 @@
+plugins {
+	id 'net.neoforged.moddev' version '2.0.152'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+neoForge {
+	version = neo_version
+	mods {
+		tilldeath {
+			sourceSet sourceSets.main
+		}
+	}
+	runs {
+		configureEach {
+			gameDirectory = file(playground)
+		}
+		client {
+			client()
+			if (stage) {
+				systemProperty 'tilldeath.part', stage
+			}
+		}
+		server {
+			server()
+			programArgument '--nogui'
+		}
+	}
+}

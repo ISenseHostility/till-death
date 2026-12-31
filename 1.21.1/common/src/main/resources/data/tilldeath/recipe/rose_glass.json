@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"#": {
+			"item": "minecraft:glass"
+		},
+		"R": {
+			"item": "minecraft:poppy"
+		}
+	},
+	"pattern": [
+		"###",
+		"#R#",
+		"###"
+	],
+	"result": {
+		"id": "tilldeath:rose_glass",
+		"count": 8
+	}
+}

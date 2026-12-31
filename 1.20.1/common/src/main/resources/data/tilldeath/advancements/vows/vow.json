@@ -1,0 +1,26 @@
+{
+	"parent": "tilldeath:vows/married",
+	"display": {
+		"icon": {
+			"item": "tilldeath:wedding_band"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.vow.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.vow.description"
+		},
+		"frame": "challenge",
+		"hidden": true
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

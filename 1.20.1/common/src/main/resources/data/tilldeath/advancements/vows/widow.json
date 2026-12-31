@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/uninvited",
+	"display": {
+		"icon": {
+			"item": "tilldeath:widows_scythe"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.widow.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.widow.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/courting",
+	"display": {
+		"icon": {
+			"id": "tilldeath:widows_ring"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.married.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.married.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

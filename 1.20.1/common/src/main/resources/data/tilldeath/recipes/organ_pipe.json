@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"C": {
+			"item": "minecraft:copper_ingot"
+		},
+		"N": {
+			"item": "minecraft:note_block"
+		}
+	},
+	"pattern": [
+		"C C",
+		"C C",
+		"CNC"
+	],
+	"result": {
+		"item": "tilldeath:organ_pipe",
+		"count": 4
+	}
+}

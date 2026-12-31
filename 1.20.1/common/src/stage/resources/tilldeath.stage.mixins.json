@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"minVersion": "0.8.5",
+	"package": "isensehostility.tilldeath.test.stage.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"client": [
+		"ChatListenerMixin",
+		"IntegratedServerMixin",
+		"KeyMappingAccess",
+		"MinecraftMixin",
+		"MouseHandlerMixin",
+		"QuickStartMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

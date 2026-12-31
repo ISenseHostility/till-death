@@ -1,0 +1,30 @@
+{
+	"display": {
+		"icon": {
+			"id": "tilldeath:candelabra"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.root.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.root.description"
+		},
+		"frame": "task",
+		"background": "tilldeath:block/mourning_bricks",
+		"announce_to_chat": false,
+		"show_toast": false
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "minecraft:the_end"
+			}
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

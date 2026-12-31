@@ -1,0 +1,34 @@
+{
+	"values": [
+		"minecraft:wither_rose",
+		"minecraft:poppy",
+		"minecraft:rose_bush",
+		"minecraft:torchflower",
+		"minecraft:cake",
+		"minecraft:cookie",
+		"minecraft:pumpkin_pie",
+		"minecraft:honey_bottle",
+		"minecraft:glow_berries",
+		"minecraft:chorus_fruit",
+		"minecraft:golden_apple",
+		"minecraft:amethyst_shard",
+		"minecraft:amethyst_cluster",
+		"minecraft:echo_shard",
+		"minecraft:book",
+		"minecraft:writable_book",
+		"minecraft:enchanted_book",
+		"#minecraft:candles",
+		"tilldeath:candelabra",
+		"#minecraft:creeper_drop_music_discs",
+		"tilldeath:music_disc_requiem",
+		"tilldeath:music_disc_dirge",
+		"tilldeath:music_disc_toccata",
+		"tilldeath:music_disc_nocturne",
+		"tilldeath:music_disc_vesper",
+		"tilldeath:music_disc_wedding",
+		{
+			"id": "#c:music_discs",
+			"required": false
+		}
+	]
+}

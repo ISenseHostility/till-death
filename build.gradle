@@ -1,0 +1,6 @@
+// The finished jars of every target that was built, side by side in build/release.
+tasks.register('release') {
+	description = 'Builds the mod for every chosen version and loader, and puts the jars in build/release.'
+	group = 'build'
+	dependsOn subprojects.findAll { it.buildFile.exists() }.collect { "$it.path:collectJar" }
+}

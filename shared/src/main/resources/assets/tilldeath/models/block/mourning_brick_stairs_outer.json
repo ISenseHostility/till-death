@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/outer_stairs",
+	"textures": {
+		"bottom": "tilldeath:block/mourning_bricks",
+		"top": "tilldeath:block/mourning_bricks",
+		"side": "tilldeath:block/mourning_bricks"
+	}
+}

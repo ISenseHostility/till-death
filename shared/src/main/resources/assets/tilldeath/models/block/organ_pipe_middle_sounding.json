@@ -1,0 +1,79 @@
+{
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"particle": "tilldeath:block/organ_pipe_sounding",
+		"shaft": "tilldeath:block/organ_pipe_sounding"
+	},
+	"elements": [
+		{
+			"from": [3, 0, 5],
+			"to": [13, 16, 11],
+			"light_emission": 12,
+			"faces": {
+				"north": {
+					"uv": [3, 0, 13, 16],
+					"texture": "#shaft"
+				},
+				"south": {
+					"uv": [3, 0, 13, 16],
+					"texture": "#shaft"
+				},
+				"west": {
+					"uv": [5, 0, 11, 16],
+					"texture": "#shaft"
+				},
+				"east": {
+					"uv": [5, 0, 11, 16],
+					"texture": "#shaft"
+				}
+			}
+		},
+		{
+			"from": [4, 0, 4],
+			"to": [12, 16, 12],
+			"light_emission": 12,
+			"faces": {
+				"north": {
+					"uv": [4, 0, 12, 16],
+					"texture": "#shaft"
+				},
+				"south": {
+					"uv": [4, 0, 12, 16],
+					"texture": "#shaft"
+				},
+				"west": {
+					"uv": [4, 0, 12, 16],
+					"texture": "#shaft"
+				},
+				"east": {
+					"uv": [4, 0, 12, 16],
+					"texture": "#shaft"
+				}
+			}
+		},
+		{
+			"from": [5, 0, 3],
+			"to": [11, 16, 13],
+			"light_emission": 12,
+			"faces": {
+				"north": {
+					"uv": [5, 0, 11, 16],
+					"texture": "#shaft"
+				},
+				"south": {
+					"uv": [5, 0, 11, 16],
+					"texture": "#shaft"
+				},
+				"west": {
+					"uv": [3, 0, 13, 16],
+					"texture": "#shaft"
+				},
+				"east": {
+					"uv": [3, 0, 13, 16],
+					"texture": "#shaft"
+				}
+			}
+		}
+	]
+}

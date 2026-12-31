@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "isensehostility.tilldeath.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"VowMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

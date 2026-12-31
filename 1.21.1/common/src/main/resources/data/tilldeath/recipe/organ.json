@@ -1,0 +1,26 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"P": {
+			"item": "tilldeath:organ_pipe"
+		},
+		"Q": {
+			"item": "minecraft:quartz"
+		},
+		"N": {
+			"item": "minecraft:note_block"
+		},
+		"D": {
+			"item": "minecraft:dark_oak_planks"
+		}
+	},
+	"pattern": [
+		"PPP",
+		"QNQ",
+		"DDD"
+	],
+	"result": {
+		"id": "tilldeath:organ"
+	}
+}

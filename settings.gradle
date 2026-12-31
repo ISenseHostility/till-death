@@ -1,0 +1,29 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'till-death'
+
+// Every version of the game, and the mod loaders it is built for.
+def lines = [
+	'26.x': ['fabric', 'neoforge', 'forge'],
+	'1.21.1': ['fabric', 'neoforge', 'forge'],
+	// NeoForge for 1.20.1 runs the Forge jar.
+	'1.20.1': ['fabric', 'forge'],
+]
+
+// All of them, unless -Ptargets=26.x or -Ptargets=26.x-fabric,1.21.1-forge says which.
+def wanted = providers.gradleProperty('targets').getOrElse('').tokenize(', ')
+lines.each { line, loaders ->
+	loaders.each { loader ->
+		if (wanted.empty || line in wanted || "$line-$loader".toString() in wanted) {
+			include ":$line:$loader"
+		}
+	}
+}

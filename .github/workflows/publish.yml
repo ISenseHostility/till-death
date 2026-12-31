@@ -1,0 +1,120 @@
+# Builds the mod and puts it on CurseForge. Only ever started by hand: Actions > Publish to CurseForge > Run workflow.
+#
+# Needs, under Settings > Secrets and variables > Actions:
+#   secret    CURSEFORGE_TOKEN        an API token from https://www.curseforge.com/account/api-tokens
+#   variable  CURSEFORGE_PROJECT_ID   the number under "About Project" on the project's page
+name: Publish to CurseForge
+run-name: ${{ inputs.dry_run && 'Dry run' || 'Publish' }}, Minecraft ${{ inputs.minecraft }}, ${{ inputs.loader }} (${{ inputs.release_type }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      minecraft:
+        description: Minecraft version
+        type: choice
+        default: all
+        options: [all, 26.x, 1.21.1, 1.20.1]
+      loader:
+        description: Mod loader
+        type: choice
+        default: all
+        options: [all, fabric, neoforge, forge]
+      release_type:
+        description: Kind of release
+        type: choice
+        default: release
+        options: [release, beta, alpha]
+      dry_run:
+        description: Dry run. Builds everything and shows what would be uploaded, but uploads nothing
+        type: boolean
+        default: true
+      changelog:
+        description: Changelog (Markdown). Left empty, the entry in CHANGELOG.md is used
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Better now than after everything has been built. Only whether the token is there is looked at, not the token.
+      - name: Check the settings
+        if: ${{ !inputs.dry_run }}
+        env:
+          HAS_TOKEN: ${{ secrets.CURSEFORGE_TOKEN != '' }}
+          PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: |
+          good=true
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::The secret CURSEFORGE_TOKEN is missing. Make a token at https://www.curseforge.com/account/api-tokens and save it under Settings > Secrets and variables > Actions."
+            good=false
+          fi
+          case "$PROJECT_ID" in
+            ''|*[!0-9]*)
+              echo "::error::The variable CURSEFORGE_PROJECT_ID is missing or not a number. It is the number under About Project on the project's page."
+              good=false
+              ;;
+          esac
+          "$good"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The last one runs Gradle. The others are there for the older versions of the game.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build the jars
+        env:
+          MINECRAFT: ${{ inputs.minecraft }}
+          LOADER: ${{ inputs.loader }}
+        run: |
+          targets=$(python3 tools/publish_curseforge.py targets --minecraft "$MINECRAFT" --loader "$LOADER")
+          echo "Building $targets"
+          ./gradlew release "-Ptargets=$targets"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: till-death
+          path: build/release/*.jar
+          if-no-files-found: error
+
+  # On its own, so that nothing the build downloads ever runs next to the token.
+  publish:
+    name: ${{ inputs.dry_run && 'Dry run' || 'Upload' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: till-death
+          path: build/release
+      - name: Upload to CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          CHANGELOG_TEXT: ${{ inputs.changelog }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "false" ]; then
+            python3 tools/publish_curseforge.py upload build/release --release-type "$RELEASE_TYPE"
+          else
+            python3 tools/publish_curseforge.py upload build/release --release-type "$RELEASE_TYPE" --dry-run
+          fi

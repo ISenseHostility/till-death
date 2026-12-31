@@ -1,0 +1,24 @@
+{
+	"values": [
+		"minecraft:wither_rose",
+		"minecraft:poppy",
+		"minecraft:rose_bush",
+		"minecraft:torchflower",
+		"minecraft:cake",
+		"minecraft:cookie",
+		"minecraft:pumpkin_pie",
+		"minecraft:honey_bottle",
+		"minecraft:glow_berries",
+		"minecraft:chorus_fruit",
+		"minecraft:golden_apple",
+		"minecraft:amethyst_shard",
+		"minecraft:amethyst_cluster",
+		"minecraft:echo_shard",
+		"minecraft:book",
+		"minecraft:writable_book",
+		"minecraft:enchanted_book",
+		"#minecraft:candles",
+		"tilldeath:candelabra",
+		"#minecraft:music_discs"
+	]
+}

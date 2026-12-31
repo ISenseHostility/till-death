@@ -1,0 +1,8 @@
+{
+	"sound_event": "tilldeath:disc.vesper",
+	"description": {
+		"translate": "jukebox_song.tilldeath.vesper"
+	},
+	"length_in_seconds": 86.13,
+	"comparator_output": 13
+}

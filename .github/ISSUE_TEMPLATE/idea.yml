@@ -1,0 +1,10 @@
+name: An idea
+description: Something you would like to find in the cathedral, or hear from the Organist
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see, and why?
+    validations:
+      required: true

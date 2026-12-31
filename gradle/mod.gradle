@@ -1,0 +1,86 @@
+// What every target has in common. Applied by each of them after its loader's plugin.
+def line = project.parent.name
+def loader = project.name
+def common = rootProject.file("$line/common/src")
+
+version = rootProject.mod_version
+group = rootProject.mod_group
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// Newer versions of the game bring these annotations themselves.
+	compileOnly 'org.jspecify:jspecify:1.0.0'
+}
+
+base {
+	archivesName = "till-death-$loader-${project.minecraft_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.compilerArgs += ['-Xmaxerrs', '1000']
+	options.release = project.java_version as int
+}
+
+// What is the same in every version is in shared, the rest of what every loader needs in <version>/common. Both are
+// compiled anew for each loader. Fabric keeps the player's side apart, so that it can never end up on a server.
+def clientSet = sourceSets.findByName('client') ?: sourceSets.main
+sourceSets.main {
+	java.srcDirs rootProject.file('shared/src/main/java'), "$common/main/java"
+	resources.srcDirs rootProject.file('shared/src/main/resources'), "$common/main/resources"
+}
+clientSet.java.srcDirs rootProject.file('shared/src/client/java'), "$common/client/java"
+clientSet.resources.srcDirs "$common/client/resources"
+
+// -Ppart=storm has the game play that part of the tests by itself. They are never in a finished jar.
+def part = project.findProperty('part')
+if (part) {
+	clientSet.java.srcDirs rootProject.file('shared/src/stage/java'), "$common/stage/java"
+	clientSet.resources.srcDirs "$common/stage/resources"
+	tasks.withType(AbstractArchiveTask).configureEach {
+		doFirst { throw new GradleException('No jars with the tests in them: leave out -Ppart') }
+	}
+}
+ext.stage = part ?: ''
+// Where the game keeps its worlds and settings when it is run from here.
+ext.playground = project.findProperty('runDir') ?: 'run'
+
+def values = [
+	version    : version,
+	name       : rootProject.mod_name,
+	author     : rootProject.mod_author,
+	license    : rootProject.mod_license,
+	description: rootProject.mod_description,
+	homepage   : rootProject.mod_homepage,
+	java       : project.java_version,
+]
+tasks.withType(ProcessResources).configureEach {
+	inputs.properties values
+	inputs.property 'part', part ?: ''
+	filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+		expand values
+		if (part) {
+			filter { it.replace('	"tilldeath.mixins.json"', '	"tilldeath.mixins.json", "tilldeath.stage.mixins.json"') }
+			filter { it.replace('config = "tilldeath.mixins.json"', 'config = "tilldeath.mixins.json"\n\n[[mixins]]\nconfig = "tilldeath.stage.mixins.json"') }
+		}
+	}
+}
+
+tasks.withType(Jar).configureEach {
+	from(rootProject.file('LICENSE')) {
+		rename { 'LICENSE_till-death' }
+	}
+	manifest.attributes(
+		'Implementation-Title': rootProject.mod_name,
+		'Implementation-Version': project.version,
+		'Implementation-Vendor': rootProject.mod_author,
+	)
+}
+
+tasks.register('collectJar', Copy) {
+	from project.findProperty('finishedJar') ?: tasks.named('jar')
+	into rootProject.layout.buildDirectory.dir('release')
+}
