@@ -251,7 +251,7 @@ If Gradle cannot find one of Forge's own files, try again some hours later: now 
 | `make_branding.py` | The pictures on this page |
 | `publish_curseforge.py` | Nothing. It uploads releases |
 
-The mod can also play itself: `-Ppart=<name>` starts a real game that tests one part of it and prints what it found. The parts are `data`, `fight`, `court` and `items`, or `all` of them, and `pictures` takes photographs.
+The mod can also play itself: `-Ppart=<name>` starts a real game that tests one part of it and prints what it found. The parts are `data`, `fight`, `court` and `items`, or `all` of them, and `pictures` takes photographs. On Forge for 1.21.1 and 26.x, starting the game this way also needs a Java 8 on your computer, which Forge's own launcher asks for. Building does not.
 
 ```bash
 ./gradlew :1.21.1:fabric:runClient -Ptargets=1.21.1-fabric -Ppart=fight
