@@ -33,6 +33,8 @@ The Widow has buried eleven husbands, and the same organist has had to play at e
 
 <h2 align="center" id="features"><img src="branding/headings/features.gif" alt="What awaits you"></h2>
 
+<p align="center"><img src="branding/shots/both.png" width="100%" alt="The Widow and the Organist side by side in front of the altar, with the organ behind them"></p>
+
 <table>
 <tr>
 <td align="center" width="50%"><img src="branding/shots/cathedral.png" alt="A dark cathedral with two towers on an island in the End"><br><b>A cathedral</b>, far out where nobody would hear it</td>
