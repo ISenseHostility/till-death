@@ -3,6 +3,7 @@ package isensehostility.tilldeath.block;
 import isensehostility.tilldeath.Content;
 import isensehostility.tilldeath.Noises;
 import isensehostility.tilldeath.creature.Florist;
+import isensehostility.tilldeath.item.RoseCrown;
 import isensehostility.tilldeath.platform.Game;
 import isensehostility.tilldeath.platform.PlainBlock;
 import net.minecraft.core.BlockPos;
@@ -127,7 +128,7 @@ public class CreepingRose extends PlainBlock {
 	}
 
 	private static boolean isSafe(BlockState state, Entity who) {
-		return who instanceof Florist || state.getValue(TAME) && (who instanceof Player || who instanceof TamableAnimal pet && pet.isTame());
+		return who instanceof Florist || RoseCrown.isWornBy(who) || state.getValue(TAME) && (who instanceof Player || who instanceof TamableAnimal pet && pet.isTame());
 	}
 
 	@Override

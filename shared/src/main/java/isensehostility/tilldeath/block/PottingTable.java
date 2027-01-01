@@ -78,7 +78,8 @@ public class PottingTable extends PlainBlock {
 	@Override
 	protected void clicked(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
 		ItemStack held = player.getMainHandItem();
-		if (!level.getEntitiesOfClass(Florist.class, new AABB(pos).inflate(40)).isEmpty()) {
+		// Whoever has a shop to look after does not count.
+		if (!level.getEntitiesOfClass(Florist.class, new AABB(pos).inflate(40), one -> !one.isHired()).isEmpty()) {
 			note(player, "taken");
 			return;
 		}

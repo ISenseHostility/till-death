@@ -196,7 +196,7 @@ public final class Content {
 		SPIDER_LILY = flower(to, "spider_lily", "poison", 8, 0);
 		PRIZE_ROSE = block("prize_rose", Blocks.LANTERN, p -> new PrizeRose(p.noOcclusion().explosionResistance(1200).lightLevel(state -> state.getValue(PrizeRose.CUT) ? 0 : 9)));
 		POTTING_TABLE = block("potting_table", Blocks.DARK_OAK_PLANKS, p -> new PottingTable(p.noOcclusion()));
-		FLOWER_STALL = block("flower_stall", Blocks.DARK_OAK_PLANKS, p -> new FlowerStall(Make.fixed(p.noOcclusion().lightLevel(state -> 8))));
+		FLOWER_STALL = block("flower_stall", Blocks.DARK_OAK_PLANKS, p -> new FlowerStall(Make.fixed(p.noOcclusion().explosionResistance(1200).lightLevel(state -> 8))));
 		CREEPING_ROSE = new CreepingRose(Make.like("creeping_rose", Blocks.WITHER_ROSE).replaceable().noLootTable());
 		BARE.put("creeping_rose", CREEPING_ROSE);
 	}

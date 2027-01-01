@@ -35,6 +35,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -516,6 +517,14 @@ final class Garden {
 		this.test.stage.waitTicks(4);
 		check(this.lying(Content.SHEARS) + this.carried(Content.SHEARS) == 1, "and lays down her shears");
 		check(this.has("florist"), "advancement: florist");
+		this.test.command("gamemode spectator @a");
+		this.test.ask(level -> {
+			DeathTest.poke(this.her(level), "since", 120);
+			return null;
+		});
+		this.test.stage.waitTicks(40);
+		check(this.of(one -> one.doing() == Florist.Doing.YIELDING, false) && this.carried(Content.FLOWER_STALL.asItem()) == 0, "with nobody there to take her stall, she waits");
+		this.test.command("gamemode survival @a");
 		waited = this.until(Florist::isKeeping, 200);
 		check(waited >= 0, "then she thinks about it for %d ticks", waited);
 		this.test.stage.waitTicks(3);
@@ -693,6 +702,16 @@ final class Garden {
 			return null;
 		});
 
+		this.test.hold(new ItemStack(Items.LEAD));
+		this.test.ask(level -> {
+			Props.click(DeathTest.player(level), this.her(level));
+			return null;
+		});
+		this.test.stage.waitTicks(3);
+		check(!this.of(Mob::isLeashed, true) && this.carried(Items.LEAD) == 1, "nobody leads her anywhere");
+		this.close();
+		this.second(stall);
+
 		// The world is put away, and comes back.
 		this.away(new Vec3(2400, 220, 900));
 		this.test.go(this.stage.add(0, 1, 0));
@@ -730,11 +749,68 @@ final class Garden {
 		this.test.stage.waitTicks(3);
 		this.close();
 
+		// Packing up does not fill the shelf again.
+		this.test.hold(new ItemStack(Items.EMERALD, 64));
+		this.useOn(stall);
+		this.open();
+		got = this.buy(Garden::isRecord);
+		check(isRecord(got), "she sells records, too: %s", got);
+		this.close();
+		BlockState put = this.test.ask(level -> level.getBlockState(stall));
+		this.test.ask(level -> level.destroyBlock(stall, false));
+		this.test.waitUntil(level -> this.her(level) == null, 60);
+		this.test.ask(level -> level.setBlockAndUpdate(stall, put));
+		this.useOn(stall);
+		this.open();
+		check(this.test.askPlayer(player -> player.containerMenu instanceof MerchantMenu menu && menu.getOffers().stream().anyMatch(offer -> isRecord(offer.getResult()) && offer.isOutOfStock())), "and putting the stall up again does not get anybody a second one");
+		this.close();
+
+		this.stand(0, -12);
+		this.test.ask(level -> {
+			level.explode(null, stall.getX() + 0.5, stall.getY() + 0.5, stall.getZ() - 1.5, 3, Level.ExplosionInteraction.MOB);
+			return null;
+		});
+		this.test.stage.waitTicks(3);
+		check(this.test.ask(level -> level.getBlockState(stall).is(Content.FLOWER_STALL)) && this.of(Florist::isHired, false), "a creeper does not put her out of business");
 		int before = this.lying(Content.FLOWER_STALL.asItem());
 		this.test.ask(level -> level.destroyBlock(stall, true));
 		waited = this.test.waitUntil(level -> this.her(level) == null, 60);
 		check(waited >= 0 && this.lying(Content.FLOWER_STALL.asItem()) + this.carried(Content.FLOWER_STALL.asItem()) == before + 1, "without it she leaves after %d ticks, and it can be put up elsewhere", waited);
 		this.clean();
+	}
+
+	private static boolean isRecord(MerchantOffer offer) {
+		return isRecord(offer.getResult());
+	}
+
+	private static boolean isRecord(ItemStack stack) {
+		return stack.is(Content.disc(Song.POTPOURRI)) || stack.is(Content.disc(Song.DEADHEADING));
+	}
+
+	private List<Florist> all(ServerLevel level) {
+		return level.getEntitiesOfClass(Florist.class, new AABB(this.stage, this.stage).inflate(60), Entity::isAlive);
+	}
+
+	/** Two people who live together may both have beaten her. */
+	private void second(BlockPos first) {
+		BlockPos second = this.spot(13, 0, 3);
+		this.test.hold(new ItemStack(Content.FLOWER_STALL));
+		this.stand(13, 0);
+		this.useOn(second.below());
+		check(this.test.ask(level -> this.all(level).size() == 2 && this.all(level).stream().allMatch(Florist::isHired)), "a second stall gets somebody, too");
+		this.test.hold(ItemStack.EMPTY);
+		this.useOn(second);
+		this.open();
+		this.test.stage.waitTicks(10);
+		check(this.test.askPlayer(player -> player.containerMenu instanceof MerchantMenu), "who does not send anybody away");
+		this.test.askPlayer(player -> {
+			player.closeContainer();
+			return null;
+		});
+		this.test.ask(level -> level.destroyBlock(second, false));
+		int waited = this.test.waitUntil(level -> this.all(level).size() == 1, 60);
+		check(waited >= 0 && this.test.ask(level -> level.getBlockState(first).is(Content.FLOWER_STALL)), "only the one without a stall leaves, after %d ticks", waited);
+		this.stand(0, 0);
 	}
 
 	private Mob husk(double x, double z) {
@@ -795,13 +871,19 @@ final class Garden {
 		this.test.command("effect give @a minecraft:wither 20 1");
 		this.test.stage.waitTicks(30);
 		check(this.test.askPlayer(player -> !Props.has(player, "wither") && player.getHealth() == 20), "and nothing withers whoever wears it");
+		this.test.ask(level -> {
+			level.setBlockAndUpdate(this.spot(4, -1, 0), Blocks.SOUL_SAND.defaultBlockState());
+			level.setBlockAndUpdate(this.spot(4, 0, 0), Blocks.WITHER_ROSE.defaultBlockState());
+			return level.setBlockAndUpdate(this.spot(8, 0, 0), Content.CREEPING_ROSE.defaultBlockState().setValue(CreepingRose.AGE, CreepingRose.Age.BLOOM));
+		});
+		check(this.lost(4) == 0 && this.lost(8) == 0, "not even a wither rose, or one of hers");
 		this.test.askPlayer(player -> {
 			player.getInventory().clearContent();
 			return null;
 		});
-		this.test.command("effect give @a minecraft:wither 20 1");
-		this.test.stage.waitTicks(5);
-		check(this.test.askPlayer(player -> Props.has(player, "wither")), "as it does everybody else");
+		float rose = this.lost(4);
+		float hers = this.lost(8);
+		check(rose > 0 && hers > 0, "as they do everybody else: %.1f and %.1f", rose, hers);
 		this.clean();
 
 		// Flowers, in the ground and in a pot
@@ -822,8 +904,38 @@ final class Garden {
 			check(this.test.ask(level -> level.getBlockState(pot).is(potted) && level.getBlockState(soil.above()).is(flower)), "%s grows in a pot and on soul sand: %s, %s", name(new ItemStack(flower)), this.test.ask(level -> level.getBlockState(pot).toString()), this.test.ask(level -> level.getBlockState(soil.above()).toString()));
 			List<ItemStack> drops = this.test.ask(level -> Props.drops(level, potted.defaultBlockState(), pot, DeathTest.player(level), ItemStack.EMPTY));
 			check(drops.size() == 2 && drops.stream().anyMatch(stack -> stack.is(flower.asItem())), "and comes out again: %s", drops);
+			String effect = List.of("glowing", "night_vision", "regeneration", "poison").get(i);
+			check(this.test.askPlayer(player -> {
+				Item[] soup = {Items.BOWL, Items.RED_MUSHROOM, Items.BROWN_MUSHROOM, flower.asItem()};
+				for (int slot = 0; slot < soup.length; slot++) {
+					player.inventoryMenu.getSlot(slot + 1).set(new ItemStack(soup[slot]));
+				}
+				ItemStack stew = player.inventoryMenu.getSlot(0).getItem().copy();
+				for (int slot = 0; slot < soup.length; slot++) {
+					player.inventoryMenu.getSlot(slot + 1).set(ItemStack.EMPTY);
+				}
+				stew.finishUsingItem(player.level(), player);
+				return Props.has(player, effect);
+			}), "it makes a stew with %s", effect);
 		}
 		this.clean();
+	}
+
+	/** What it costs to stand somewhere for a while. */
+	private float lost(double x) {
+		this.test.ask(level -> {
+			DeathTest.player(level).removeAllEffects();
+			this.heal(DeathTest.player(level));
+			return null;
+		});
+		this.stand(x, 0);
+		float least = 20;
+		for (int i = 0; i < 50; i++) {
+			least = Math.min(least, this.test.askPlayer(ServerPlayer::getHealth));
+			this.test.stage.waitTick();
+		}
+		this.stand(0, 0);
+		return 20 - least;
 	}
 
 	private void letter() {
@@ -840,6 +952,19 @@ final class Garden {
 		this.useOn(table);
 		this.test.stage.waitTicks(3);
 		check(this.carried(Content.COMPLAINT) == 0 && this.of(one -> one.doing() == Florist.Doing.RISING, false), "one is enough");
+		this.clean();
+
+		// The one who keeps a shop next door has nothing to do with it.
+		this.test.ask(level -> {
+			level.setBlockAndUpdate(this.spot(-9, 0, 4), Content.FLOWER_STALL.defaultBlockState());
+			Florist.hire(level, this.spot(-9, 0, 4), Direction.NORTH, null);
+			level.setBlockAndUpdate(table, Content.POTTING_TABLE.defaultBlockState());
+			return level.setBlockAndUpdate(this.spot(5, 0, 5), Content.PRIZE_ROSE.defaultBlockState());
+		});
+		this.test.hold(new ItemStack(Content.COMPLAINT));
+		this.useOn(table);
+		this.test.stage.waitTicks(3);
+		check(this.test.ask(level -> this.all(level).size() == 2 && this.all(level).stream().filter(Florist::isHired).count() == 1 && this.all(level).stream().anyMatch(one -> one.doing() == Florist.Doing.RISING)), "a shop next door does not keep anybody from complaining");
 		this.test.command("gamemode spectator @a");
 		this.clean();
 

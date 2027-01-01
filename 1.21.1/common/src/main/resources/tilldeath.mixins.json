@@ -4,6 +4,7 @@
 	"package": "isensehostility.tilldeath.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"CrownMixin",
 		"VowMixin"
 	],
 	"injectors": {

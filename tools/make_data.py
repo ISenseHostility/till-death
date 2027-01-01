@@ -23,6 +23,8 @@ SHARED = ROOT / f"shared/src/main/resources/assets/{M}"
 LINES = {"1.20.1": 20, "1.21.1": 21, "26.x": 26}
 BY_HAND = re.compile(r"block/(organ|organ_pipe_\w+|candelabra|mourning_altar|prize_rose|prize_rose_cut|potting_table|flower_stall)\.json|item/wither_rose_crown\.json")
 FLOWERS = {"ghost_orchid": "cyan_dye", "bat_flower": "black_dye", "bleeding_heart": "pink_dye", "spider_lily": "red_dye"}
+# What is in a stew made of them, and for how many seconds. The same as in Content.
+STEWS = {"ghost_orchid": ("glowing", 10), "bat_flower": ("night_vision", 15), "bleeding_heart": ("regeneration", 7), "spider_lily": ("poison", 8)}
 V = 26  # the version being written right now
 OUT = ROOT
 
@@ -421,6 +423,11 @@ def recipes():
     shapeless("letter_of_complaint", ["paper", "ink_sac", "poppy", "soul_sand"], "soul_sand")
     for name, dye in FLOWERS.items():
         recipe(f"{dye}_from_{name}", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [ingredient(ours(name))], "result": result(dye)}, ours(name))
+    if V == 26:
+        # Older versions ask every small flower what it does. Here each of them needs a recipe.
+        for name, (effect, seconds) in STEWS.items():
+            stew = result("suspicious_stew") | {"components": {"minecraft:suspicious_stew_effects": [{"id": mc(effect), "duration": seconds * 20}]}}
+            recipe(f"suspicious_stew_from_{name}", {"type": "minecraft:crafting_shapeless", "group": "suspicious_stew", "ingredients": ["minecraft:bowl", "#minecraft:mushrooms", "#minecraft:mushrooms", ours(name)], "result": stew}, ours(name), "food")
 
 
 # ---- Advancements. The code hands out all but the first, see Game.award.
@@ -730,7 +737,9 @@ def check():
                 if any(not one["entries"] for one in parts):
                     bad.append(f"{line} {whence}: an empty pool")
             elif kind == kinds["recipe"]:
-                for key, text in walk({k: x for k, x in value.items() if k in ("key", "ingredient", "ingredients", "result")}):
+                # What is in a stew is not an item.
+                made = value["result"] if isinstance(value["result"], str) else {k: x for k, x in value["result"].items() if k != "components"}
+                for key, text in walk({k: x for k, x in value.items() if k in ("key", "ingredient", "ingredients")} | {"result": made}):
                     if isinstance(text, str):
                         known(("#" if key == "tag" else "") + text, whence)
                 if "pattern" in value and set("".join(value["pattern"])) - {" "} != set(value["key"]):

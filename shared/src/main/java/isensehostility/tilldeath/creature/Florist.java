@@ -9,12 +9,15 @@ import isensehostility.tilldeath.platform.Facts;
 import isensehostility.tilldeath.platform.Game;
 import isensehostility.tilldeath.platform.Notes;
 import isensehostility.tilldeath.platform.Trader;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -84,6 +88,8 @@ public class Florist extends Trader implements Motion.Maker, Musician {
 	/** What it costs her to cut one of them herself. */
 	private static final float GRIEF = 20;
 	private static final int NEIGHBOURHOOD = 24;
+	/** From further away than this she comes to the counter. */
+	private static final double ARM = 5;
 
 	public enum Doing {
 		TENDING, RISING, STALKING, SNIPPING, LUNGING, PLANTING, TWIRLING, REELING, YIELDING, KEEPING
@@ -727,12 +733,14 @@ public class Florist extends Trader implements Motion.Maker, Musician {
 		if (this.since == 60) {
 			this.announce(level, line("beaten.1"));
 		}
-		if (this.since == YIELDS_FOR) {
-			for (ServerPlayer guest : this.guests(level)) {
-				if (!guest.isSpectator()) {
-					Game.hand(guest, new ItemStack(Content.FLOWER_STALL));
-				}
+		if (this.since >= YIELDS_FOR) {
+			List<ServerPlayer> winners = this.guests(level).stream().filter(guest -> guest.isAlive() && !guest.isSpectator()).toList();
+			if (winners.isEmpty()) {
+				// She does not do this twice, so she waits until somebody is there to take it.
+				this.since = YIELDS_FOR - 1;
+				return;
 			}
+			winners.forEach(guest -> Game.hand(guest, new ItemStack(Content.FLOWER_STALL)));
 			this.playSound(Noises.GIFT, 0.8F, 1);
 			this.announce(level, line("beaten.2"));
 			this.setHealth(this.getMaxHealth());
@@ -744,18 +752,32 @@ public class Florist extends Trader implements Motion.Maker, Musician {
 
 	// ---- Her shop
 
+	/** What somebody had sold before she had to pack up, and on which day. */
+	private record Sold(long day, String sales) {
+	}
+
+	/** Otherwise moving the stall would fill the shelf again. Not worth saving: nobody restarts a server for a crown. */
+	private static final Map<MinecraftServer, Deque<Sold>> SOLD = new WeakHashMap<>();
+
 	/** Somebody has put up a stall, or knocks on it. Whoever is free comes, and if nobody is, she does all the same. */
 	public static @Nullable Florist hire(ServerLevel level, BlockPos stall, Direction facing, @Nullable ServerPlayer by) {
 		Florist florist = null;
 		for (Florist other : level.getEntitiesOfClass(Florist.class, new AABB(stall).inflate(NEIGHBOURHOOD))) {
-			if (other.isKeeping() && (florist == null || other.stall.equals(stall) || !florist.stall.equals(stall) && other.distanceToSqr(Vec3.atCenterOf(stall)) < florist.distanceToSqr(Vec3.atCenterOf(stall)))) {
+			if (other.isKeeping() && other.stall.equals(stall)) {
+				florist = other;
+				break;
+			}
+			if (other.isKeeping() && !other.isBusy(level) && (florist == null || other.distanceToSqr(Vec3.atCenterOf(stall)) < florist.distanceToSqr(Vec3.atCenterOf(stall)))) {
 				florist = other;
 			}
 		}
-		if (florist == null || !florist.isHired()) {
+		if (florist == null || !florist.stall.equals(stall)) {
 			BlockPos spot = behind(level, stall, facing);
 			if (florist == null) {
 				florist = Game.settle(level, Content.FLORIST, spot, facing.toYRot(), one -> one.keepAt(spot, facing, stall));
+				if (florist != null) {
+					florist.unpack(level);
+				}
 			} else {
 				florist.puff(level);
 				florist.keepAt(spot, facing, stall);
@@ -771,6 +793,27 @@ public class Florist extends Trader implements Motion.Maker, Musician {
 			Game.tell(by, line("opens"));
 		}
 		return florist;
+	}
+
+	/** Whether she has a stall already, and it is still there. */
+	private boolean isBusy(ServerLevel level) {
+		return this.isHired() && (!level.isLoaded(this.stall) || level.getBlockState(this.stall).is(Content.FLOWER_STALL));
+	}
+
+	private void pack(ServerLevel level) {
+		String sales = this.sales();
+		if (this.day == today(level) && sales.chars().anyMatch(sold -> sold >= '1' && sold <= '9')) {
+			SOLD.computeIfAbsent(level.getServer(), server -> new ArrayDeque<>()).push(new Sold(this.day, sales));
+		}
+	}
+
+	private void unpack(ServerLevel level) {
+		Deque<Sold> packed = SOLD.getOrDefault(level.getServer(), new ArrayDeque<>());
+		packed.removeIf(sold -> sold.day() != today(level));
+		if (!packed.isEmpty()) {
+			this.stock(level);
+			this.takeBack(packed.pop().sales());
+		}
 	}
 
 	private static BlockPos behind(ServerLevel level, BlockPos stall, Direction facing) {
@@ -856,14 +899,19 @@ public class Florist extends Trader implements Motion.Maker, Musician {
 				Game.tell(player, word);
 			}
 		}
+		this.pack(level);
 		this.puff(level);
 		this.playSound(Noises.PLANT, 1, 0.6F);
 		this.discard();
 	}
 
+	private static long today(ServerLevel level) {
+		return Math.floorDiv(level.getGameTime(), 24000L);
+	}
+
 	/** Every morning there is something else, and all of it is fresh. */
 	private void stock(ServerLevel level) {
-		long today = Math.floorDiv(level.getGameTime(), 24000L);
+		long today = today(level);
 		if (this.day == today && this.onOffer() > 0) {
 			return;
 		}
@@ -918,6 +966,11 @@ public class Florist extends Trader implements Motion.Maker, Musician {
 		if (customer != null && customer != player) {
 			this.say(player, "busy", 0);
 			return;
+		}
+		if (this.isHired() && this.distanceToSqr(player) > ARM * ARM) {
+			// Nobody has to shout across the shop.
+			this.puff(level);
+			this.goHome();
 		}
 		this.stock(level);
 		this.remark(level, player);

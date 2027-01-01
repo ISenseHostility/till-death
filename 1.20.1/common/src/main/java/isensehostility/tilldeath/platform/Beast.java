@@ -86,6 +86,12 @@ public abstract class Beast extends PathfinderMob {
 		return !this.isRooted() && super.canRide(vehicle);
 	}
 
+	/** Nobody here goes on a lead. */
+	@Override
+	public boolean canBeLeashed(Player player) {
+		return false;
+	}
+
 	@Override
 	public boolean canChangeDimensions() {
 		return !this.isRooted() && super.canChangeDimensions();
