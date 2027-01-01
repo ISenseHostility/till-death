@@ -133,6 +133,8 @@ Nothing can hurt her, so you do not have to look after her in a fight. She takes
 - **Mourning bricks** in every shape, tiles, pillars, candelabras, and rose and vesper glass that shines in the dark, so you can build a church of your own.
 - **Organ pipes.** Stack them: the longer the pipe, the deeper the note.
 
+<p align="center"><img src="branding/greenhouse.gif" width="100%" alt="The Wither Florist with her shears in front of her greenhouse in a soul sand valley, glowing pink from the inside, and a prize rose with a ribbon on its pot."></p>
+
 <h3 align="center"><img src="branding/headings/greenhouse.gif" alt="The greenhouse"></h3>
 
 <p align="center"><img src="branding/shots/dome.png" width="100%" alt="Under the dome of the greenhouse, with flower beds, lanterns and four prize roses"></p>

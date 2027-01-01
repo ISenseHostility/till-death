@@ -1,6 +1,6 @@
-"""Draws the Till Death banner, logo and headings, still and moving. Run from anywhere: python3 tools/make_branding.py [banner|logo|headings] (needs Pillow and numpy).
+"""Draws the Till Death banner, logo, headings and the banner of the Florist, still and moving. Run from anywhere: python3 tools/make_branding.py [banner|logo|headings|garden] (needs Pillow and numpy).
 
-Everything is drawn small, pixel by pixel, and only then made larger by whole numbers. One loop is LOOP steps long; the banner is drawn twice as often.
+Everything is drawn small, pixel by pixel, and only then made larger by whole numbers. One loop is LOOP steps long; the banners are drawn twice as often.
 """
 import math, os, random, sys
 import numpy as np
@@ -36,6 +36,11 @@ VIOLET_D, VIOLET, VIOLET_L = ramp('45267a 8a57d8 cdaaff')
 GOLD_D, GOLD, PALE = ramp('d97b3f ffcf7a fff3d2')
 IVORY = ramp('fff8f4 fbe3e6 f0bfd0 d98fb0')
 INK = rgb('0b0612')
+# What belongs to the Florist: the fog of the soul sand valleys, black iron, soul fire, and soil
+FOG = ramp('061013 0a1a1e 0e272a 143739 1d4c4c 2a6663 3d8580')
+IRON = ramp('0d0f13 161a20 232932 39424d 5b6873')
+SOUL_D, SOUL, SOUL_L, SOUL_W = ramp('1f6f6a 4fb8a8 9fd8c4 e6fff5')
+SOIL = ramp('1d1512 32241d 4a362b 63493a')
 RIM = rgb('c56f9f')
 # As in tools/make_creatures.py: her silver, and the red that shows where her gown is open
 SILVER = ramp('4a4657 7f7b90 bdb9cc efeef6')
@@ -1000,6 +1005,7 @@ COLOURS = {
     'k': INK, 'p': GOWN[4], 'P': GOWN[6], 'd': ROSE_D, 'm': ROSE_M, 'r': ROSE, 'l': ROSE_L, 'v': VIOLET_D, 'V': VIOLET, 'W': VIOLET_L,
     'g': rgb('a8562f'), 'G': GOLD_D, 'y': GOLD, 'Y': PALE, 's': STONE[4], 'S': STONE[6], 'w': IVORY[0], 'i': IVORY[2], 'I': IVORY[3],
     'e': rgb('3f6a48'), 'E': rgb('6fa36c'), 'b': rgb('6e4a63'), 'h': rgb('5b3f7a'), 'H': rgb('8460a6'), 'B': rgb('a97b8c'), 'n': rgb('8f7ca6'), 'N': rgb('d8c6e2'),
+    't': SOUL, 'T': SOUL_L, 'x': IRON[2], 'X': IRON[4], 'u': rgb('463b57'),
 }
 THINGS = {
     'ring': ['.....rl.....', '....rllm....', '....mrrd....', '....kddk....', '...yYYyyG...', '..yY...kyG..', '.yy.....kGg.', '.yy......Gg.', '.yG......Gg.', '..GG....Gg..', '...GGGGgg...', '....gggg....'],
@@ -1014,6 +1020,11 @@ THINGS = {
     'window': ['...SSSSSS...', '..SrrkkrrS..', '.SrrlkklrrS.', 'SrrlkVVklrrS', 'SrlkVWWVklrS', 'SkkVWYYWVkkS', 'SkkVWYYWVkkS', 'SrlkVWWVklrS', 'SrrlkVVklrrS', '.SrrlkklrrS.', '..SrrkkrrS..', '...SSSSSS...'],
     'book': ['kkkkkkkkkk..', 'kpPPPPPPpwk.', 'kpPyyyyPpwk.', 'kpPyrryPpwk.', 'kpPrllrPpwk.', 'kpPyrryPpwk.', 'kpPyyyyPpwk.', 'kpPPPPPPpwk.', 'kppppppppwk.', 'kiiiiiiiiik.', 'kkkkkkkkkkk.'],
     'brick': ['SSSSSSSSSSSS', 'SsssskSssssk', 'SsssskSssssk', 'kkkkkkkkkkkk', 'SsskSssssksS', 'SsskSssssksS', 'kkkkkkkkkkkk', 'SsssskSssssk', 'SsssskSssssk', 'kkkkkkkkkkkk', 'SsskSssssksS', 'kkkkkkkkkkkk'],
+    'dome': ['.....t......', '.....T......', '...xxxxx....', '..xtXtXtx...', '.xtTXTXTtx..', '.xTtXtXtTx..', 'xXXXXXXXXXx.', 'xtTxtTtxTtx.', 'xTtxTrTxtTx.', 'xtTxr.rxTtx.', 'xxxxxxxxxxx.'],
+    'shears': ['.t.......t..', '.Tt.....tT..', '.tTt...tTt..', '..tTt.tTt...', '...tTtTt....', '....xGx.....', '....xxx.....', '...xX.Xx....', '..xX...Xx...', '.xX.....Xx..', '.xX.....Xx..', '..xx...xx...'],
+    'wither': ['...xxXX.....', '..xXuuXX....', '.xXutTuXx...', '.xXuTtuXx...', '..xXuuXx....', '...xxxx.E...', '....eE.EE...', '.EE.eEEe....', '.eEEe.......', '..ee.E......', '....eE......', '....e.......'],
+    'orchid': ['.....W......', '..W..w..W...', '...wwTww....', '..WwTyTwW...', '....wTw.....', '...W.e.W....', '.....E......', '..EE.e......', '.EeeEe.EE...', '....eeEee...', '.....e......'],
+    'stall': ['ttxxttxxttx.', 'TTXXTTXXTTX.', 'TTXXTTXXTTX.', '.t.x.t.x.t..', '.x..r.w...x.', '.x.rlrwW..x.', '.xbbBbbBbbx.', '.bBbbBbbBbb.', '.bbBwwwwbBb.', '.bBbwttwbbb.', '.bbBwwwwBbb.'],
     'bat': ['............', '.h........h.', 'hhh..hh..hhh', 'hhhh.hh.hhhh', 'hhHhhhhhhHhh', 'hhhhrhhrhhhh', 'h.hhhHHhhh.h', '....hhhh....', '.....hh.....'],
 }
 BEATS = 24
@@ -1045,12 +1056,67 @@ def strip_shape(w, h):
     return shape
 
 
+def under_glass(c, t, r):
+    """What is behind the words wherever the Florist is meant: fog, houses of glass, and souls on their way up."""
+    w, h = c.px.shape[1], c.px.shape[0]
+    c.bands(0, h, FOG[1:], 0.5)
+    x = -6
+    while x < w + 6:
+        half, high = r.randrange(5, 11), r.randrange(3, 7)
+        is_dome = r.random() < 0.55
+        for i in range(-half, half + 1):
+            up = high + int((math.sqrt(max(0, half * half - i * i)) if is_dome else half - abs(i)) * 0.75)
+            for y in range(h - 4 - up, h - 3):
+                bar = y == h - 4 - up or abs(i) == half or i % 4 == 0 or (h - 4 - y) == high
+                on = (x + i * 3 + y * 5) % 11 == 0
+                c.dot(x + half + i, y, IRON[1] if bar else SOUL_D if on and math.sin(TAU * (t + i / 7)) > -0.3 else FOG[4])
+        x += half * 2 + r.randrange(1, 6)
+    for y in range(h - 4, h):
+        for x in range(w):
+            c.px[y, x] = SOIL[3] if y == h - 4 else SOIL[1 + (x * 7 + y * 3) % 5 % 2]
+    for n in range(12):
+        x0, at, tall = r.random() * w, r.random(), r.randrange(12, 20)
+        up = (at + t) % 1
+        c.dot(x0 + 1.5 * math.sin(TAU * (up * 2 + at)), h - 4 - up * tall, SOUL_L if up < 0.5 else SOUL, 0.95 * (1 - up * 0.6))
+
+
 def heading(f, text, left, right):
     w, h = STRIP
     c = Canvas(w, h)
     t = f / BEATS
+    is_hers = text in HERS
+    if is_hers:
+        under_glass(c, t, random.Random(text))
+    else:
+        under_the_stars(c, t, random.Random(text))
+    mask = words(text, SMALL)
+    mh, mw = mask.shape
+    x0, y0 = (w - mw) // 2, 6
+    full = np.zeros((h, w), dtype=bool)
+    full[y0:y0 + mh, x0:x0 + mw] = mask
+    c.px[grown(full, [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (0, 2)])] = INK
+    for j in range(mh):
+        tones = (SOUL_W, rgb('c9efe0'), SOUL_L) if is_hers else IVORY
+        c.px[y0 + j, full[y0 + j]] = tones[0] if j < 2 else tones[1] if j < 5 else tones[2]
+    for n, (name, x) in enumerate(((left, 11), (right, w - 23))):
+        rows = THINGS[name]
+        y = h - 6 - len(rows) - (1 if math.sin(TAU * (t + n * 0.5)) > 0.2 else 0) + (1 if len(rows) > 11 else 0)
+        solid = np.zeros((h, w), dtype=bool)
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                solid[y + j, x + i] = ch != '.'
+        c.px[grown(solid, [(1, 0), (-1, 0), (0, 1), (0, -1)]) & ~solid] = INK
+        c.art(x, y, rows, COLOURS)
+    c.px[0, :], c.px[-1, :], c.px[:, 0], c.px[:, -1] = INK, INK, INK, INK
+    for a, b in ((1, 2), (2, 1), (1, 1)):
+        for y in (a, h - 1 - a):
+            c.px[y, b] = c.px[y, w - 1 - b] = INK
+    return c.px
+
+
+def under_the_stars(c, t, r):
+    w, h = c.px.shape[1], c.px.shape[0]
     c.bands(0, h, SKY[2:], 0.5)
-    r = random.Random(text)
     for _ in range(26):
         x, y, p = r.randrange(w), r.randrange(h - 11), r.random()
         c.dot(x, y, rgb('f0dcf4'), 0.65 if math.sin(TAU * (t + p)) > 0.3 else 0.3)
@@ -1077,30 +1143,9 @@ def heading(f, text, left, right):
         x, y = (r.random() + t * times) % 1 * (w + 6) - 3, h - 6 - r.random() * 13 + 1.6 * math.sin(TAU * (t * times + at))
         c.dot(x, y, ROSE, 0.95)
         c.dot(x + 1, y + (int(t * 8 + at * 4) % 2), ROSE_M, 0.95)
-    mask = words(text, SMALL)
-    mh, mw = mask.shape
-    x0, y0 = (w - mw) // 2, 6
-    full = np.zeros((h, w), dtype=bool)
-    full[y0:y0 + mh, x0:x0 + mw] = mask
-    c.px[grown(full, [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (0, 2)])] = INK
-    for j in range(mh):
-        c.px[y0 + j, full[y0 + j]] = IVORY[0] if j < 2 else IVORY[1] if j < 5 else IVORY[2]
-    for n, (name, x) in enumerate(((left, 11), (right, w - 23))):
-        rows = THINGS[name]
-        y = h - 6 - len(rows) - (1 if math.sin(TAU * (t + n * 0.5)) > 0.2 else 0) + (1 if len(rows) > 11 else 0)
-        solid = np.zeros((h, w), dtype=bool)
-        for j, row in enumerate(rows):
-            for i, ch in enumerate(row):
-                solid[y + j, x + i] = ch != '.'
-        c.px[grown(solid, [(1, 0), (-1, 0), (0, 1), (0, -1)]) & ~solid] = INK
-        c.art(x, y, rows, COLOURS)
-    c.px[0, :], c.px[-1, :], c.px[:, 0], c.px[:, -1] = INK, INK, INK, INK
-    for a, b in ((1, 2), (2, 1), (1, 1)):
-        for y in (a, h - 1 - a):
-            c.px[y, b] = c.px[y, w - 1 - b] = INK
-    return c.px
 
 
+HERS = ('THE GREENHOUSE', 'THE WITHER FLORIST', 'THE FLOWER SHOP')
 HEADINGS = {
     'features': ('WHAT AWAITS YOU', 'window', 'heart'),
     'cathedral': ('THE CATHEDRAL', 'window', 'candles'),
@@ -1108,6 +1153,9 @@ HEADINGS = {
     'songs': ('THE FOUR SONGS', 'pipes', 'note'),
     'organist': ('THE ORGANIST', 'rose', 'ring'),
     'things': ('THINGS TO FIND', 'parasol', 'scythe'),
+    'greenhouse': (HERS[0], 'dome', 'orchid'),
+    'florist': (HERS[1], 'wither', 'shears'),
+    'shop': (HERS[2], 'stall', 'wither'),
     'versions': ('VERSIONS', 'candles', 'candles'),
     'install': ('GETTING STARTED', 'letter', 'book'),
     'visit': ('YOUR FIRST VISIT', 'letter', 'window'),
@@ -1147,6 +1195,826 @@ def divider(f, w=208, h=13):
                     tone = {'r': ROSE, 'l': ROSE_L, 'm': ROSE_M, 'd': ROSE_D}[ch]
                     c.dot(x - 2 + i, y - 2 + j, mix(tone, ROSE_L, 0.5) if lit else tone)
     bat(c, 10 + (w - 20) * t, 4 + 1.4 * math.sin(TAU * 3 * t), f * 2, False, rgb('9a78b8'))
+    return c.px
+
+
+# ---- The garden of the Florist, for her part of the page
+
+HIGH = 78
+# The light the plants get, the felt and leather she wears, and the rest as in tools/make_creatures.py
+LAMP = ramp('1a1024 33163f 5a2464 8f3c8c c765b4 f2a3d8 ffe0f4')
+NIGHT = ramp('080c0c 0f1716 1a2624 2a3b37 46605a 6d8a82')
+BOTTLE = ramp('08201a 0f3a2d 18533f 2a7459 45a583')
+BRONZE = ramp('3f2016 5f3422 7a4830 9c6140 b97d55 d9a67c')
+BONE = ramp('5f5a58 8f867c b4aba0 d6cfc4 eee9e0 ffffff')
+SHADE = ramp('221f26 36323a 56505a 7d757a')
+KID = ramp('0b0b0f 16161c 24242c 383844 565866 8a8c9d')
+HIDE = ramp('1d110c 332016 4a2f20 68452e 8a6340 b08a5c')
+STEEL = ramp('15171b 292c33 424751 676e7a a2abb4 dfe7ea')
+TEAL = ramp('0c3a36 15605a 1f8d82 3cc9b6 8ff0e2 e2fff8')
+BRASS = ramp('7a5422 b98a3c e6c272 fff0c0')
+LEAF = ramp('0d1f1a 16382c 236048 3b8a66 62b88c')
+DUSK = ramp('0d0914 1a1324 2b2039 43335a 66517f 9580ad')
+NETHER = ramp('0d0a0c 181012 241719 332021')
+
+
+def ring(mask):
+    """All that touches a shape from outside."""
+    out = np.zeros_like(mask)
+    out[1:] |= mask[:-1]
+    out[:-1] |= mask[1:]
+    out[:, 1:] |= mask[:, :-1]
+    out[:, :-1] |= mask[:, 1:]
+    return out & ~mask
+
+
+def round_about(points, closed=True, n=7):
+    """A soft line through all of the points."""
+    out, m = [], len(points)
+    for i in range(m if closed else m - 1):
+        p = [points[(i + k) % m] if closed else points[min(m - 1, max(0, i + k))] for k in (-1, 0, 1, 2)]
+        for s in range(n):
+            t = s / n
+            out.append(tuple(0.5 * (2 * p[1][a] + (p[2][a] - p[0][a]) * t + (2 * p[0][a] - 5 * p[1][a] + 4 * p[2][a] - p[3][a]) * t * t + (3 * p[1][a] - p[0][a] - 3 * p[2][a] + p[3][a]) * t ** 3) for a in (0, 1)))
+    return out if closed else out + [points[-1]]
+
+
+def around(c, points, by=1):
+    """The part of the picture in which something happens."""
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return slice(max(0, int(min(ys) - by)), max(0, int(max(ys) + by + 2))), slice(max(0, int(min(xs) - by)), max(0, int(max(xs) + by + 2)))
+
+
+def inside(c, points, soft=True):
+    """Everything that lies within a line, as a mask."""
+    if soft:
+        points = round_about(points)
+    mask, here = np.zeros((c.h, c.w), dtype=bool), around(c, points)
+    xs, ys, part = c.xs[here], c.ys[here], mask[here]
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        if y0 != y1:
+            part ^= ((y0 > ys) != (y1 > ys)) & (xs < (x1 - x0) * (ys - y0) / (y1 - y0) + x0)
+    return mask
+
+
+def stroke(c, points):
+    """A line that is thick here and thin there: (x, y, half as wide). Gives the mask, how far across (-1 to 1) and how far along (0 to 1)."""
+    best, across, far = np.full((c.h, c.w), 9.0), np.zeros((c.h, c.w)), np.zeros((c.h, c.w))
+    here = around(c, points, max(p[2] for p in points) + 1)
+    xs, ys = c.xs[here], c.ys[here]
+    for n, ((x0, y0, w0), (x1, y1, w1)) in enumerate(zip(points, points[1:])):
+        dx, dy = x1 - x0, y1 - y0
+        long = math.hypot(dx, dy) or 1
+        k = np.clip(((xs - x0) * dx + (ys - y0) * dy) / long ** 2, 0, 1)
+        half = np.maximum(0.3, w0 + (w1 - w0) * k)
+        d = np.hypot(xs - x0 - dx * k, ys - y0 - dy * k) / half
+        near = d < best[here]
+        best[here] = np.where(near, d, best[here])
+        across[here] = np.where(near, np.clip(((xs - x0) * dy - (ys - y0) * dx) / long / half, -1, 1), across[here])
+        far[here] = np.where(near, (n + k) / (len(points) - 1), far[here])
+    return best <= 1, across, far
+
+
+def fill(c, mask, colours, v, edge=INK):
+    """Colours a mask. v is how bright, one number or one for every pixel."""
+    if edge is not None:
+        c.px[ring(mask)] = edge
+    v = np.clip(np.broadcast_to(v, mask.shape), 0, 0.9999) * (len(colours) - 1)
+    i = np.floor(v).astype(int)
+    i += v - i > 0.3 + 0.4 * c.dither
+    c.px[mask] = np.array(colours)[i][mask]
+
+
+def soul_fire(c, x, y, f, high, at=0.0):
+    """Three tongues that take turns. They come out even at the end of a loop."""
+    tongues = [(i, high * k * (1 + 0.16 * wave(f, 5, at + n * 0.37) + 0.12 * wave(f, 9, at + n * 0.61)), w, wave(f, 4, at + n * 0.29)) for n, (i, k, w) in enumerate(((-2.4, 0.55, 2.2), (0.2, 1.0, 2.6), (2.8, 0.66, 2.0)))]
+    for i in range(-5, 6):
+        for j in range(int(high * 1.5)):
+            heat = max(tall * (1 - (abs(i - mid - lean * 1.1 * (j / tall) ** 2) / (wide * (1.12 - 0.4 * (j < 1)))) ** 1.25) - j for mid, tall, wide, lean in tongues)
+            if heat > 0:
+                c.dot(x + i, y - j, SOUL_W if heat > high * 0.66 else TEAL[4] if heat > high * 0.42 else TEAL[3] if heat > high * 0.2 else TEAL[2])
+    for n in (0, 0.5):
+        spark = (f / LOOP * 3 + at + n) % 1
+        c.dot(x + 2.5 * math.sin(TAU * (spark + at + n)), y - high * 0.8 - spark * 9, TEAL[4] if spark < 0.4 else TEAL[3], round((1 - spark) * 4) / 4)
+
+
+def lantern(c, x, y, f, at=0.0):
+    """A soul lantern, three wide. y is where it stands."""
+    lit = 0.5 + 0.5 * wave(f, 2, at)
+    c.art(x - 2, y - 5, ('..k..', '.kkk.', 'kTWTk', 'kTWTk', 'kkkkk'), {'k': IRON[0], 'T': mix(TEAL[3], TEAL[4], lit), 'W': SOUL_W})
+    c.dot(x, y - 5, IRON[3])
+
+
+def under_rock(c, f):
+    """Far off: the fog, and what holds up the roof of the Nether."""
+    c.bands(0, 66, FOG[1:7], 0.6)
+    haze(c, f, 46, 5, FOG[6], 0.9)
+    # Pillars of basalt, each paler the further away it is
+    for x, half, tone in ((40, 2, 3), (9, 4, 2), (101, 2, 3), (184, 2, 3), (203, 4, 2), (249, 5, 2)):
+        for y in range(0, 66):
+            flare = max(0, 11 - y) * 0.45 + max(0, y - 50) * 0.3
+            for i in range(-int(half + flare), int(half + flare) + 1):
+                lit = i < -half * 0.3
+                c.dot(x + i, y, FOG[tone - 1] if (y + i * 7) % 19 < 3 and i % 2 or i == int(half + flare) else mix(FOG[tone], FOG[tone + 1], 0.8 if lit else 0.1))
+    # Dunes that one never reaches
+    for x in range(c.w):
+        for n, (top, tone) in enumerate(((57, 0.72), (60, 0.5))):
+            for y in range(int(top + 1.6 * math.sin(x / 15.0 + n * 2) + math.sin(x / 5.3 + n)), 68):
+                c.dot(x, y, mix(SOIL[3], FOG[4], tone))
+
+
+def rocks_above(c):
+    """The ceiling hangs low here."""
+    r = random.Random(21)
+    for depth, colours, low in ((0, (FOG[2], FOG[1], FOG[3]), 9), (1, (NETHER[2], NETHER[1], NETHER[3]), 4)):
+        at = 0
+        while at < c.w:
+            wide, tall = r.randrange(2, 7), low * (0.5 + r.random() * 0.9)
+            if r.random() < 0.16:
+                wide, tall = 2, tall + r.randrange(3, 8)
+            tall -= 1.5 * math.cos(at / c.w * TAU) * (depth == 0)
+            for x in range(at, min(c.w, at + wide)):
+                for y in range(int(tall) + 1):
+                    c.dot(x, y, colours[2] if y == int(tall) and depth else colours[1] if (x * 7 + y * 5) % 11 < 3 or x == at else colours[0])
+            at += wide
+
+
+def ribs(c):
+    """Somebody very large lies here, and the best rose of all stands where the heart was."""
+    for foot, high, far in ((236, 32, 0.6), (244, 42, 0.5), (252, 52, 0.4)):
+        bone = [(foot - 11 * (k / 12) ** 2.6 + 2.5 * math.sin(k / 12 * math.pi), 69 - high * math.sin(k / 12 * 1.45), 1.9 - 0.125 * k) for k in range(13)]
+        mask, across, along = stroke(c, bone)
+        fill(c, mask, [mix(BONE[i], FOG[3], far) for i in range(4)], 0.45 - 0.35 * across + 0.2 * along, mix(FOG[2], FOG[3], far))
+
+
+MID, FLOOR = 143, 62
+DOME, SPRING, TOP = 25, 36, 13
+
+
+def half_dome(y):
+    return DOME if y >= SPRING else DOME * math.sqrt(max(0, 1 - ((SPRING - y) / (SPRING - TOP + 0.6)) ** 2))
+
+
+PLANTS = [
+    ['....#....', '.#..+..#.', '#+.#.#.+#', '..+#.#+..', '.##.#.##.', '#..+#+..#', '..#.#.#..', '.#..#..#.', '....#....', '....#....'],
+    ['...+++...', '..#+##o..', '.#o####+.', '.####o##.', '.##o####.', '..#####..', '...###...', '....#....', '....#....', '..#####..', '...###...'],
+    ['.++...++.', '#..#.#..#', '#...#...#', '..++#++..', '.#..#..#.', '#...#...#', '....#....', '....#....', '...###...'],
+    ['.o.......', 'ooo...o..', '.o...ooo.', '..#...o..', '..#..#..o', '...#.#.oo', '.#.#.#.#.', '.##.##.#.', '..#.###..', '...###...'],
+    ['...o.o...', '..oo..o..', '..o...#..', '.oo..#...', '.o...#.o.', '....#.oo.', '.++.#..o.', '#..###.#.', '...####..', '...###...'],
+    ['..++.+...', '.###+#o+.', '#+o#####.', '########+', '##o###o##', '.#######.', '..#####..'],
+]
+
+
+def grown_plant(c, x, y, kind, f, bloom):
+    """Something that somebody waters. y is what it stands on."""
+    rows = PLANTS[kind]
+    for j, row in enumerate(rows):
+        b = round(0.75 * wave(f, 1, x * 0.13)) if j < len(rows) * 0.45 else 0
+        for i, ch in enumerate(row):
+            if ch != '.':
+                c.dot(x - 4 + i + b, y - len(rows) + 1 + j, {'#': LEAF[0], '+': LEAF[2], 'o': bloom}[ch])
+
+
+def glasshouse(c, f):
+    """Black iron and glass: a dome, and a wing on either side that goes on for longer than one would think."""
+    breath = 0.5 + 0.5 * wave(f)
+    r = random.Random(17)
+    long, eave, high = 76, 44, 36
+    c.halo(MID, 44, 62, LAMP[3], 0.5 + 0.1 * breath, (0.1, 0.2, 0.32))
+    c.halo(MID, 30, 38, LAMP[4], 0.5 + 0.12 * breath, (0.1, 0.2, 0.3))
+
+    # First the light, and what grows in it
+    dome = np.zeros((c.h, c.w), dtype=bool)
+    for y in range(TOP, FLOOR + 1):
+        dome[y] = np.abs(c.xs[y] - MID) <= half_dome(y)
+    roof = (c.ys >= high) & (c.ys < eave) & (np.abs(c.xs - MID) <= long - 7 + (c.ys - high) * 0.9)
+    wall = (c.ys >= eave) & (c.ys <= FLOOR) & (np.abs(c.xs - MID) <= long)
+    glow = np.zeros((c.h, c.w))
+    bays = [side * (31 + n * 10) for side in (-1, 1) for n in range(5)]
+    for n, i in enumerate(bays):
+        near = np.hypot((c.xs - MID - i) * 0.8, (c.ys - 48) * 0.42)
+        glow = np.maximum(glow, np.clip(1.02 - near / 10, 0, 1) * (0.9 + 0.1 * wave(f, 1, n * 0.37)))
+    for i in (-21, -12, 12, 21):
+        glow = np.maximum(glow, np.clip(0.95 - np.hypot(c.xs - MID - i, (c.ys - 43) * 0.5) / 11, 0, 1))
+    fill(c, roof | wall, LAMP[:6], 0.24 + 0.56 * glow, None)
+    heart = np.hypot((c.xs - MID) * 0.95, (c.ys - 24) * 0.9)
+    fill(c, dome & (c.ys < SPRING), LAMP[:6], 0.2 + 0.72 * np.clip(1.12 - heart / 22, 0, 1) * (0.92 + 0.08 * breath), None)
+    fill(c, dome & (c.ys >= SPRING), LAMP[:6], 0.22 + 0.58 * glow, None)
+    blooms = (ROSE_L, LAMP[6], ROSE, PALE, TEAL[4])
+    for n, i in enumerate(bays):
+        grown_plant(c, MID + i, FLOOR - 2, (4, 1, 3, 0, 5, 3, 1, 5, 4, 2)[n], f, blooms[(n * 3 + 1) % 5])
+    for n, i in enumerate((-21, -12, 12, 21)):
+        grown_plant(c, MID + i, FLOOR - 2, (2, 0, 2, 1)[n], f, blooms[n])
+    # Vines, with berries that glow a little
+    for i, top, far in ((-19, 25, 8), (-12, 18, 13), (-5, 15, 7), (6, 15, 10), (13, 19, 14), (20, 27, 7), (36, 38, 6), (-46, 38, 5), (56, 38, 6), (-65, 38, 4)):
+        for j in range(far):
+            b = 1.1 * wave(f, 1, i * 0.13) * j / far
+            c.dot(MID + i + b, top + j, LEAF[1])
+            c.dot(MID + i + b + (1 if j // 2 % 2 else -1), top + j, LEAF[2] if j % 3 else LEAF[1])
+            if (j * 3 + i) % 7 == 2:
+                c.dot(MID + i + b + (-1 if j // 2 % 2 else 1), top + j, GOLD if wave(f, 2, i * 0.17 + j * 0.1) > -0.2 else GOLD_D)
+
+    for i in bays:
+        c.line(MID + i - 1, 47, MID + i + 1, 47, LAMP[6])
+    # Then the iron. The wings:
+    iron, lit, edge = IRON[0], IRON[2], IRON[3]
+    for side in (-1, 1):
+        for y in range(high, eave):
+            w = long - 7 + (y - high) * 0.9
+            for n in range(6):
+                c.dot(MID + side * (26 + n * (8.6 + (y - high) * 0.16)), y, iron)
+            c.dot(MID + side * (w - 1), y, iron)
+            c.dot(MID + side * w, y, edge if side < 0 else lit)
+        for i in range(DOME, long + 1):
+            x, bay = MID + side * i, (i - 26) % 10
+            near = min(bay, 10 - bay)
+            if i <= long - 7:
+                c.dot(x, high, iron)
+                c.dot(x, high - 1, edge)
+                if i % 3 == 0:
+                    c.dot(x, high - 2, lit)
+            if i <= long - 4:
+                c.dot(x, high + 4, iron, 0.75)
+            c.dot(x, eave - 1, edge if bay else IRON[4])
+            c.dot(x, eave, iron)
+            for y in range(eave + 1, FLOOR + 1):
+                if bay == 0 or y < eave + (1, 6, 4, 3, 2, 2)[near] or y == 50:
+                    c.dot(x, y, iron)
+                if bay == 0 and y % 2:
+                    c.dot(x, y, lit)
+            if bay == 0:
+                c.dot(x, eave - 2, edge)
+                c.dot(x, eave - 3, iron)
+        for y in range(eave - 6, FLOOR + 1):
+            c.dot(MID + side * (long + 1), y, IRON[4] if y == eave - 6 else edge if side < 0 else lit)
+            if y >= eave:
+                c.dot(MID + side * long, y, iron)
+    # The dome:
+    for y in range(TOP, FLOOR + 1):
+        w = half_dome(y)
+        for side in (-1, 1):
+            for a in (0, 0.326, 0.694, 1.1):
+                if y < SPRING or a in (0.326, 0.694):
+                    c.dot(MID + side * w * math.sin(a), y, iron)
+            c.dot(MID + side * w, y, iron)
+            c.dot(MID + side * (w - 1), y, iron)
+            if y < SPRING:
+                c.dot(MID + side * (w + 1), y, IRON[4] if side < 0 else edge)
+            elif y % 2:
+                c.dot(MID + side * w, y, edge)
+        if y in (20, 28):
+            c.line(MID - w, y, MID + w, y, iron)
+    for i in range(-DOME - 1, DOME + 2):
+        x = MID + i
+        for j, tone in enumerate((IRON[4] if i % 3 else IRON[3], iron, lit if i % 2 else iron, iron)):
+            c.dot(x, SPRING - 1 + j, tone)
+        bay = abs(i) if abs(i) < 8 else abs(i) - 8 if abs(i) < 16 else abs(i) - 16
+        near = min(bay, 8 - bay) if abs(i) >= 8 else 8 - bay
+        for y in range(SPRING + 3, FLOOR + 1):
+            if y < SPRING + (3, 7, 5, 4, 3, 3, 3, 3, 3)[near] or y == 47 or i == 0 and y < 47:
+                c.dot(x, y, iron)
+    # Glass: it gives back a little of everything.
+    for y in range(17, 33):
+        w = half_dome(y)
+        for i, k in ((-0.8, 0.4), (-0.72, 0.28), (0.86, 0.2)):
+            if y % 9:
+                c.dot(MID + i * w, y, TEAL[4], k)
+    for n in range(12):
+        i, y, at = r.choice(bays) + r.randrange(-3, 3), r.randrange(46, 51), r.random()
+        if wave(f, 1, at) > 0.2:
+            c.dot(MID + i, y, rgb('ffe8fa'), 0.5)
+            c.dot(MID + i + 1, y - 1, rgb('ffe8fa'), 0.5)
+    # The lamp in the middle is itself a flower.
+    c.line(MID, TOP, MID, 21, iron)
+    c.art(MID - 4, 21, ('..rrlrr..', 'mrrlllrrm', 'mr.lWl.rm', '...WWW...'), {'r': ROSE, 'm': ROSE_M, 'l': ROSE_L, 'W': rgb('ffffff')})
+    c.halo(MID, 24, 10, LAMP[6], 0.55 + 0.15 * breath, (0.12, 0.28, 0.45))
+    # A little lantern of glass on the top, and a light in it that shows the way
+    for y, w, tone in ((12, 4, iron), (11, 3, IRON[3]), (10, 2, iron), (5, 2, iron), (4, 1, iron), (3, 0, IRON[3]), (2, 0, IRON[4])):
+        c.line(MID - w, y, MID + w, y, tone)
+    c.halo(MID, 7, 13 + 1.5 * breath, TEAL[4], 0.8, (0.14, 0.3, 0.5))
+    for y in range(6, 10):
+        c.line(MID - 1, y, MID + 1, y, SOUL_W if y in (7, 8) else TEAL[4])
+        c.dot(MID - 2, y, iron)
+        c.dot(MID + 2, y, iron)
+    # What it stands on, and the way in
+    for i in range(-long - 1, long + 2):
+        c.dot(MID + i, FLOOR - 1, IRON[3] if i % 5 else IRON[1])
+        c.dot(MID + i, FLOOR, IRON[1] if (i + 2) % 5 else iron)
+        if abs(i) <= DOME + 1:
+            c.dot(MID + i, FLOOR + 1, IRON[2] if i % 5 else iron)
+    for y in range(FLOOR - 14, FLOOR + 1):
+        w = min(5, 0.3 + (y - FLOOR + 14) * 1.05)
+        for i in range(-7, 8):
+            if abs(i) <= w:
+                c.dot(MID + i, y, LAMP[5] if abs(i) < 3 and y > FLOOR - 9 else LAMP[4] if abs(i) < 5 and y > FLOOR - 11 else LAMP[3])
+            elif abs(i) <= w + 1.2:
+                c.dot(MID + i, y, IRON[4] if i < 0 else IRON[3])
+            elif abs(i) <= w + 2.2:
+                c.dot(MID + i, y, iron)
+
+
+def soil_line(x):
+    return FLOOR + round(1.2 * math.sin(x / 17.0 + 1) + 0.8 * math.sin(x / 6.3) + 3.0 * (abs(x - MID) / 128) ** 2 - 1)
+
+
+def soul_sand(c):
+    """What lies on the ground here has faces, if one looks for too long."""
+    sand = ramp('18110f 2a1b16 402c21 5a4130 775841 967455')
+    for x in range(c.w):
+        g = soil_line(x)
+        far = abs(x - MID) / 128
+        for y in range(g, c.h):
+            up = y - g
+            wind = math.sin((y - 0.5 * g) * 1.75 + 1.7 * math.sin(x * 0.085 + y * 0.12) + 0.8 * math.sin(x * 0.21))
+            v = 0.62 - up * 0.026 - far * 0.22 + 0.13 * wind + (0.2 if up == 0 else 0)
+            c.tone(x, y, sand, v)
+            if up < 2:
+                c.dot(x, y, FOG[4], 0.35 - 0.15 * up)
+    # Two eyes and a mouth, every now and then
+    for x, y in ((92, 72), (118, 75), (181, 73), (206, 70), (30, 74), (236, 69)):
+        for i, j in ((0, 0), (1, 0), (4, 0), (5, 0), (2, 2), (3, 2), (2, 3), (3, 3)):
+            c.dot(x + i, y + j, sand[0], 0.6)
+    # The path
+    for y in range(FLOOR + 1, c.h):
+        k = (y - FLOOR) / 16
+        half = 6 + 17 * k ** 1.1
+        for x in range(int(MID - half), int(MID + half) + 1):
+            u = (x - MID) / half
+            tile = (int(math.floor(u * 3 + 30)) + int(3.6 * math.log(1 + (y - FLOOR) * 1.5))) % 2
+            c.dot(x, y, mix(IRON[2 if tile else 1], LAMP[4], max(0, 0.4 - 0.34 * k)))
+            if abs(x - MID) > half - 1:
+                c.dot(x, y, IRON[3])
+
+
+def prize(c, x, base, f):
+    """The best that has ever grown here. Everybody else came second."""
+    breath = 0.5 + 0.5 * wave(f, 2)
+    sway = 0.9 * wave(f, 1, 0.15)
+    top = base - 50
+    c.halo(x, top + 2, 26 + 2 * breath, TEAL[3], 0.75 + 0.15 * breath, (0.12, 0.25, 0.4))
+    bend = lambda y: sway * ((base - 14 - y) / 36) ** 1.5 if y < base - 14 else 0
+    # Stems
+    for points in ([(x - 1, base - 12, 1.6), (x + 1.5, base - 24, 1.4), (x - 0.5 + bend(top + 12), top + 12, 1.2), (x + bend(top + 4), top + 4, 1)], [(x + 1, base - 20, 1.1), (x + 7, base - 27, 1), (x + 9 + bend(base - 33) * 1.4, base - 33, 0.9)], [(x, base - 16, 1.1), (x - 7, base - 23, 1), (x - 10 + bend(base - 28) * 1.4, base - 28, 0.9)]):
+        mask, across, far = stroke(c, points)
+        fill(c, mask, LEAF, 0.45 - 0.3 * across)
+    for i, j in ((-3, 30), (4, 26), (-2, 21), (3, 34)):
+        c.dot(x + i * 0.9, base - j, LEAF[3])
+    # Leaves
+    for i, j, a, long in ((-2, 20, 2.75, 10), (3, 23, 0.25, 9), (-1, 29, 2.5, 9), (2, 31, 0.75, 8), (-4, 15, 3.0, 9), (4, 15, 0.1, 9)):
+        a += 0.07 * wave(f, 1, i * 0.1 + j * 0.03)
+        x0, y0 = x + i * 0.6 + bend(base - j), base - j
+        dx, dy = math.cos(a), -math.sin(a)
+        leaf = inside(c, [(x0, y0), (x0 + dx * long * 0.4 - dy * 2.6, y0 + dy * long * 0.4 + dx * 2.6), (x0 + dx * long, y0 + dy * long + 1), (x0 + dx * long * 0.45 + dy * 2.6, y0 + dy * long * 0.45 - dx * 2.6)])
+        side = (c.xs - x0) * dy - (c.ys - y0) * dx
+        fill(c, leaf, LEAF, 0.4 + 0.2 * (side > 0.4) - 0.24 * (np.abs(side) < 0.5) + 0.05 * (c.xs - x0) * dx / long)
+    dark_rose(c, x + 10 + bend(base - 35) * 1.5, base - 35, False, breath)
+    dark_rose(c, x - 11 + bend(base - 30) * 1.5, base - 30, False, 1 - breath)
+    # The bloom itself, half open. Every petal is curled over at its edge.
+    bx, by = x + bend(top), top
+    for k in (-9, -4, 4, 9):
+        sepal, across, far = stroke(c, [(bx, by + 8, 1.5), (bx + k, by + 12.5 - abs(k) * 0.35, 0.6)])
+        fill(c, sepal, LEAF, 0.6)
+
+    def petal(points, v, lip, away, glow=0.0):
+        """lip is the line along which it is curled over, and away is the side on which it catches the light."""
+        mask = inside(c, [(bx + a, by + b) for a, b in points])
+        fill(c, mask, DUSK, v + 0.016 * away * (c.xs - bx) - 0.022 * (c.ys - by), INK)
+        over, across, far = stroke(c, [(bx + a, by + b, 0.8) for a, b in round_about(lip, False, 5)])
+        over &= mask | ring(mask)
+        fill(c, over, DUSK, 0.82, None)
+        if glow:
+            c.px[over] = np.round(c.px[over] + (TEAL[4] - c.px[over]) * glow)
+
+    petal([(-1, 1), (-9, 1), (-12, -5), (-9, -9), (-4, -10), (0, -8)], 0.2, [(-11.5, -5), (-8.8, -8.8), (-4, -10)], -1)
+    petal([(1, 1), (9, 1), (12.5, -6), (9, -10), (4, -10.5), (0, -8)], 0.24, [(12, -6), (8.8, -9.8), (4, -10.5)], 1)
+    petal([(-6.5, -7), (-3, -11), (3, -11.5), (6.5, -7), (7, 1), (3, 6), (-3, 6), (-7, 1)], 0.14, [(-6, -7.5), (-3, -10.8), (0, -11.5), (3, -11.2), (6, -7.5)], 1, 0.35 + 0.2 * breath)
+    # Its heart
+    cup = ((c.xs - bx) / 4.9) ** 2 + ((c.ys - by + 6) / 3.3) ** 2
+    fill(c, cup <= 1, TEAL, 0.92 - 0.5 * cup + 0.14 * breath, INK)
+    for a, b in ((-3, -6), (-2, -5), (-1, -4), (0, -4), (1, -4), (2, -5), (3, -6), (2, -7), (1, -8), (0, -8), (-1, -7)):
+        c.dot(bx + a, by + b, TEAL[1])
+    for a, b in ((0, -6), (1, -6), (0, -5), (1, -5)):
+        c.dot(bx + a, by + b, SOUL_W)
+    petal([(-12.5, -2), (-7, -4), (-3, -2), (1.5, 4), (0, 9), (-5, 9), (-10, 5)], 0.3, [(-12.5, -1.6), (-7, -3.8), (-3.2, -1.8), (-0.5, 1), (1.2, 4)], -1, 0.2)
+    petal([(13, -3), (7, -4.5), (3, -2), (-1, 4), (1, 9), (6, 8.5), (10.5, 4)], 0.34, [(13, -2.6), (7, -4.3), (3.2, -1.8), (0.8, 1), (-0.8, 4)], 1, 0.2)
+    petal([(-5.5, 6), (0, 3.6), (5.5, 5.4), (4.5, 9.5), (0, 11), (-4.5, 9.5)], 0.42, [(-5.5, 6), (-2.5, 4.4), (1, 3.8), (5.5, 5.4)], 1)
+    c.halo(bx, by - 7, 6.5 + breath, TEAL[4], 0.6 + 0.3 * breath, (0.16, 0.3, 0.45))
+    # The planter: iron, with panes of teal glass
+    for j in range(15):
+        wide = 13 if j < 3 else 11 - (j - 3) * 0.16
+        for i in range(-int(wide), int(wide) + 1):
+            pane = 4 < j < 12 and 2 < abs(i) < wide - 1.5
+            tone = IRON[4] if j == 0 else IRON[3] if j == 1 else IRON[1] if j == 2 else IRON[3] if i == -int(wide) else IRON[1] if i == int(wide) or j == 14 else TEAL[2 if (i - j) % 7 < 2 else 1 if j < 9 else 0] if pane else IRON[2]
+            c.dot(x + i, base - 14 + j, tone)
+        c.dot(x - int(wide) - 1, base - 14 + j, INK)
+        c.dot(x + int(wide) + 1, base - 14 + j, INK)
+    for i in range(-12, 13):
+        c.dot(x + i, base - 15, SOIL[2 + (i * 5) % 3 // 2] if abs(i) < 11 else INK)
+    for side in (-1, 1):
+        for i in range(3):
+            c.dot(x + side * (7 + i), base + 1, IRON[2])
+            c.dot(x + side * (7 + i), base + 2, INK)
+    # First prize
+    rx, ry = x - 1, base - 7
+    for side in (-1, 1):
+        for j in range(8):
+            for i in (0, 1, 2):
+                if not (j == 7 and i == 1):
+                    c.dot(rx + side * (1 + j * 0.35) + i * side, ry + 2 + j, BLOOD[3 + (i < 2)] if i else BLOOD[2])
+    for a in range(-5, 6):
+        for b in range(-5, 6):
+            d, turn = math.hypot(a, b), math.atan2(b, a) / TAU * 10
+            if d <= 4.9 - 0.5 * (turn % 1 < 0.28):
+                c.dot(rx + a, ry + b, BRASS[3] if d < 1 else BRASS[2] if d < 2.1 else BRASS[1] if d < 2.9 else ROSE if turn % 1 > 0.5 and a + b < 2 else BLOOD[4] if turn % 1 > 0.28 else BLOOD[2])
+
+
+def wither_rose(c, x, base, high, f, lean=0.0, at=0.0, big=True):
+    """They nod to everybody who passes."""
+    nod = lean * 4 + 1.3 * wave(f, 1, at) + 0.5 * wave(f, 2, at * 2)
+    line = [(x + nod * (k / 6) ** 1.8, base - high * k / 6, 0.75) for k in range(7)]
+    for k, side, far in ((1, -1, 5), (2, 1, 6), (3, -1, 4)) if high > 14 else ((1, 1, 5), (2, -1, 4)):
+        px, py, _ = line[k]
+        leaf = inside(c, [(px, py), (px + side * far * 0.5, py - 3.4), (px + side * (far + 1), py - 2.6 + 0.5 * wave(f, 1, at + k * 0.2)), (px + side * far * 0.5, py + 0.4)])
+        fill(c, leaf, LEAF, 0.5 - 0.12 * side - 0.06 * (c.ys - py))
+    mask, across, far = stroke(c, line)
+    fill(c, mask, LEAF, 0.55)
+    for k in (2, 4):
+        c.dot(line[k][0] + 1, line[k][1] - 1, LEAF[3])
+    dark_rose(c, line[-1][0] + 0.5, line[-1][1] - 2, big, 0.5 + 0.5 * wave(f, 2, at))
+
+
+def souls(c, f, n, seed):
+    """Up they go. What falls instead is only ash."""
+    r = random.Random(seed)
+    for _ in range(n):
+        x, at, sway, phase, times = r.random() * c.w, r.random(), r.uniform(1.5, 4), r.random(), r.choice([1, 1, 2])
+        up = (at + f / LOOP * times) % 1
+        y, px = 70 - up * 66, x + sway * math.sin(TAU * (up * 2 + phase))
+        k = min(1, up * 6, (1 - up) * 2.2)
+        for j, (tone, strong) in enumerate(((SOUL_W, 1), (SOUL_L, 0.8), (SOUL, 0.5), (SOUL_D, 0.4))):
+            b = 0.7 * math.sin(TAU * (up * 6 + phase) - j)
+            c.dot(px + b * (j > 1), y + j, tone, round(k * strong * 4) / 4)
+        c.dot(px + 1, y, SOUL_L, round(k * 3) / 4)
+        c.dot(px + 1, y + 1, SOUL_L, round(k * 2) / 4)
+    for _ in range(n * 3):
+        x, at, phase = r.random() * c.w, r.random(), r.random()
+        fall = (at + f / LOOP) % 1
+        c.dot((x + 3 * math.sin(TAU * (fall * 2 + phase)) + fall * 20) % c.w, fall * (c.h + 4) - 2, rgb('8fa39f') if phase > 0.4 else rgb('55686a'), 0.7)
+
+
+# 17 wide. The lids are heavy, one brow is up, and the mouth has heard it all before.
+FLORIST_FACE = [
+    '.111112222211111.',
+    '11112222222222111',
+    '11122223332222221',
+    '11222223332222322',
+    '11222223333222322',
+    '112222233332bbb22',
+    '1bbbb2233332222b2',
+    '1222bb2333bb22222',
+    'EEEEEE12331EEEEEE',
+    'eeeeee12331eeeeee',
+    'KKKKKK12331KKKKKK',
+    '2KWIIK12331KWIIK2',
+    '22gIHg22333gIHg23',
+    '12222221331222333',
+    '.112222010122233.',
+    '.112222222222233.',
+    '..1122tTtTt2233..',
+    '..112kkkkkkk233..',
+    '...1122TLT2233...',
+    '....122111233....',
+    '.....1222333.....',
+    '......12333......',
+]
+
+FLORIST_HAND = [
+    '...kkkkk..',
+    '..k444332.',
+    '.k54433322',
+    '.kkkkk3222',
+    'k544433222',
+    '.kkkkk3221',
+    'k54433221k',
+    '.kkkkk21k.',
+    '.k43321k..',
+    '..kkkkk...',
+]
+
+
+def florist(c, x, y, f):
+    """From the hat to the hips. The houses light her from the right, the fires from the left. y is the top of the picture she stands in."""
+    t = f % LOOP
+    sway, breath = wave(f), 1 if 24 <= t < 62 else 0
+    low = y + 3
+    up = low - breath
+    at = lambda *points: [(x + p[0], up + p[1]) + tuple(p[2:]) for p in points]
+    down = lambda *points: [(x + p[0], low + p[1]) + tuple(p[2:]) for p in points]
+    u = c.xs - x
+    j = c.ys - up
+    # The eyes go first, and the head after them.
+    looks = 16 <= t < 46
+    turned = 1 if 19 <= t < 49 else 0
+    pink, green = RIM, TEAL[2]
+
+    def rims(mask, right=pink, left=green, k=0.8):
+        """Light along the edges of a shape, on the side where it comes from."""
+        r, l = mask.copy(), mask.copy()
+        r[:, :-1] &= ~mask[:, 1:]
+        l[:, 1:] &= ~mask[:, :-1]
+        r[:, -1], l[:, 0] = False, False
+        if right is not None:
+            c.px[r] = np.round(c.px[r] + (right - c.px[r]) * k)
+        if left is not None:
+            c.px[l] = np.round(c.px[l] + (left - c.px[l]) * k * 0.8)
+
+    # Hair down her back
+    mask = inside(c, at((-8, 10), (-12.5, 20), (-13, 34), (-11, 46), (11, 46), (13, 34), (12.5, 20), (8, 10)))
+    fill(c, mask, SHADE, 0.5 + 0.2 * np.sin(u * 1.9) + 0.02 * u)
+
+    # The gown, from the waist down
+    hip = inside(c, down((-7, 56), (-10, 62), (-14, 70), (-18, 84), (20, 84), (15, 70), (11, 62), (7, 56)))
+    fill(c, hip, NIGHT, 0.3 + 0.2 * np.sin(u * 0.62 + 0.8 + (c.ys - 60) * 0.02 * np.sign(u)) + 0.008 * u)
+    fill(c, hip & (np.abs(np.abs(u) - 12 - (c.ys - low - 66) * 0.3) < 1.3), BOTTLE, 0.5, None)
+    rims(hip)
+    # The bodice
+    body = inside(c, at((-4, 34), (-10, 37), (-12, 41), (-11, 46), (-9, 50), (-7, 55), (-7.5, 58), (7.5, 58), (7, 55), (9, 50), (11, 46), (12, 41), (10, 37), (4, 34)))
+    fill(c, body, NIGHT, 0.3 + 0.012 * u + 0.3 * np.exp(-((np.abs(u) - 5) / 3.4) ** 2 - ((j - 44.5) / 2.8) ** 2) - 0.2 * np.exp(-((j - 49) / 1.3) ** 2))
+    fill(c, body & (j < 41.5 + np.abs(u) * 0.12), BOTTLE, 0.46 + 0.016 * u - 0.22 * (np.floor(np.abs(u)) % 3 == 2), None)
+    fill(c, body & (j > 48), NIGHT, 0.26 + 0.25 * (np.floor(np.abs(u) + 0.5) % 3 == 1) + 0.012 * u, None)
+    rims(body)
+    for i in range(-10, 11):
+        c.dot(x + i, up + 42 + abs(i) * 0.12, TEAL[2] if i % 2 else TEAL[1])
+        if abs(i) < 9:
+            c.dot(x + i, up + 49 - (abs(i) < 3), TEAL[1] if i % 2 else BOTTLE[2])
+    for jj in range(50, 58):
+        for i in (-1, 1) if jj % 3 == 0 else (-2, 2) if jj % 3 == 1 else (0,):
+            c.dot(x + i, up + jj, TEAL[3] if i >= 0 else TEAL[2])
+    for n in range(3):
+        c.dot(x, up + 43 + n * 2, TEAL[3])
+    # Leather, and in its pocket what one needs
+    apron = inside(c, down((-5, 58), (-9, 62), (-11, 69), (-11, 84), (12, 84), (12, 69), (10, 62), (5, 58)))
+    fill(c, apron, HIDE, 0.52 + 0.012 * u - 0.1 * np.sin(u * 0.8) - 0.006 * (c.ys - low - 60))
+    rims(apron, HIDE[5], HIDE[4], 0.6)
+    for i in range(-7, 9):
+        c.dot(x + i, low + 58, HIDE[1])
+        c.dot(x + i, low + 59, HIDE[4] if i % 4 else HIDE[2])
+    for i in range(-7, 7):
+        c.dot(x + i, low + 68, HIDE[5] if i % 2 else HIDE[2])
+        c.dot(x + i, low + 69, HIDE[1])
+    for jj in range(69, 79):
+        c.dot(x - 8, low + jj, HIDE[1] if jj % 2 else HIDE[4])
+        c.dot(x + 7, low + jj, HIDE[1] if jj % 2 else HIDE[4])
+    for i, top, tone in ((-5, 63, rgb('9a4a38')), (-4, 62, rgb('c0654c')), (-1, 65, STEEL[3]), (0, 64, STEEL[4]), (1, 65, STEEL[2])):
+        c.line(x + i, low + top, x + i, low + 67, tone)
+    for i, jj, tone in ((0, 58, 2), (1, 58, 1), (0, 59, 1), (1, 59, 0)):
+        c.dot(x + i, low + jj, BRASS[tone])
+
+    # Her neck, in a collar that leaves nothing to be seen
+    fill(c, inside(c, at((-3.5, 28), (-3.6, 38), (3.6, 38), (3.5, 28)), False), BRONZE, 0.26 + 0.03 * u)
+    fill(c, inside(c, at((-4.5, 34), (-5.5, 39), (5.5, 39), (4.5, 34)), False), NIGHT, 0.34 + 0.05 * u)
+    for i in range(-4, 5):
+        c.dot(x + i, up + 34 - (abs(i) == 4), TEAL[3] if i % 2 else TEAL[2])
+    for i, jj, tone in ((0, 37, TEAL[4]), (0, 38, TEAL[3]), (-1, 37, BRASS[1]), (1, 37, BRASS[2]), (-1, 38, BRASS[0]), (1, 38, BRASS[1]), (0, 36, BRASS[2]), (0, 39, BRASS[0])):
+        c.dot(x + i, up + jj, tone)
+
+    # Arms: a hand's breadth of her between the sleeve and the glove
+    def arm(skin, points, facing):
+        mask, across, far = stroke(c, skin)
+        fill(c, mask, BRONZE, 0.62 - 0.26 * across * facing)
+        mask, across, far = stroke(c, points)
+        (x0, y0, _), (x1, y1, _) = points[:2]
+        edge = ((c.xs - x0) * (x1 - x0) + (c.ys - y0) * (y1 - y0)) / math.hypot(x1 - x0, y1 - y0)
+        mask &= (edge > -1) | (far * (len(points) - 1) > 0.5)
+        fill(c, mask, KID, 0.36 - 0.34 * across * facing + 0.14 * (np.abs(across * facing + 0.55) < 0.22))
+        rims(mask)
+        start = mask & (far * (len(points) - 1) < 0.5)
+        c.px[start & (edge <= 0.2)] = TEAL[3]
+        c.px[start & (edge > 0.2) & (edge <= 1.3)] = TEAL[1]
+
+    arm(at((17.5, 47, 3.1), (23.5, 57, 2.8)), down((23.4, 56.6, 3), (26, 61.5, 2.9), (21, 64, 2.5), (14, 65.5, 2.1)), 1)
+    c.art(x + 8, low + 61, FLORIST_HAND, {str(i): KID[i] for i in range(6)} | {'k': INK})
+
+    shears(c, x - 36, low + 36, f, False)
+    arm(at((-17, 47, 3.1), (-21.5, 56.5, 2.8)), down((-21.2, 56.2, 3), (-22.8, 61, 2.9), (-28.5, 58, 2.5), (-33, 53, 2.1)), -1)
+
+    # Sleeves, slashed, with the green showing through
+    for side in (-1, 1):
+        puff = inside(c, [(x + side * a, up + b) for a, b in ((6, 38), (11, 35), (17.5, 35), (22.5, 39.5), (23.5, 46), (19, 51), (13, 49.5), (9, 44))])
+        cx, cy = x + side * 15.5, up + 43
+        bow = (c.xs - cx + side * 0.25 * (c.ys - cy)) / np.sqrt(np.maximum(0.12, 1 - ((c.ys - cy) / 10.5) ** 2))
+        v = 0.46 + 0.026 * (c.xs - cx) - 0.03 * (c.ys - cy)
+        fill(c, puff, NIGHT, v)
+        fill(c, puff & (np.floor(bow / 2.4 + 20.5) % 2 == 1), BOTTLE, v + 0.16, None)
+        rims(puff)
+        for i in range(-4, 5):
+            px, py = x + side * (17 + i), up + 50.5 - 0.35 * i - 0.05 * i * i
+            c.dot(px, py, TEAL[3] if i % 2 else TEAL[2])
+            c.dot(px, py + 1, TEAL[1])
+
+    # Her head, which follows a little later when she breathes
+    head = up - 2 + (breath if t in (24, 25) else -1 if t in (62, 63) else 0)
+    shut = 2 if 66 <= t <= 69 else 1 if 64 <= t <= 71 else 0
+    hx = x - turned
+    fill(c, inside(c, [(hx + a, head + b) for a, b in ((-9, 10), (-10.5, 18), (-10, 28), (10, 28), (10.5, 18), (9, 10))]), SHADE, 0.3 + 0.03 * u)
+    tones = {'0': BRONZE[1], '1': BRONZE[2], '2': BRONZE[3], '3': BRONZE[4], '4': BRONZE[5], 'b': rgb('2b1712'), 'E': TEAL[0], 'e': TEAL[1], 'K': INK, 'W': rgb('f4fffb'), 'I': TEAL[4], 'H': rgb('ffffff'), 'g': TEAL[1], 't': TEAL[2], 'T': TEAL[3], 'L': TEAL[4], 'k': TEAL[0]}
+    if shut:
+        tones |= {'K': TEAL[1], 'W': INK, 'I': INK, 'H': TEAL[1] if shut == 2 else TEAL[4]}
+        if shut == 2:
+            tones |= {'W': TEAL[2], 'I': TEAL[2], 'g': INK, 'H': INK}
+    c.art(hx - 8, head + 13, [row.replace('WII', 'IIW').replace('IH', 'HI') for row in FLORIST_FACE] if looks else FLORIST_FACE, tones)
+    for jj in range(20, 30):
+        c.dot(hx + 8 - (jj > 27), head + jj, pink, 0.35)
+
+    # What falls down in front of her shoulders has been dipped in teal a while ago.
+    for side, end in ((-1, 54), (1, 41)):
+        b = sway * 0.9
+        mask = inside(c, [(x + side * p + (b if q > 40 else -turned * max(0, 1 - q / 44)), head + q) for p, q in ((4, 12), (8.2, 17), (8.8, 24), (8.4, 31), (7.6, 39), (7.2, end - 7), (7.6, end), (9.6, end - 4), (11.6, 42 if side < 0 else 36), (12.9, 34), (13, 26), (12.2, 19), (10.5, 14)) if side < 0 or q != 39])
+        v = 0.66 + 0.16 * np.sin((c.xs - x) * 2.1 + 0.9 * np.sin(c.ys * 0.16) * side) + 0.06 * side - 0.25 * (c.ys - head < 18)
+        fill(c, mask, BONE, v)
+        if side < 0:
+            deep = c.ys - head - end + 15 + 1.6 * np.sin(u * 2.3)
+            fill(c, mask & (deep > 0), [mix(a, b, 0.55) for a, b in zip(BONE, TEAL)], v, None)
+            fill(c, mask & (deep > 3.5), TEAL[:5], v * 0.55 + 0.2, None)
+        rims(mask, rgb('f0c4dc') if side > 0 else None, TEAL[4] if side < 0 else None, 0.5)
+    plait(c, [(x + 10.5, head + 33), (x + 11.5, head + 40), (x + 10.5 + sway * 0.3, head + 48), (x + 8.5 + sway * 0.6, head + 54)], sway)
+    hat(c, hx + 1, head + 11, f, -0.13 - 0.03 * turned)
+    shears(c, x - 36, low + 36, f, True)
+
+
+def plait(c, points, sway):
+    """Each strand goes over the one before, from one side to the other."""
+    line = round_about(points, False, 12)
+    steps = 10
+    for n in range(steps):
+        x, y = line[int(n / (steps - 1) * (len(line) - 1))]
+        side = 1 if n % 2 else -1
+        half = 3.3 - 0.06 * n
+        a, b = c.xs - x - side * 1.3, c.ys - y
+        # An almond, that leans towards the middle
+        along, across = a * 0.8 + b * 0.6 * side, -a * 0.6 * side + b * 0.8
+        strand = (along / half) ** 2 + (across / 2.0) ** 2 <= 1
+        v = 0.74 - 0.13 * across + 0.05 * a
+        tones = BONE if n < steps - 4 else [mix(a, b, 0.5) for a, b in zip(BONE, TEAL)] if n == steps - 4 else TEAL[1:5] + [TEAL[4]]
+        fill(c, strand, tones, v, SHADE[1] if n < steps - 3 else TEAL[0])
+    x, y = points[-1]
+    tuft = inside(c, [(x - 1.6, y + 2), (x - 3 + sway * 0.5, y + 7), (x - 0.5 + sway * 0.8, y + 11), (x + 2.4 + sway * 0.5, y + 7), (x + 1.6, y + 2)])
+    fill(c, tuft, TEAL[:5], 0.62 + 0.25 * np.sin(c.xs * 2.2))
+    for j, tone in ((2, INK), (3, BRASS[2]), (4, BRASS[0])):
+        c.line(x - 2, y + j, x + 2, y + j, tone)
+
+
+def hat(c, x, y, f, lean):
+    """Wide, flat, and never quite straight."""
+    s, d = math.sin(lean), math.cos(lean)
+    a, b = (c.xs - x) * d + (c.ys - y) * s, -(c.xs - x) * s + (c.ys - y) * d
+    brim = (a / 25) ** 2 + (b / 4.9) ** 2 <= 1
+    fill(c, brim, KID, 0.3 + 0.006 * a - 0.1 * ((a / 18) ** 2 + (b / 3.2) ** 2 < 1))
+    low = brim & ~np.roll(brim, -1, 0)
+    c.px[low] = KID[3]
+    c.px[low & (a > 6)] = mix(KID[4], RIM, 0.55)
+    c.px[low & (a < -17)] = mix(KID[4], TEAL[2], 0.5)
+    top = brim & ~np.roll(brim, 1, 0)
+    c.px[top] = KID[4]
+    base = 2.6 * np.sqrt(np.maximum(0, 1 - ((a - 1) / 12.5) ** 2))
+    crown = (np.abs(a - 1) <= 11.6 + b * 0.06) & (b <= base) & (b >= -8 - 1.8 * np.sqrt(np.maximum(0, 1 - ((a - 1) / 12) ** 2)))
+    fill(c, crown, KID, 0.3 + 0.022 * a)
+    lid = crown & (b < -8 + 1.5 * np.sqrt(np.maximum(0, 1 - ((a - 1) / 12) ** 2)))
+    fill(c, lid, KID, 0.5 + 0.012 * a, None)
+    c.px[crown & ~np.roll(crown, 1, 0)] = KID[4]
+    band = crown & (b > base - 4.4)
+    fill(c, band, TEAL, 0.34 + 0.022 * a, None)
+    edge = crown & ~np.roll(crown, -1, 1)
+    c.px[edge] = np.round(c.px[edge] + (RIM - c.px[edge]) * 0.7)
+    # A bow, and roses that were in bloom once
+    for n, (i, far) in enumerate(((2, 19), (-1, 14))):
+        line = [(x + 15 + i + k * (0.34 if n == 0 else 0.2) + (1.5 * math.sin(k * 0.3 - TAU * f / LOOP + n) * max(0, k - 6) / far), y - 4 + k, 1.25) for k in range(far)]
+        mask, across, _ = stroke(c, line)
+        fill(c, mask, TEAL, 0.44 - 0.2 * across)
+    bow = ('.kk.......kk.', 'k33kk...kk44k', 'k3233kkk3334k', 'k32112432123k', 'k2223k3k3223k', 'k22kk.k.kk22k', '.kk.......kk.')
+    c.art(x + 9, y - 9, bow, {str(i): TEAL[i] for i in range(5)} | {'k': INK})
+    for i, j, big in ((-4, -1, False), (-18, 3, False), (-11, 0, True)):
+        dark_rose(c, x + i, y + j, big)
+
+
+ROSES = {
+    True: ['...2332...', '..344332..', '.34t23431.', '243T1t2431', '2421TT1332', '1342t12431', '.23312332.', '..123321..', '...1221...'],
+    False: ['..232..', '.34t32.', '242T231', '2312t31', '.13321.', '..121..'],
+}
+
+
+def dark_rose(c, x, y, big, lit=0.0):
+    """Purple, nearly black, with something teal in the middle that has not quite gone out."""
+    rows = ROSES[big]
+    w, h = len(rows[0]), len(rows)
+    x0, y0 = int(round(x - w / 2)), int(round(y - h / 2))
+    for side, (i, j) in ((-1, (-1, h - 3)), (1, (w - 1, h - 4))):
+        for a, b, t in ((0, 0, 2), (side, 0, 3), (side * 2, -1, 3), (side, 1, 1), (side * 2, 0, 2)):
+            c.dot(x0 + i + a, y0 + j + b, LEAF[t])
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch != '.':
+                for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if not (0 <= j + b < h and 0 <= i + a < w and rows[j + b][i + a] != '.'):
+                        c.dot(x0 + i + a, y0 + j + b, INK)
+    tones = {str(i): DUSK[i] for i in range(6)} | {'t': mix(TEAL[2], TEAL[4], lit), 'T': mix(TEAL[3], TEAL[5], lit)}
+    c.art(x0, y0, rows, tones)
+
+
+def opening(f):
+    """How far the shears are open. Once a loop she tries whether they still cut."""
+    t = f % LOOP
+    ease = lambda k: k * k * (3 - 2 * k)
+    if t < 14:
+        return 0.16
+    if t < 30:
+        return 0.16 + 0.36 * ease((t - 14) / 16)
+    if t < 36:
+        return 0.52
+    if t < 41:
+        return 0.52 * (1 - ease((t - 36) / 5))
+    if t < 48:
+        return 0.0
+    if t < 60:
+        return 0.16 * ease((t - 48) / 12)
+    return 0.16
+
+
+def shears(c, x, y, f, hand):
+    """x and y are where the bolt is. One half lies in her hand, the other moves."""
+    wide = opening(f)
+    cord = ramp('1a4a48 1f6f6a 4fa898')
+    if not hand:
+        for side, lean in ((-1, -0.13 - wide), (1, -0.13 + wide * 0.12)):
+            s, d = math.sin(lean), math.cos(lean)
+            # along: towards the tip. out: away from the edge that cuts.
+            along = (c.xs - x) * s - (c.ys - y) * d
+            out = ((c.xs - x) * d + (c.ys - y) * s) * side
+            k = np.clip(along / 36, 0, 1)
+            broad = 2.2 + 5.2 * np.sin(np.minimum(1, k * 1.02) * math.pi * 0.96) ** 0.8 * (1 - 0.35 * k)
+            blade = (along >= -1) & (along <= 36) & (out >= -1.2 + 0.6 * k) & (out <= np.minimum(broad, (36 - along) * 0.62 + 0.4))
+            v = np.where(out > broad * 0.62, 0.2, np.where(out > broad * 0.3, 0.4, 0.6)) + 0.2 * (side > 0) * (out < broad * 0.62)
+            fill(c, blade, STEEL, v + 0.14 * ((np.floor(along) % 8 == 3) & (out > broad * 0.3)))
+            c.px[blade & (out > np.minimum(broad, (36 - along) * 0.62 + 0.4) - 1)] = STEEL[3] if side > 0 else mix(STEEL[3], TEAL[2], 0.5)
+            edge = blade & (out < 0.6 + 0.4 * k)
+            c.px[edge] = TEAL[3]
+            gleam = edge & (np.abs(along - ((f / LOOP * 2) % 1 * 70 - 16)) < 2.5)
+            c.px[gleam] = TEAL[5]
+            # The handle goes on below, to the other side
+            back = -along
+            bow = -out - (0.8 + 2.6 * np.sin(np.clip(back / 24, 0, 1) * math.pi))
+            grip = (back >= 0) & (back <= 24) & (np.abs(bow) <= 1.7)
+            fill(c, grip, cord, 0.3 + 0.35 * (np.floor(back + bow * 0.6) % 3 == 0) - 0.15 * bow * side)
+            c.px[grip & (back > 21.5)] = BRASS[1]
+            c.px[grip & (back < 4)] = STEEL[2]
+        bolt = np.hypot(c.xs - x, c.ys - y)
+        fill(c, bolt <= 2.5, BRASS, 0.55 - 0.16 * (c.xs - x) * 0.5 - 0.2 * (c.ys - y) * 0.5)
+        c.dot(x, y, BRASS[0])
+        if 41 <= f % LOOP <= 44:
+            for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+                if abs(a) + abs(b) < 1 + (f % LOOP in (42, 43)) * 2:
+                    c.dot(x - 4.6 + a, y - 35 + b, TEAL[5])
+        return
+    # Four fingers around it
+    hx, hy = x + 2, y + 14
+    fist = inside(c, [(hx - 3.5, hy - 3.5), (hx + 2, hy - 4.5), (hx + 4.5, hy - 1), (hx + 3.5, hy + 4), (hx - 2, hy + 4.5), (hx - 4, hy + 1)])
+    fill(c, fist, KID, 0.5 - 0.06 * (c.xs - hx))
+    for n in range(3):
+        c.line(hx - 4, hy - 1.6 + n * 2, hx + 0.6, hy - 2.2 + n * 2, KID[1])
+        c.dot(hx - 3, hy - 2.6 + n * 2, KID[5])
+    thumb, across, far = stroke(c, [(hx + 3, hy + 0.5, 1.3), (hx - 0.5, hy - 4, 1.1)])
+    fill(c, thumb, KID, 0.62)
+
+
+def greenhouse(f):
+    """Her banner: what she has built, she herself, and what she is proud of."""
+    c = Canvas(256, HIGH)
+    n = int(f)
+    under_rock(c, f)
+    ribs(c)
+    rocks_above(c)
+    glasshouse(c, n)
+    soul_sand(c)
+    for x, y, high, at in ((110, 68, 9, 0.1), (199, 67, 9, 0.4), (241, 71, 10, 0.7), (4, 72, 10, 0.25)):
+        c.halo(x, y - 3, high * 1.7, TEAL[3], 0.7 + 0.1 * wave(f, 6, at), (0.1, 0.22, 0.36))
+        soul_fire(c, x, y, f, high, at)
+    for x, y, high in ((MID - 15, 67, 3), (MID + 15, 67, 3), (MID - 26, 76, 6), (MID + 26, 76, 6)):
+        c.halo(x, y - high - 2, 7, TEAL[3], 0.8, (0.14, 0.3, 0.5))
+        for j in range(high):
+            c.line(x - 1 - (j < 1), y - j, x + 1 + (j < 1), y - j, IRON[1] if j % 2 else IRON[2])
+        lantern(c, x, y - high, f, x * 0.1)
+    souls(c, f, 11, 3)
+    prize(c, 222, 74, n)
+    c.halo(56, 30, 44, FOG[6], 0.7, (0.14, 0.3, 0.46))
+    florist(c, 62, 1, n)
+    for x, high, lean, at, big in ((24, 10, -0.3, 0.5, False), (14, 18, 0.2, 0.0, True), (98, 18, 0.1, 0.4, True), (189, 11, 0.4, 0.75, False), (180, 17, -0.3, 0.6, True), (256, 13, -0.2, 0.2, False), (249, 20, -0.1, 0.85, True)):
+        wither_rose(c, x, 79, high, f, lean, at, big)
+    # The same frame as around the headings
+    w, h = c.w, c.h
+    c.px[0, :], c.px[-1, :], c.px[:, 0], c.px[:, -1] = INK, INK, INK, INK
+    for a, b in ((1, 2), (2, 1), (1, 1)):
+        for y in (a, h - 1 - a):
+            c.px[y, b] = c.px[y, w - 1 - b] = INK
     return c.px
 
 
@@ -1243,7 +2111,11 @@ def main(what):
         for name, (text, left, right) in HEADINGS.items():
             print(name, moving([heading(f, text, left, right) for f in range(BEATS)], 3, os.path.join(OUT, 'headings', name + '.gif'), 120, strip_shape(*STRIP)))
         print('divider', moving_clear([divider(f) for f in range(BEATS * 2)], 3, os.path.join(OUT, 'divider.gif'), 100))
+    if 'garden' in what:
+        frames, frame = [greenhouse(f / 2) for f in range(LOOP * 2)], strip_shape(256, HIGH)
+        print('greenhouse.gif', moving(frames, 4, os.path.join(OUT, 'greenhouse.gif'), 50, frame))
+        print('greenhouse.png', still(frames[10], 4, os.path.join(OUT, 'greenhouse.png'), frame))
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or ['banner', 'logo', 'headings'])
+    main(sys.argv[1:] or ['banner', 'logo', 'headings', 'garden'])
