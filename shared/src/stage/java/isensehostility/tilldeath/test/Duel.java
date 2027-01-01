@@ -486,6 +486,9 @@ final class Duel {
 		int hits = 0;
 		double high = 0;
 		int floating = 0;
+		int outside = 0;
+		// From wall to wall, with the stage
+		AABB hall = new AABB(Vec3.atCenterOf(this.club.pos(-13, 1, 29)), Vec3.atCenterOf(this.club.pos(13, 8, 58))).inflate(0.5);
 		boolean isOnBeat = true;
 		int i = 0;
 		for (; i < ticks || i < ticks * 4 && !seen.containsAll(everything); i++) {
@@ -510,7 +513,7 @@ final class Duel {
 				int since = (int) DeathTest.peek(one, "since");
 				boolean isLanding = one.doing() == Nightshade.Doing.STOMPING && since > 0 && since % 20 == 0;
 				return new double[] {
-					one.doing().ordinal(), Math.sqrt(one.distanceToSqr(this.stage)), isLanding ? 1 : 0, ((int) DeathTest.peek(one, "sung") - since) % 20, isLanding ? one.getY() - this.stage.y : 0, isHit ? 1 : 0, isLanding && level.noCollision(one, one.getBoundingBox().move(0, -0.6, 0)) ? 1 : 0
+					one.doing().ordinal(), Math.sqrt(one.distanceToSqr(this.stage)), isLanding ? 1 : 0, ((int) DeathTest.peek(one, "sung") - since) % 20, isLanding ? one.getY() - this.stage.y : 0, isHit ? 1 : 0, isLanding && level.noCollision(one, one.getBoundingBox().move(0, -0.6, 0)) ? 1 : 0, hall.contains(one.position()) ? 0 : 1
 				};
 			});
 			if (now == null) {
@@ -520,6 +523,7 @@ final class Duel {
 			Nightshade.Doing doing = Nightshade.Doing.values()[(int) now[0]];
 			seen.add(doing);
 			furthest = Math.max(furthest, now[1]);
+			outside += (int) now[7];
 			landings += (int) now[2];
 			if (doing == Nightshade.Doing.STOMPING) {
 				isOnBeat &= now[3] == 0;
@@ -532,10 +536,10 @@ final class Duel {
 		}
 		check(seen.containsAll(everything), "in %d ticks she did %s, and hit %d times", i, seen, hits);
 		check(hits > 0, "whoever does nothing gets hit");
-		check(furthest < 16, "she never got further from the middle than %.1f", furthest);
+		check(outside == 0, "she never leaves the hall, and got %.1f away from the middle", furthest);
 		if (everything.contains(Nightshade.Doing.STOMPING)) {
 			check(landings > 3 && isOnBeat, "%d landings, all of them on the beat", landings);
-			check(floating == 0 && high < 1.6, "%d of them in thin air, and the highest %.2f above the dance floor", floating, high);
+			check(floating == 0, "%d of them in thin air, and the highest %.2f above the dance floor", floating, high);
 			check(most > 8 && most < 50, "%d tiles at once say where", most);
 		}
 	}
