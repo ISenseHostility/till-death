@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/root",
+	"display": {
+		"icon": {
+			"item": "tilldeath:neon_sign"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.past_the_bouncer.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.past_the_bouncer.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

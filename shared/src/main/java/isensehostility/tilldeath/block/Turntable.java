@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -56,6 +57,10 @@ public class Turntable extends Facing {
 		}
 		if (!level.getEntitiesOfClass(Nightshade.class, new AABB(pos).inflate(48), Nightshade::isHost).isEmpty()) {
 			note(player, "taken");
+			return;
+		}
+		if (level.dimension() == Level.OVERWORLD && Game.isDay(level)) {
+			note(player, "early");
 			return;
 		}
 		BlockPos middle = DanceFloor.middle(level, pos, CABLES);

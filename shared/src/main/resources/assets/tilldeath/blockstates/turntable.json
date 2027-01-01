@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "tilldeath:block/turntable"
+		},
+		"facing=east": {
+			"model": "tilldeath:block/turntable",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "tilldeath:block/turntable",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "tilldeath:block/turntable",
+			"y": 270
+		}
+	}
+}

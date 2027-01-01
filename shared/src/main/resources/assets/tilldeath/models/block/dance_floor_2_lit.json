@@ -1,0 +1,6 @@
+{
+	"parent": "tilldeath:block/dance_floor_glowing",
+	"textures": {
+		"top": "tilldeath:block/dance_floor_2_lit"
+	}
+}

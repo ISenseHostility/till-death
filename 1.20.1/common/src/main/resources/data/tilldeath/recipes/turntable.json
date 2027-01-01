@@ -1,0 +1,26 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"J": {
+			"item": "minecraft:jukebox"
+		},
+		"C": {
+			"item": "minecraft:comparator"
+		},
+		"N": {
+			"item": "minecraft:note_block"
+		},
+		"P": {
+			"item": "minecraft:dark_oak_planks"
+		}
+	},
+	"pattern": [
+		"JCJ",
+		"PNP",
+		"PPP"
+	],
+	"result": {
+		"item": "tilldeath:turntable"
+	}
+}

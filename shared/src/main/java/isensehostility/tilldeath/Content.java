@@ -220,9 +220,9 @@ public final class Content {
 		PRIZE_ROSE = block("prize_rose", Blocks.LANTERN, p -> new PrizeRose(p.noOcclusion().explosionResistance(1200).lightLevel(state -> state.getValue(PrizeRose.CUT) ? 0 : 9)));
 		POTTING_TABLE = block("potting_table", Blocks.DARK_OAK_PLANKS, p -> new PottingTable(p.noOcclusion()));
 		FLOWER_STALL = block("flower_stall", Blocks.DARK_OAK_PLANKS, p -> new FlowerStall(Make.fixed(p.noOcclusion().explosionResistance(1200).lightLevel(state -> 8))));
-		DANCE_FLOOR = block("dance_floor", Blocks.REDSTONE_LAMP, p -> new DanceFloor(p.strength(1.5F, 6).isValidSpawn((state, level, pos, type) -> false).lightLevel(DanceFloor::glow)));
-		NEON_TUBE = block("neon_tube", Blocks.GLASS, p -> new NeonTube(p.lightLevel(state -> state.getValue(Neon.LIT) ? 12 : 0)));
-		NEON_SIGN = block("neon_sign", Blocks.GLASS, p -> new NeonSign(p.lightLevel(state -> state.getValue(Neon.LIT) ? 10 : 0)));
+		DANCE_FLOOR = block("dance_floor", Blocks.REDSTONE_LAMP, p -> new DanceFloor(Make.bright(p.strength(1.5F, 6).isValidSpawn((state, level, pos, type) -> false).lightLevel(DanceFloor::glow), state -> DanceFloor.glow(state) > 0)));
+		NEON_TUBE = block("neon_tube", Blocks.GLASS, p -> new NeonTube(Make.bright(p.lightLevel(state -> state.getValue(Neon.LIT) ? 12 : 0), state -> state.getValue(Neon.LIT))));
+		NEON_SIGN = block("neon_sign", Blocks.GLASS, p -> new NeonSign(Make.bright(p.lightLevel(state -> state.getValue(Neon.LIT) ? 10 : 0), state -> state.getValue(Neon.LIT))));
 		VELVET_CURTAIN = block("velvet_curtain", Game.block("black_wool"), p -> new VelvetCurtain(p.noOcclusion()));
 		SPEAKER = block("speaker", Blocks.NOTE_BLOCK, Speaker::new);
 		TURNTABLE = block("turntable", Blocks.JUKEBOX, p -> new Turntable(p.noOcclusion()));
@@ -234,7 +234,7 @@ public final class Content {
 		WIDOW = Make.creature(CREATURES, "widow", Widow::new, MobCategory.MONSTER, 0.7F, 2.1F, 1.85F, 10);
 		ORGANIST = Make.creature(CREATURES, "organist", Organist::new, MobCategory.MISC, 0.6F, 1.95F, 1.7F, 10);
 		FLORIST = Make.creature(CREATURES, "florist", Florist::new, MobCategory.MISC, 0.65F, 2.05F, 1.8F, 10);
-		NIGHTSHADE = Make.creature(CREATURES, "nightshade", Nightshade::new, MobCategory.MISC, 0.65F, 2.1F, 1.85F, 10);
+		NIGHTSHADE = Make.creature(CREATURES, "nightshade", Nightshade::new, MobCategory.MISC, 0.65F, 2.2F, 1.9F, 10);
 	}
 
 	private static void items() {

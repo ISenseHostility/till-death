@@ -1,0 +1,26 @@
+{
+	"parent": "tilldeath:vows/nightshade",
+	"display": {
+		"icon": {
+			"item": "tilldeath:club_flyer"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.rematch.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.rematch.description"
+		},
+		"frame": "challenge",
+		"hidden": true
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

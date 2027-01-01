@@ -1,0 +1,64 @@
+{
+	"variants": {
+		"hue=0,light=off": {
+			"model": "tilldeath:block/dance_floor_0"
+		},
+		"hue=0,light=stepped": {
+			"model": "tilldeath:block/dance_floor_0_lit"
+		},
+		"hue=0,light=on": {
+			"model": "tilldeath:block/dance_floor_0_lit"
+		},
+		"hue=0,light=flare": {
+			"model": "tilldeath:block/dance_floor_hot"
+		},
+		"hue=0,light=hot": {
+			"model": "tilldeath:block/dance_floor_hot"
+		},
+		"hue=1,light=off": {
+			"model": "tilldeath:block/dance_floor_1"
+		},
+		"hue=1,light=stepped": {
+			"model": "tilldeath:block/dance_floor_1_lit"
+		},
+		"hue=1,light=on": {
+			"model": "tilldeath:block/dance_floor_1_lit"
+		},
+		"hue=1,light=flare": {
+			"model": "tilldeath:block/dance_floor_hot"
+		},
+		"hue=1,light=hot": {
+			"model": "tilldeath:block/dance_floor_hot"
+		},
+		"hue=2,light=off": {
+			"model": "tilldeath:block/dance_floor_2"
+		},
+		"hue=2,light=stepped": {
+			"model": "tilldeath:block/dance_floor_2_lit"
+		},
+		"hue=2,light=on": {
+			"model": "tilldeath:block/dance_floor_2_lit"
+		},
+		"hue=2,light=flare": {
+			"model": "tilldeath:block/dance_floor_hot"
+		},
+		"hue=2,light=hot": {
+			"model": "tilldeath:block/dance_floor_hot"
+		},
+		"hue=3,light=off": {
+			"model": "tilldeath:block/dance_floor_3"
+		},
+		"hue=3,light=stepped": {
+			"model": "tilldeath:block/dance_floor_3_lit"
+		},
+		"hue=3,light=on": {
+			"model": "tilldeath:block/dance_floor_3_lit"
+		},
+		"hue=3,light=flare": {
+			"model": "tilldeath:block/dance_floor_hot"
+		},
+		"hue=3,light=hot": {
+			"model": "tilldeath:block/dance_floor_hot"
+		}
+	}
+}

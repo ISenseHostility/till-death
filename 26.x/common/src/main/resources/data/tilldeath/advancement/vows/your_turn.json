@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/past_the_bouncer",
+	"display": {
+		"icon": {
+			"id": "tilldeath:nightshades_sickle"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.your_turn.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.your_turn.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

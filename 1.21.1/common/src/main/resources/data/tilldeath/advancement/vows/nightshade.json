@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/past_the_bouncer",
+	"display": {
+		"icon": {
+			"id": "tilldeath:platform_boots"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.nightshade.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.nightshade.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

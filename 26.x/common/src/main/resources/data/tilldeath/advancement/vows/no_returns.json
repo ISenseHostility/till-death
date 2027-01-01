@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/past_the_bouncer",
+	"display": {
+		"icon": {
+			"id": "minecraft:arrow"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.no_returns.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.no_returns.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

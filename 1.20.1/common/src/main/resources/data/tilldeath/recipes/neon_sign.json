@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"T": {
+			"item": "tilldeath:neon_tube"
+		},
+		"I": {
+			"item": "minecraft:iron_ingot"
+		}
+	},
+	"pattern": [
+		"TT",
+		"TI"
+	],
+	"result": {
+		"item": "tilldeath:neon_sign"
+	}
+}

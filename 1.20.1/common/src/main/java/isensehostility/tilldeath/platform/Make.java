@@ -6,6 +6,7 @@ import isensehostility.tilldeath.land.ClubStructure;
 import isensehostility.tilldeath.land.GreenhouseStructure;
 import java.util.Collection;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GlassBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 
 /** Puts new things together the way this version of the game wants it. */
@@ -44,6 +46,11 @@ public final class Make {
 	/** Stained glass that looks as if there were light behind it. */
 	public static Block glass(BlockBehaviour.Properties properties) {
 		return new GlassBlock(properties.emissiveRendering((state, level, pos) -> true));
+	}
+
+	/** Seen as if it were in full light, for as long as it gives any. */
+	public static BlockBehaviour.Properties bright(BlockBehaviour.Properties properties, Predicate<BlockState> when) {
+		return properties.emissiveRendering((state, level, pos) -> when.test(state));
 	}
 
 	/** Nothing a piston could do anything about. */

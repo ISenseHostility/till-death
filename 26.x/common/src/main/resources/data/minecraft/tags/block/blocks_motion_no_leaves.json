@@ -15,6 +15,10 @@
 		"tilldeath:mourning_altar",
 		"tilldeath:prize_rose",
 		"tilldeath:potting_table",
-		"tilldeath:flower_stall"
+		"tilldeath:flower_stall",
+		"tilldeath:dance_floor",
+		"tilldeath:neon_tube",
+		"tilldeath:speaker",
+		"tilldeath:turntable"
 	]
 }

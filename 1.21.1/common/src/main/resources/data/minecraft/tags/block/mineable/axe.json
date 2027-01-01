@@ -2,6 +2,8 @@
 	"values": [
 		"tilldeath:organ",
 		"tilldeath:potting_table",
-		"tilldeath:flower_stall"
+		"tilldeath:flower_stall",
+		"tilldeath:speaker",
+		"tilldeath:turntable"
 	]
 }

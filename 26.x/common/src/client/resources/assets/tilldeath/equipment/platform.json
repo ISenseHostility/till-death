@@ -1,0 +1,14 @@
+{
+	"layers": {
+		"humanoid": [
+			{
+				"texture": "tilldeath:platform"
+			}
+		],
+		"humanoid_baby": [
+			{
+				"texture": "tilldeath:platform"
+			}
+		]
+	}
+}

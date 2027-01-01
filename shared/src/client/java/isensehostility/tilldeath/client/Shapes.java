@@ -6,7 +6,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
-/** What the three of them are made of. tools/make_creatures.py reads the boxes from this file, so that the paint always fits. */
+/** What the four of them are made of. tools/make_creatures.py reads the boxes from this file, so that the paint always fits. */
 final class Shapes {
 	static final int BATS = 8;
 
@@ -201,6 +201,58 @@ final class Shapes {
 		panel(bouquet, "bloom4", -2.5, -4.6, -1, 0.1, 0.35, -0.4, box(116, 46, -1.5, -1.5, -1.5, 3, 3, 3));
 		panel(bouquet, "bloom5", -1.2, -6, 1.3, -0.2, 0.3, -0.3, box(104, 47, -1, -1, -1, 2, 2, 2));
 		panel(bouquet, "greens", 0, -4.6, 0.2, 0, -0.3, 0, box(104, 52, -4.5, -2.5, 0, 9, 4, 0));
+		return LayerDefinition.create(mesh, 128, 128);
+	}
+
+	static LayerDefinition nightshade() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		// Turns and leans around her hips. Her feet are told separately where the floor is.
+		PartDefinition figure = part(root, "figure", 0, 9, 0);
+
+		PartDefinition body = part(figure, "body", 0, -1.5, 0, box(88, 21, -4, -9, -2, 8, 4, 4), box(54, 37, -3, -5, -1.5, 6, 2, 3), box(60, 30, -2.5, -3, -1.5, 5, 4, 3), box(64, 16, -1, -10.5, -1, 2, 2, 2));
+		part(body, "bust", 0, -8.3, -1.7, box(108, 29, -3.5, 0, -0.5, 7, 4, 3));
+		// Turned up, as it has been since she bought it
+		panel(body, "collar_back", 0, -8.6, 1.7, -0.75, 0, 0, box(0, 40, -4, -4, 0, 8, 4, 1));
+		panel(body, "collar_right", -3.6, -8.6, 0, 0, 0, -0.6, box(40, 16, -1, -4, -2, 1, 4, 5));
+		panel(body, "collar_left", 3.6, -8.6, 0, 0, 0, 0.6, mirror(40, 16, 0, -4, -2, 1, 4, 5));
+
+		PartDefinition head = part(body, "head", 0, -10, 0, box(40, 0, -4, -8, -4, 8, 8, 8), box(0, 0, -4.5, -8.5, -4.5, 9, 9, 9));
+		part(head, "bangs", 0, -8.3, -4.4, box(76, 36, -4.4, 0, -0.6, 7, 5, 1));
+		part(head, "right_lock", -4.2, -6, -4.3, box(82, 0, -1, 0, -0.5, 2, 11, 1));
+		part(head, "left_lock", 4.2, -6, -4.3, box(54, 25, -1, 0, -0.5, 2, 7, 1));
+		PartDefinition tail = part(head, "ponytail", 0, -7.6, 3.9, box(76, 30, -1.5, -1.5, -0.5, 3, 3, 2), box(88, 0, -2, -1.9, 1, 4, 7, 4));
+		PartDefinition tail2 = part(tail, "ponytail2", 0, 4.6, 3, box(108, 0, -2.5, 0, -1.5, 5, 7, 3));
+		part(tail2, "ponytail3", 0, 6.4, 0, box(114, 20, -2, 0, -1, 4, 6, 2));
+
+		PartDefinition rightArm = part(body, "right_arm", -4.9, -7.4, 0, box(52, 16, -1.5, -1.4, -1.5, 3, 6, 3), box(26, 33, -2.3, -2.1, -2.1, 4, 3, 4));
+		PartDefinition rightHand = part(rightArm, "right_forearm", 0, 4.6, 1.5, box(0, 18, -1.52, 0, -3, 3, 6, 3), box(92, 36, -2, 0.3, -3.5, 4, 2, 4));
+		part(rightHand, "right_sickle", 0, 5, -1.5, box(104, 0, -0.5, -7, -0.5, 1, 10, 1), box(88, 11, -11.5, -9.5, 0, 13, 10, 0));
+		PartDefinition leftArm = part(body, "left_arm", 4.9, -7.4, 0, mirror(52, 16, -1.5, -1.4, -1.5, 3, 6, 3), mirror(26, 33, -1.7, -2.1, -2.1, 4, 3, 4));
+		PartDefinition leftHand = part(leftArm, "left_forearm", 0, 4.6, 1.5, mirror(0, 18, -1.48, 0, -3, 3, 6, 3), mirror(92, 36, -2, 0.3, -3.5, 4, 2, 4));
+		part(leftHand, "left_sickle", 0, 5, -1.5, mirror(104, 0, -0.5, -7, -0.5, 1, 10, 1), mirror(88, 11, -1.5, -9.5, 0, 13, 10, 0));
+
+		// One blade would do. She likes to have something to come back with.
+		PartDefinition scythe = part(body, "scythe", 0, -4, -6);
+		panel(scythe, "upper_half", 0, 0, 0, 0, 0, 0, box(36, 0, -0.5, -16, -0.5, 1, 16, 1));
+		panel(scythe, "lower_half", 0, 0, 0, 0, 0, Math.PI, box(36, 0, -0.5, -16, -0.5, 1, 16, 1));
+		panel(scythe, "upper_blade", 0, -9, 0, 0, 0, 0, box(88, 11, -11.5, -9.5, 0, 13, 10, 0));
+		panel(scythe, "lower_blade", 0, 9, 0, 0, 0, Math.PI, box(88, 11, -11.5, -9.5, 0, 13, 10, 0));
+
+		part(figure, "hips", 0, -0.8, 0, box(86, 29, -3.5, -0.4, -2, 7, 3, 4));
+		panel(figure, "belt", 0, 0.1, 0, 0, 0, 0.12, box(0, 27, -4, -0.5, -2.5, 8, 2, 5));
+		PartDefinition rightTail = part(figure, "right_tail", -3.2, -1.2, 1.6, box(24, 18, -1.3, 0, 0, 4, 8, 1), box(72, 0, -1.3, 0, -3.5, 1, 8, 4));
+		part(rightTail, "right_tail2", 0, 7.6, 0, box(42, 33, -1.7, 0, 0.1, 5, 6, 1), box(114, 10, -1.7, 0, -3.9, 1, 6, 4));
+		PartDefinition leftTail = part(figure, "left_tail", 3.2, -1.2, 1.6, mirror(24, 18, -2.7, 0, 0, 4, 8, 1), mirror(72, 0, 0.3, 0, -3.5, 1, 8, 4));
+		part(leftTail, "left_tail2", 0, 7.6, 0, mirror(42, 33, -3.3, 0, 0.1, 5, 6, 1), mirror(114, 10, 0.7, 0, -3.9, 1, 6, 4));
+
+		// Three of her sixteen inches are heel. The rest is attitude.
+		PartDefinition rightLeg = part(figure, "right_leg", -1.9, 0.5, 0, box(12, 18, -1.5, 0, -1.5, 3, 6, 3));
+		PartDefinition rightShin = part(rightLeg, "right_shin", 0, 5.5, 0, box(72, 12, -2, -0.5, -2, 4, 6, 4), box(0, 34, -2.5, 0.5, -2.5, 5, 1, 5), box(0, 34, -2.5, 2.5, -2.5, 5, 1, 5));
+		part(rightShin, "right_foot", 0, 5.5, 0, box(34, 25, -2, -1.5, -4, 4, 2, 6), box(64, 22, -2, 0.5, -4.5, 4, 1, 7), box(108, 36, -2, 1.5, -4.5, 4, 2, 4), box(18, 40, -2, 1.5, 0.5, 4, 2, 2));
+		PartDefinition leftLeg = part(figure, "left_leg", 1.9, 0.5, 0, mirror(12, 18, -1.5, 0, -1.5, 3, 6, 3));
+		PartDefinition leftShin = part(leftLeg, "left_shin", 0, 5.5, 0, mirror(72, 12, -2, -0.5, -2, 4, 6, 4), mirror(0, 34, -2.5, 0.5, -2.5, 5, 1, 5), mirror(0, 34, -2.5, 2.5, -2.5, 5, 1, 5));
+		part(leftShin, "left_foot", 0, 5.5, 0, mirror(34, 25, -2, -1.5, -4, 4, 2, 6), mirror(64, 22, -2, 0.5, -4.5, 4, 1, 7), mirror(108, 36, -2, 1.5, -4.5, 4, 2, 4), mirror(18, 40, -2, 1.5, 0.5, 4, 2, 2));
 		return LayerDefinition.create(mesh, 128, 128);
 	}
 }

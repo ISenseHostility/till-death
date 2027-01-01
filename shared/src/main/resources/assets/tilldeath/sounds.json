@@ -185,5 +185,99 @@
 			"tilldeath:florist/bloom_2",
 			"tilldeath:florist/bloom_3"
 		]
+	},
+	"music.belladonna": {
+		"subtitle": "subtitles.tilldeath.club_music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/belladonna",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"music.curfew": {
+		"subtitle": "subtitles.tilldeath.club_music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/curfew",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"disc.belladonna": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/belladonna",
+				"stream": true
+			}
+		]
+	},
+	"disc.curfew": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/curfew",
+				"stream": true
+			}
+		]
+	},
+	"blade.parry": {
+		"subtitle": "subtitles.tilldeath.parry",
+		"sounds": [
+			"tilldeath:nightshade/parry_1",
+			"tilldeath:nightshade/parry_2",
+			"tilldeath:nightshade/parry_3"
+		]
+	},
+	"blade.glint": {
+		"subtitle": "subtitles.tilldeath.glint",
+		"sounds": [
+			"tilldeath:nightshade/glint_1"
+		]
+	},
+	"boots.stomp": {
+		"subtitle": "subtitles.tilldeath.stomp",
+		"sounds": [
+			"tilldeath:nightshade/stomp_1",
+			"tilldeath:nightshade/stomp_2",
+			"tilldeath:nightshade/stomp_3"
+		]
+	},
+	"boots.step": {
+		"subtitle": "subtitles.tilldeath.boots",
+		"sounds": [
+			"tilldeath:nightshade/step_1",
+			"tilldeath:nightshade/step_2",
+			"tilldeath:nightshade/step_3",
+			"tilldeath:nightshade/step_4"
+		]
+	},
+	"club.neon": {
+		"subtitle": "subtitles.tilldeath.neon",
+		"sounds": [
+			"tilldeath:nightshade/neon_1",
+			"tilldeath:nightshade/neon_2"
+		]
+	},
+	"club.scratch": {
+		"subtitle": "subtitles.tilldeath.scratch",
+		"sounds": [
+			"tilldeath:nightshade/scratch_1",
+			"tilldeath:nightshade/scratch_2"
+		]
+	},
+	"club.thump": {
+		"subtitle": "subtitles.tilldeath.thump",
+		"sounds": [
+			"tilldeath:nightshade/thump_1",
+			"tilldeath:nightshade/thump_2"
+		]
+	},
+	"club.bell": {
+		"subtitle": "subtitles.tilldeath.bell",
+		"sounds": [
+			"tilldeath:nightshade/bell_1"
+		]
 	}
 }

@@ -26,12 +26,27 @@
 			"conditions": {
 				"to": "minecraft:the_nether"
 			}
+		},
+		"forest": {
+			"trigger": "minecraft:location",
+			"conditions": {
+				"player": {
+					"type": "minecraft:entity_properties",
+					"entity": "this",
+					"predicate": {
+						"minecraft:location": {
+							"biomes": "minecraft:dark_forest"
+						}
+					}
+				}
+			}
 		}
 	},
 	"requirements": [
 		[
 			"done",
-			"nether"
+			"nether",
+			"forest"
 		]
 	]
 }

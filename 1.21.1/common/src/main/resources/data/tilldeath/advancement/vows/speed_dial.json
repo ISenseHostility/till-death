@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/nightshade",
+	"display": {
+		"icon": {
+			"id": "tilldeath:phone_number"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.speed_dial.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.speed_dial.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

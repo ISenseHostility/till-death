@@ -1938,6 +1938,545 @@ def belongings():
     draw("music_disc_potpourri", POTPOURRI, vinyl | {"P": rgb("e9b7c0"), "p": rgb("e9b7c0"), "T": SOUL["l"], "t": SOUL["l"], "w": BONE["l"], "W": rgb("fffdf4")})
 
 
+# ---- Nightshade's club
+
+ROOT = ASSETS.parents[5]
+TAR = ramp("15121c", "1b1724", "211c2c", "292336", "332c43")
+TAR_EDGE, TAR_DEEP = rgb("544a6b"), rgb("0c0a11")
+# One after the other, as they lie on the floor
+HUES = (
+    {"d": rgb("4a1f86"), "m": rgb("8f45e6"), "l": rgb("c79bff"), "w": rgb("f4e9ff")},
+    {"d": rgb("86205c"), "m": rgb("f0479c"), "l": rgb("ff9fd0"), "w": rgb("fff0f8")},
+    {"d": rgb("155a72"), "m": rgb("2fb9d6"), "l": rgb("96ecf7"), "w": rgb("effdff")},
+    {"d": rgb("2c2f92"), "m": rgb("5560f0"), "l": rgb("aab2ff"), "w": rgb("f0f2ff")},
+)
+CHERRY = {"d": rgb("7a1023"), "m": rgb("ff2c4c"), "l": rgb("ff9aa4"), "w": rgb("fff6f2")}
+
+
+def moving(name, frames, ticks, smooth=False):
+    """Several pictures below each other, and a note that tells the game how long to look at each of them."""
+    image = Image.new("RGBA", (16, 16 * len(frames)))
+    for i, paint in enumerate(frames):
+        noise, dice = Noise(name), random.Random(name)
+        for y in range(16):
+            for x in range(16):
+                image.putpixel((x, 16 * i + y), paint(x, y, noise, dice))
+    save(image, f"block/{name}")
+    told = {"frametime": ticks} | ({"interpolate": True} if smooth else {})
+    (ASSETS / f"textures/block/{name}.png.mcmeta").write_text(json.dumps({"animation": told}, indent="\t") + "\n")
+
+
+def tar(x, y, noise, dice, by=0):
+    return shade(TAR(0.16 + 0.4 * noise(x, y, 4) + 0.24 * dice.random()), by)
+
+
+def dance_floor():
+    def rim(x, y):
+        return min(x, y, 15 - x, 15 - y)
+
+    def dark(hue):
+        def paint(x, y, noise, dice):
+            """Switched off. There is still some color left in the glass."""
+            edge = rim(x, y)
+            if edge == 0:
+                return shade(tar(x, y, noise, dice), 20 if x == 0 or y == 0 else -10)
+            glass = blend(tar(x, y, noise, dice), hue["d"], 0.34 if edge > 1 else 0.16)
+            return blend(glass, hue["l"], 0.3) if x + y in (8, 9) and 2 < x < 7 or x + y == 22 and 9 < x < 13 else glass
+
+        return paint
+
+    def bright(hue, strength):
+        def paint(x, y, noise, dice):
+            edge = rim(x, y)
+            if edge == 0:
+                return blend(tar(x, y, noise, dice, 16 if x == 0 or y == 0 else -6), hue["d"], 0.55)
+            out = math.hypot(x - 7.5, y - 7.5) / 8.5
+            light = strength * (1.15 - out)
+            glass = blend(hue["m"], hue["l"], max(0, min(1, light))) if light > 0 else hue["m"]
+            if edge == 1:
+                return blend(glass, hue["d"], 0.5)
+            return blend(glass, hue["w"], max(0, min(0.75, 1.6 * light - 0.75)))
+
+        return paint
+
+    for i, hue in enumerate(HUES):
+        block(f"dance_floor_{i}", dark(hue), "dance_floor")
+        # Twelve ticks for a beat. She does not play anything slower in here.
+        moving(f"dance_floor_{i}_lit", [bright(hue, much) for much in (1, 0.72, 0.5, 0.34)], 3, True)
+
+    boot = (
+        ".....kkkk.......",
+        "....kkkkkk......",
+        "....kkkkkk......",
+        "....kkkkkk......",
+        "....kkkkkk......",
+        "....kkkkk.......",
+        ".....kkkk.......",
+        "................",
+        ".....kkkk.......",
+        ".....kkkk.......",
+        ".....kkkk.......",
+        "................",
+    )
+
+    def danger(is_up):
+        def paint(x, y, noise, dice):
+            """Where the next one lands. There is a picture on it, in case somebody cannot read."""
+            edge = rim(x, y)
+            if edge == 0:
+                return CHERRY["d"] if is_up else CHERRY["m"]
+            if edge == 1:
+                return CHERRY["w"] if is_up else CHERRY["m"]
+            if 0 <= y - 2 < len(boot) and boot[y - 2][max(0, x - 1)] == "k":
+                return CHERRY["d"] if is_up else CHERRY["w"]
+            return CHERRY["l"] if is_up else CHERRY["m"]
+
+        return paint
+
+    moving("dance_floor_hot", [danger(True), danger(False)], 2)
+
+    def side(x, y, noise, dice):
+        if y < 2:
+            return shade(tar(x, y, noise, dice), 34 if y == 0 else 10)
+        if y == 2:
+            return TAR_DEEP
+        if (x, y) in ((2, 5), (13, 5), (2, 13), (13, 13)):
+            return rgb("7d7196")
+        return shade(tar(x, y, noise, dice), -14 if y == 15 or x == 15 else 12 if x == 0 or y == 3 else 0)
+
+    block("dance_floor_side", side)
+    block("dance_floor_bottom", lambda x, y, noise, dice: tar(x, y, noise, dice, -14 if rim(x, y) == 0 else 0))
+
+
+def tubes():
+    """Glass with gas in it. Lying around unplugged it looks like what it is."""
+    for end, tones in (("", {"d": rgb("4a4258"), "m": rgb("8c829e"), "l": rgb("b7aec6"), "w": rgb("dcd6e6")}), ("_lit", {"d": rgb("a22ad0"), "m": rgb("e066ff"), "l": rgb("f6bdff"), "w": rgb("fff7ff")})):
+        m = Model(f"neon_tube{end}", 32, f"tilldeath:block/neon_tube{end}", tones["m"])
+        shine = 15 if end else 0
+
+        def glass(p):
+            return tones[("m", "w", "l", "d")[p.u % 4] if p.side not in ("up", "down") else "l"]
+
+        def clamp(p):
+            return rgb("6d6480") if p.v == 0 or p.u == 0 else rgb("2b2536") if p.v == p.high - 1 or p.u == p.wide - 1 else rgb("443b55")
+
+        m.box((6.5, 0, 6.5), (9.5, 16, 9.5), glass, shine=shine, shaded=not end)
+        for y in (2, 12.5):
+            m.box((6, y, 6), (10, y + 1.5, 10), clamp)
+        m.write(display=shown(0, 0, 0.7), occluded=False)
+
+
+MOTIFS = {"moon": ("v", """
+................
+................
+......vvvv......
+....vvv..vv..c..
+...vv...vv......
+..vv...vv....c..
+..v...vv....ccc.
+..v...v......c..
+..v...v.........
+..v...vv........
+..vv...vv....v..
+...vv...vvvvvv..
+....vvv...vvv...
+......vvvvv.....
+................
+................
+"""), "heart": ("p", """
+................
+................
+...ppp....ppp...
+..pp.pp..pp.pp..
+.pp...pppp...pp.
+.p.....pp.....p.
+.p......p..c..p.
+.pp....c..c..pp.
+..pp..c..c..pp..
+...pp...c..pp...
+....pp.c..pp....
+.....pp..pp.....
+......pppp......
+.......pp.......
+................
+................
+"""), "bat": ("v", """
+................
+................
+................
+.v....v..v....v.
+vv....vvvv....vv
+v.vv.vv..vv.vv.v
+v..vvv.pp.vvv..v
+v..............v
+v..............v
+vv.vv......vv.vv
+.vvvvvv..vvvvvv.
+.v...v.vv.v...v.
+......v..v......
+.......vv.......
+................
+................
+"""), "boot": ("p", """
+................
+.ppppppp........
+.p.....p........
+.p..c..p........
+.pcccccp........
+.p.....p........
+.pcccccp........
+.p.....ppppp....
+.p.........pp...
+.p...........p..
+.ppppppppppppp..
+.cccccccccccccc.
+.c...c....c...c.
+.c...c....c...c.
+.ccccc....ccccc.
+................
+""")}
+GAS = {"v": HUES[0], "p": HUES[1], "c": HUES[2]}
+
+
+def signs():
+    for name, (_, picture) in MOTIFS.items():
+        rows = picture.strip("\n").split("\n")
+        if len(rows) != 16 or any(len(row) != 16 for row in rows):
+            raise SystemExit(f"neon_sign_{name}: {len(rows)} rows, of {sorted({len(row) for row in rows})}")
+        for end in ("", "_lit"):
+            def tube(x, y, noise, dice):
+                sign = rows[y][x]
+                if sign == ".":
+                    return NONE
+                is_low = y < 15 and rows[y + 1][x] == "." or y == 15
+                if end:
+                    return GAS[sign]["l" if is_low else "w"]
+                return blend(GAS[sign]["d"], rgb("8c829e"), 0.62 if is_low else 0.85)
+
+            def halo(x, y, noise, dice):
+                """What lies on the wall around it"""
+                near = [GAS[rows[b][a]] for a, b in ((x, y), (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)) if 0 <= a < 16 and 0 <= b < 16 and rows[b][a] != "."]
+                return NONE if not near else blend(near[0]["d"], near[0]["m"], 0.3) if end else rgb("1b1724")
+
+            block(f"neon_sign_{name}{end}", tube, "neon_sign")
+            block(f"neon_sign_{name}_back{end}", halo, "neon_sign")
+
+
+def curtains():
+    folds = (0.1, 0.45, 0.85, 0.7, 0.3, 0.05, 0.3, 0.72, 0.95, 0.6, 0.25, 0.02, 0.35, 0.8, 0.6, 0.25)
+    silk = ramp("1c0620", "2c0a33", "3f1149", "571a63", "70267d", "8d389b")
+    cord = (rgb("7a5422"), rgb("b98a3c"), rgb("e6c272"))
+
+    def plush(x, y, noise, dice, by=0.0):
+        return silk(max(0, min(0.99, folds[x] * 0.82 + 0.16 * noise(x, y, 4, 2) + by)))
+
+    block("velvet_curtain", plush)
+
+    def rail(x, y, noise, dice):
+        if y < 2:
+            return cord[2 if y == 0 and x % 4 == 1 else 1 if y == 0 else 0]
+        if y == 2:
+            return silk(0.02)
+        return plush(x, y, noise, dice, 0.1 if y == 3 else 0)
+
+    block("velvet_curtain_top", rail)
+
+    def drawn(x, y, noise, dice):
+        """All of it pulled up, and hanging from there in two bows"""
+        bow = 8.2 + 2.6 * math.sin((x % 8 + 0.5) / 8 * math.pi)
+        if y < 2:
+            return rail(x, y, noise, dice)
+        if y > bow + 1:
+            return NONE
+        if y > bow:
+            return cord[1 if x % 2 else 2]
+        swag = (y - 2 - 0.55 * (bow - 8.2) * (y / 8)) * 0.9
+        return silk(max(0, min(0.99, 0.48 + 0.42 * math.sin(swag * 2.1) - 0.02 * y)))
+
+    block("velvet_curtain_drawn", drawn)
+
+
+def speakers():
+    def carpet(x, y, noise, dice):
+        color = shade(TAR(0.1 + 0.5 * dice.random()), 2)
+        corner = min(x, 15 - x) + min(y, 15 - y)
+        if corner < 3:
+            return rgb("8d84a3") if corner == 1 else rgb("5a5170")
+        return shade(color, 16 if x == 0 or y == 0 else -12 if x == 15 or y == 15 else 0)
+
+    block("speaker_side", carpet)
+    block("speaker_top", carpet)
+
+    def front(is_out):
+        def paint(x, y, noise, dice):
+            color = carpet(x, y, noise, dice)
+            for cx, cy, size in ((7.5, 10, 4.6), (7.5, 3.4, 2.2)):
+                out = math.hypot(x - cx, y - cy)
+                if out <= size:
+                    if out > size - 1.1:
+                        return HUES[1]["m"] if is_out and size > 3 else rgb("6a6080") if x + y < cx + cy else rgb("3a3249")
+                    if out < size * 0.34:
+                        return rgb("a59cba") if x + y < cx + cy else rgb("655b7a")
+                    return shade(rgb("2b2438"), (22 if is_out else 0) + (-14 if x + y < cx + cy else 8))
+            return HUES[1]["l" if is_out else "d"] if (x, y) in ((12, 2), (12, 4)) else color
+
+        return paint
+
+    block("speaker_front", front(False), "speaker")
+    block("speaker_front_on", front(True), "speaker")
+
+
+def turntable():
+    m = Model("turntable", 64, "tilldeath:block/speaker_side", TAR_DEEP)
+
+    def case(p):
+        color = shade(TAR(0.15 + 0.5 * p.dice.random()), 4)
+        return shade(color, 26 if p.v == 0 else 14 if p.u == 0 else -14 if p.v == p.high - 1 or p.u == p.wide - 1 else 0)
+
+    sign = (
+        "................",
+        "......vvv.......",
+        ".....vv.........",
+        "..p..v......p...",
+        ".ppp.v.....ppp..",
+        "..p..vv...v.p...",
+        "......vvvvv.....",
+        "................",
+    )
+
+    def front(p):
+        if p.side == "north" and p.high == 8 and sign[p.v][min(15, p.u + 1)] != ".":
+            return GAS[sign[p.v][min(15, p.u + 1)]]["l"]
+        return case(p)
+
+    def deck(p):
+        if p.side != "up":
+            return rgb("877d9e") if p.v == 0 else case(p)
+        return rgb("5d536f") if p.rim == 0 else rgb("38304a") if (p.u + p.v) % 2 else rgb("3d3550")
+
+    def vinyl(p, hue):
+        """Nobody has ever caught her playing the other side."""
+        if p.side != "up":
+            return rgb("0d0b12")
+        out = math.hypot(p.u - (p.wide - 1) / 2, p.v - (p.high - 1) / 2)
+        if out < 1.5:
+            return hue["l" if out < 0.8 else "m"]
+        return rgb("3d3550") if p.u == p.v else rgb("100d16") if int(out) % 2 else rgb("1d1827")
+
+    def arm(p):
+        return rgb("d9d3e6") if p.side == "up" else rgb("8d84a3")
+
+    def fader(p):
+        return HUES[1]["l"] if p.side == "up" else HUES[1]["d"]
+
+    def led(p):
+        return (HUES[2]["l"], HUES[2]["m"], HUES[0]["l"], HUES[1]["m"])[p.v % 4]
+
+    m.box((0.5, 0, 1.5), (15.5, 1.5, 15.5), case, "north south west east down up")
+    m.box((1, 1.5, 2), (15, 9.5, 15), front, "north south west east")
+    m.box((0, 9.5, 0.5), (16, 12, 16), deck)
+    for x, hue in ((3.6, HUES[1]), (12.4, HUES[2])):
+        # Two boxes through each other pass for something round.
+        m.box((x - 2.5, 12, 6), (x + 2.5, 12.6, 13), lambda p: vinyl(p, hue), "north south west east up")
+        m.box((x - 3.5, 12, 7), (x + 3.5, 12.5, 12), lambda p: vinyl(p, hue), "north south west east up")
+        m.box((x - 0.25, 12.6, 9.25), (x + 0.25, 13.2, 9.75), arm, "north south west east up")
+        way = 1 if x < 8 else -1
+        m.box((x + way * 2.9 - 0.5, 12, 12.8), (x + way * 2.9 + 0.5, 13.4, 13.8), arm, "north south west east up")
+        m.box((x + way * 2.9 - 0.25, 12.9, 8.6), (x + way * 2.9 + 0.25, 13.3, 13.2), arm, "north south west east up", tilt=("y", -22.5 * way, (x + way * 2.9, 13, 13.2)))
+    m.box((7, 12, 2), (9, 12.4, 4.5), led, "north south west east up", shine=12)
+    for x, z in ((6.2, 3), (9.2, 3.6), (7.7, 6)):
+        m.box((x, 12, z), (x + 0.6, 12.9, z + 1), fader, "north south west east up")
+    m.box((7.7, 12, 8), (8.3, 12.2, 14), case, "north south west east up")
+    m.write(display=shown(0, 0.6, 0.62), occluded=False)
+
+
+# ---- What she leaves behind
+
+def sickle():
+    """Half of a scythe, if one asks her. A moon that somebody has put a handle on."""
+    size = 32
+    image = Image.new("RGBA", (size, size))
+    outer, inner = (16.4, 13.4, 12.4), (19.6, 17.2, 10.6)
+    for y in range(size):
+        for x in range(size):
+            px, py = x + 0.5, y + 0.5
+            back = outer[2] - math.hypot(px - outer[0], py - outer[1])
+            edge = math.hypot(px - inner[0], py - inner[1]) - inner[2]
+            if back < 0 or edge < 0 or px - py > 14:
+                continue
+            if edge < 1:
+                color = HUES[0]["l"]
+            elif edge < 1.9:
+                color = HUES[0]["m"]
+            elif back < 1:
+                color = rgb("2a2438")
+            else:
+                color = rgb("8a80a6") if back > 2.6 else rgb("5f5678") if back > 1.8 else rgb("443b58")
+            image.putpixel((x, y), color)
+    # From the lower left end of the blade to the lower right, wound with cord
+    cord = (rgb("3a1648"), rgb("7a3296"), rgb("b45fd6"))
+    for i in range(0, 46):
+        t = i / 45
+        x, y = 7.5 + 17 * t, 15 + 14.5 * t
+        for dx, dy in ((0, 0), (1, 0), (0, 1)):
+            px, py = int(x) + dx, int(y) + dy
+            if 0 <= px < size and 0 <= py < size:
+                tone = rgb("a69cc0") if t < 0.08 or t > 0.94 or 0.36 < t < 0.42 else cord[(int(i / 2.4) + dx - dy) % 3] if t > 0.42 else rgb("4a4060") if dx else rgb("6d6288")
+                image.putpixel((px, py), tone)
+    image = image.transpose(Image.FLIP_LEFT_RIGHT)
+    outline(image, rgb("0d0a13"))
+    save(image, "item/nightshades_sickle")
+
+
+BOOTS = """
+................
+..kkkk..kkkkk...
+.kLbbmkkLbbbmk..
+.kbbbmkkbbbbmk..
+.kSsbmkkSsSbmk..
+.kbbbmkkbbbbmk..
+.kSsbmkkSsSbmk..
+.kbbbmmkbbbbmmk.
+.kSsbbbkSsSbbbmk
+.kbbbbbkLbbbbbmk
+.kkkkkkkkkkkkkkk
+.kNnNNnkNnNNNnNk
+.kNNNNNkNNNNNNNk
+.kdddkkkddkkdddk
+.kdddk.kddk.kddk
+.kkkkk.kkkk.kkkk
+"""
+
+NAPKIN = """
+................
+..kkkkkkkkkkkk..
+.kWWWWWWWWWWwwk.
+.kWiiWiWiiWWWwk.
+.kWWWWWWWWWWWwk.
+.kWiWiiWiiiWWwk.
+.kWWWWWWWWWWWwk.
+.kWWWWWWWrWrWwk.
+.kWWWWWWRrRrRwk.
+.kWiWWWrRRRRrsk.
+.kWWiWWWrddrssk.
+.kWWWWWWWrrsswk.
+.kwWWWWWWWssWsk.
+.ksswwwwwsswskk.
+..kkkkkkkkkkkk..
+................
+"""
+
+FLYER = """
+...kkkkkkkkkkk..
+...kbbbbbbbbbbk.
+..kbbbvvvbbbbbk.
+..kbbvvbbbbpbbk.
+..kbbvbbbbpppbk.
+.kbbbvbbbbbpbbk.
+.kbbbvvbbvbbbk..
+.kbbbbvvvvbbbk..
+.kbbbbbbbbbbbk..
+kbbccbcbccbbk...
+kbbbbbbbbbbbk...
+kbwwwbwwbwbbk...
+kbbbbbbbbbbk....
+kbbwbwwwbbbk....
+.kkkkkkkkkkk....
+................
+"""
+
+NIGHTSHADE_EGG = """
+......kkk.......
+.....kpPpk......
+....kkkkkkk.....
+...khPhphhhk....
+..khhpPphNhhk...
+..hphhphNnhhh...
+.hphNhNhffhhhh..
+.hhNfNfffffhhh..
+.NheKKffKKehhh..
+.NhKKofKKofhhh..
+.NheeffffeefhH..
+.NhfffmmfffhH...
+.HNkkSkkSkkhH...
+..kkBbSbBkkk....
+...kkBkBkkk.....
+.....kkkk.......
+"""
+
+BELLADONNA = """
+................
+................
+................
+.....kkkkkk.....
+...kkbgbbbbkk...
+..kbgbbppbbbbk..
+..kgbpPppPpbbk..
+.kbbppvkkvppbbk.
+.kbbbpyvvypbbbk.
+..kbpPpyyppPbk..
+..kbbbpppPpbgk..
+...kkbbppbgkk...
+.....kkkkkk.....
+................
+................
+................
+"""
+
+
+def souvenirs():
+    sickle()
+    patent = {"k": rgb("0d0b12"), "b": rgb("2b2538"), "m": rgb("1a1622"), "L": rgb("8f82b0"), "S": rgb("efeef6"), "s": rgb("7f7b90"), "N": HUES[1]["m"], "n": rgb("ffc4e2"), "d": rgb("2b2538")}
+    draw("platform_boots", BOOTS, patent)
+    draw("phone_number", NAPKIN, {
+        "k": rgb("4a4052"), "W": rgb("fbf6f4"), "w": rgb("ddd3da"), "s": rgb("bcaebb"), "i": rgb("5a3f8c"), "r": rgb("c0407f"), "R": rgb("8f1f5e"), "d": rgb("5a1038"),
+    })
+    draw("club_flyer", FLYER, {"k": rgb("3a3249"), "b": rgb("15121c"), "v": HUES[0]["l"], "p": HUES[1]["l"], "c": HUES[1]["m"], "w": rgb("b7aec6")})
+    draw("nightshade_spawn_egg", NIGHTSHADE_EGG, {
+        "k": rgb("15111d"), "p": rgb("4b1f68"), "P": rgb("9a55c4"), "h": rgb("3a1650"), "H": rgb("250e35"), "N": rgb("e0458f"), "n": rgb("ffa4d2"), "f": rgb("edc9b9"), "e": rgb("a87a90"),
+        "K": rgb("160a1a"), "o": rgb("ffb52e"), "m": rgb("4a1038"), "B": rgb("8d389b"), "b": rgb("5a1f66"), "S": rgb("efeef6"),
+    })
+    vinyl = {"k": rgb("16111c"), "b": rgb("2c2536")}
+    draw("music_disc_belladonna", BELLADONNA, vinyl | {"g": rgb("5b4673"), "p": HUES[0]["m"], "P": HUES[0]["l"], "v": HUES[0]["d"], "y": rgb("ffd24a")})
+    draw("music_disc_curfew", DISC, vinyl | {"g": rgb("7a3a63"), "l": HUES[1]["m"], "L": HUES[1]["w"]})
+
+    # On somebody's feet. Each version of the game wants to have this somewhere else.
+    def worn(left, top, wide, high, deep, first=0):
+        """A box of armor, painted from the row first on"""
+        for x in range(2 * (wide + deep)):
+            for y in range(first, high):
+                up = high - 1 - y
+                front = deep <= x < deep + wide
+                color = patent["k"] if up == 0 else patent["N"] if up == 1 else patent["m"] if up == 2 and not front else patent["b"]
+                if up == 1 and x % 6 == 4:
+                    color = patent["n"]
+                if up > 2:
+                    is_strap = up % 2 == 0
+                    color = (patent["S"] if x == deep + 1 else patent["s"] if x == deep + 2 else patent["b"]) if is_strap else patent["L" if x in (deep, 0) and y == first else "m"]
+                sheet.putpixel((left + x, top + deep + y), color)
+        for x in range(wide):
+            for z in range(deep):
+                sheet.putpixel((left + deep + wide + x, top + z), patent["k"])
+
+    sheet = Image.new("RGBA", (64, 32))
+    worn(0, 16, 4, 12, 4, 5)
+    for path in ("1.20.1/common/src/main/resources/assets/minecraft/textures/models/armor/tilldeath_platform_layer_1", "1.21.1/common/src/main/resources/assets/tilldeath/textures/models/armor/platform_layer_1", "26.x/common/src/client/resources/assets/tilldeath/textures/entity/equipment/humanoid/platform"):
+        to = ROOT / (path + ".png")
+        to.parent.mkdir(parents=True, exist_ok=True)
+        sheet.save(to, optimize=True)
+    sheet = Image.new("RGBA", (64, 64))
+    for top in (25, 29):
+        for x in range(12):
+            sheet.putpixel((x, top + 3), patent["n" if x % 6 == 4 else "N"])
+        for x in range(3):
+            for z in range(3):
+                sheet.putpixel((3 + x, top + z), patent["b"])
+                sheet.putpixel((6 + x, top + z), patent["k"])
+    to = ROOT / "26.x/common/src/client/resources/assets/tilldeath/textures/entity/equipment/humanoid_baby/platform.png"
+    to.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(to, optimize=True)
+
+
 if __name__ == "__main__":
     stones()
     glass()
@@ -1953,3 +2492,10 @@ if __name__ == "__main__":
     flower_stall()
     crown()
     belongings()
+    dance_floor()
+    tubes()
+    signs()
+    curtains()
+    speakers()
+    turntable()
+    souvenirs()

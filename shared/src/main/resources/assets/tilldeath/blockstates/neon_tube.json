@@ -1,0 +1,28 @@
+{
+	"variants": {
+		"axis=x,lit=false": {
+			"model": "tilldeath:block/neon_tube",
+			"x": 90,
+			"y": 90
+		},
+		"axis=x,lit=true": {
+			"model": "tilldeath:block/neon_tube_lit",
+			"x": 90,
+			"y": 90
+		},
+		"axis=y,lit=false": {
+			"model": "tilldeath:block/neon_tube"
+		},
+		"axis=y,lit=true": {
+			"model": "tilldeath:block/neon_tube_lit"
+		},
+		"axis=z,lit=false": {
+			"model": "tilldeath:block/neon_tube",
+			"x": 90
+		},
+		"axis=z,lit=true": {
+			"model": "tilldeath:block/neon_tube_lit",
+			"x": 90
+		}
+	}
+}

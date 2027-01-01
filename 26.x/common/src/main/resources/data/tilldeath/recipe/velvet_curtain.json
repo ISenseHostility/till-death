@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"N": "minecraft:gold_nugget",
+		"W": "minecraft:purple_wool"
+	},
+	"pattern": [
+		"NNN",
+		"WWW",
+		"WWW"
+	],
+	"result": {
+		"id": "tilldeath:velvet_curtain",
+		"count": 6
+	}
+}

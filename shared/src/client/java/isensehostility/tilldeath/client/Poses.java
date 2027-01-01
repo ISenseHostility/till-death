@@ -6,7 +6,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
 /**
- * How the three of them move. Each of these takes hold of a model once, and from then on bends it to one moment after
+ * How the four of them move. Each of these takes hold of a model once, and from then on bends it to one moment after
  * another. Whatever is changed here is set every time: not every version of the game puts a model back by itself.
  */
 final class Poses {
@@ -474,6 +474,219 @@ final class Poses {
 			spread(frill, "frill_", 0.3F + 0.02F * breath + 0.3F * twirl);
 			turn(rightLeg, 0.3F * step * (1 - rush) - 0.4F * rush, 0, 0);
 			turn(leftLeg, -0.3F * step * (1 - rush) + 0.5F * rush, 0, 0);
+		};
+	}
+
+	/** Puts a foot down ahead of her hip and up from the floor, flat, and bends the knee to suit. sunk is how far down her hips are. */
+	private static void stand(ModelPart leg, ModelPart shin, ModelPart foot, float ahead, float up, float sunk, float lean) {
+		// Both halves of a leg are 5.5 long, and what is left is boot.
+		float down = 11 - up - sunk;
+		float far = clamp((float) Math.sqrt(ahead * ahead + down * down), 1, 10.99F);
+		float bend = (float) Math.acos(far / 11);
+		leg.xRot = -(float) Math.atan2(ahead, down) - bend - lean;
+		shin.xRot = 2 * bend;
+		foot.xRot = -leg.xRot - shin.xRot - lean;
+	}
+
+	static Consumer<Motion> nightshade(ModelPart root) {
+		ModelPart figure = root.getChild("figure");
+		ModelPart body = figure.getChild("body");
+		ModelPart bust = body.getChild("bust");
+		ModelPart head = body.getChild("head");
+		ModelPart bangs = head.getChild("bangs");
+		ModelPart rightLock = head.getChild("right_lock");
+		ModelPart leftLock = head.getChild("left_lock");
+		ModelPart hair = head.getChild("ponytail");
+		ModelPart hair2 = hair.getChild("ponytail2");
+		ModelPart hair3 = hair2.getChild("ponytail3");
+		ModelPart rightArm = body.getChild("right_arm");
+		ModelPart rightHand = rightArm.getChild("right_forearm");
+		ModelPart rightSickle = rightHand.getChild("right_sickle");
+		ModelPart leftArm = body.getChild("left_arm");
+		ModelPart leftHand = leftArm.getChild("left_forearm");
+		ModelPart leftSickle = leftHand.getChild("left_sickle");
+		ModelPart scythe = body.getChild("scythe");
+		ModelPart rightTail = figure.getChild("right_tail");
+		ModelPart rightTail2 = rightTail.getChild("right_tail2");
+		ModelPart leftTail = figure.getChild("left_tail");
+		ModelPart leftTail2 = leftTail.getChild("left_tail2");
+		ModelPart rightLeg = figure.getChild("right_leg");
+		ModelPart rightShin = rightLeg.getChild("right_shin");
+		ModelPart rightFoot = rightShin.getChild("right_foot");
+		ModelPart leftLeg = figure.getChild("left_leg");
+		ModelPart leftShin = leftLeg.getChild("left_shin");
+		ModelPart leftFoot = leftShin.getChild("left_foot");
+		return m -> {
+			bust.xRot = -0.44F;
+			scythe.visible = !m.on;
+			rightSickle.visible = m.on && !m.seated;
+			leftSickle.visible = m.on && !m.seated;
+
+			float stride = Math.min(1, m.stride);
+			float breath = Mth.sin(m.age * 0.08F);
+			float sway = Mth.sin(m.age * 0.045F);
+			float way = m.walk * 0.6F;
+			float step = Mth.sin(way) * stride;
+			float late = Mth.sin(way - 0.8F) * stride;
+
+			float leap = m.f;
+			float guard = m.d * (1 - m.a) * (1 - m.b);
+			float calm = m.seated ? 0 : m.e;
+			float decks = m.seated ? 1 : 0;
+			float fallen = clamp(m.c * 2 - 1, 0, 1);
+			float landed = clamp(m.c * 2, 0, 1) * (1 - fallen) * (1 - leap);
+			// From one side to the other, and for the next one back again
+			float side = m.g;
+			float drawn = m.a * (1 - m.b);
+
+			// ---- From the hips up
+			float turned = -0.35F * guard - 0.3F * side * drawn + 0.35F * side * m.b;
+			turn(figure, 0, turned, 0);
+			turn(body, 0.05F + 0.06F * stride, 0.05F * step, 0);
+			turn(head, m.headPitch * DEGREE, m.headYaw * DEGREE, 0);
+			lean(body, guard, 0.14F + 0.015F * breath, -0.1F, 0);
+			lean(body, calm, 0.01F * breath, 0.04F * sway, 0.05F);
+			lean(body, drawn, -0.06F, -0.5F * side, 0.06F * side);
+			lean(body, m.b, 0.34F, 0.65F * side, 0);
+			lean(body, leap, 0.3F, 0, 0);
+			lean(body, landed, 0.5F, 0, 0);
+			lean(body, fallen, 0.38F + 0.03F * sway, 0.1F, 0.04F);
+			// Whatever the rest of her does, she never takes her eyes off anybody.
+			head.xRot -= body.xRot * (1 - fallen) * 0.8F;
+			head.yRot -= (body.yRot + turned) * (1 - 0.3F * m.b);
+			lean(head, 0.7F * fallen, 0.35F + 0.03F * sway, 0.1F, 0.05F);
+
+			// ---- What she holds, and who holds it
+			// Across the front of her, one end up and one end down
+			place(scythe, -2, -2.6F + 0.1F * breath, -6.6F);
+			turn(scythe, 0.1F, 0.1F, 0.95F);
+			lean(scythe, guard, 0.05F, 0.25F, 1.1F + 0.03F * breath);
+			// Upright beside her, for company
+			move(scythe, calm, -8, -4.5F, -3);
+			lean(scythe, calm, 0.06F, 1.35F, 0);
+			// All the way back
+			move(scythe, drawn, -6 * side, -5, -2.5F);
+			lean(scythe, drawn, -0.95F, 0, 0.3F * side);
+			// And all the way through
+			move(scythe, m.b, -1.5F * side, -4.5F, -9.5F);
+			lean(scythe, m.b, 1.35F, 0, 1.45F * side);
+			move(scythe, leap, 0, -15, -4);
+			lean(scythe, leap, -0.6F, 0, 1.57F);
+			move(scythe, landed, 0, -4, -9);
+			lean(scythe, landed, 0.3F, 0, 1.57F);
+			// Something to hold on to
+			move(scythe, fallen, -6.5F, -12, -8);
+			lean(scythe, fallen, -0.3F, 1.2F, 0);
+			// On her back, whenever she needs both hands for something more important
+			move(scythe, decks, 0, -4, 4.8F);
+			lean(scythe, decks, 0, 0, 0.75F);
+
+			if (m.on) {
+				turn(rightArm, -0.5F - 0.3F * step, 0.1F, 0.25F);
+				turn(rightHand, -0.7F, 0, 0);
+				turn(leftArm, -0.2F + 0.3F * step, -0.1F, -0.3F);
+				turn(leftHand, -0.6F, 0, 0);
+				turn(rightSickle, 1.3F, 1.57F, 0);
+				turn(leftSickle, 1.3F, -1.57F, 0);
+				lean(rightArm, guard, -0.95F + 0.03F * breath, -0.2F, 0.2F);
+				lean(rightHand, guard, -1.15F, 0, 0);
+				lean(leftArm, guard, -0.35F - 0.03F * breath, 0.2F, -0.45F);
+				lean(leftHand, guard, -1.2F, 0, 0);
+				// The one on that side first
+				float right = side > 0 ? 1 : 0;
+				lean(rightArm, drawn * right, -2.5F, 0, -0.5F);
+				lean(rightHand, drawn * right, -0.9F, 0, 0);
+				lean(leftArm, drawn * (1 - right), -2.5F, 0, 0.5F);
+				lean(leftHand, drawn * (1 - right), -0.9F, 0, 0);
+				lean(rightArm, m.b * right, -1.1F, -0.7F, 0);
+				lean(rightHand, m.b * right, -0.1F, 0, 0);
+				lean(leftArm, m.b * (1 - right), -1.1F, 0.7F, 0);
+				lean(leftHand, m.b * (1 - right), -0.1F, 0, 0);
+				// Point first
+				float rightOut = Math.max(Math.max(drawn, m.b) * right, leap);
+				float leftOut = Math.max(Math.max(drawn, m.b) * (1 - right), leap);
+				lean(rightSickle, rightOut, 1.4F, 0, -1.57F);
+				lean(leftSickle, leftOut, 1.4F, 0, 1.57F);
+				lean(rightArm, leap, -2.7F, 0, -0.5F);
+				lean(rightHand, leap, -0.5F, 0, 0);
+				lean(leftArm, leap, -2.7F, 0, 0.5F);
+				lean(leftHand, leap, -0.5F, 0, 0);
+				lean(rightArm, landed, -0.8F, 0, 0.6F);
+				lean(rightHand, landed, -0.3F, 0, 0);
+				lean(leftArm, landed, -0.8F, 0, -0.6F);
+				lean(leftHand, landed, -0.3F, 0, 0);
+				lean(rightArm, fallen, -0.55F, -0.2F, 0.1F);
+				lean(rightHand, fallen, -0.6F, 0, 0);
+				lean(leftArm, fallen, -0.5F, 0.2F, -0.1F);
+				lean(leftHand, fallen, -0.6F, 0, 0);
+			} else {
+				float[] right = spot(scythe, 0, 5, 0);
+				float[] left = spot(scythe, 0, -3.5F, 0);
+				draw(right, calm, spot(scythe, 0, -3, 0));
+				draw(left, calm, 4.6F, -0.3F, -1.6F);
+				draw(right, drawn, spot(scythe, 0, 4 * side, 0));
+				draw(left, drawn, spot(scythe, 0, -4 * side, 0));
+				draw(right, m.b, spot(scythe, 0, 2 + 2 * side, 0));
+				draw(left, m.b, spot(scythe, 0, 2 - 2 * side, 0));
+				draw(right, leap, spot(scythe, 0, 5, 0));
+				draw(left, leap, spot(scythe, 0, -5, 0));
+				draw(right, landed, spot(scythe, 0, 4, 0));
+				draw(left, landed, spot(scythe, 0, -3.5F, 0));
+				draw(right, fallen, spot(scythe, 0, 4, 0));
+				draw(left, fallen, 3.5F, 0, -6);
+				reach(rightArm, rightHand, right, 0.2F);
+				reach(leftArm, leftHand, left, mix(calm, -0.2F, -0.85F));
+			}
+			if (m.seated) {
+				// One hand on the record, and one on the knob that makes it worse
+				float beat = Mth.sin(m.age * 0.5236F);
+				float scratch = clamp(6 * Mth.sin(m.age * 0.03F) - 4, 0, 1) * Mth.sin(m.age * 0.9F);
+				turn(body, 0.2F + 0.03F * beat, 0.06F * sway, 0.03F * Mth.sin(m.age * 0.2618F));
+				head.xRot += 0.06F * beat;
+				reach(rightArm, rightHand, new float[] {-4.5F + 0.4F * scratch, -2, -7.6F + 1.2F * scratch}, 0.25F);
+				reach(leftArm, leftHand, new float[] {4.8F, -2 + 0.15F * beat, -7.2F}, -0.3F);
+			}
+
+			// ---- From the hips down
+			float sunk = 0.25F + 0.05F * breath + 0.9F * guard + 0.5F * drawn + 1.6F * m.b + 2.6F * landed + 4.4F * fallen + 0.25F * stride;
+			sunk = mix(leap, sunk, 0);
+			figure.y = 9 + sunk;
+			figure.z = -1.5F * m.b;
+			float walk = 4.2F * step;
+			float rightAhead = walk + 2.2F * guard - 2.5F * side * drawn - 3.4F * side * m.b;
+			float leftAhead = -walk - 2.2F * guard + 2.5F * side * drawn + 3.4F * side * m.b;
+			float rightUp = 2 * Math.max(0, Mth.cos(way)) * stride;
+			float leftUp = 2 * Math.max(0, -Mth.cos(way)) * stride;
+			stand(rightLeg, rightShin, rightFoot, mix(leap, rightAhead, 2.5F), mix(leap, rightUp, 4.5F), sunk, 0);
+			stand(leftLeg, leftShin, leftFoot, mix(leap, leftAhead, -2), mix(leap, leftUp, 3), sunk, 0);
+			rightLeg.zRot = 0.05F + 0.08F * guard + 0.12F * landed;
+			leftLeg.zRot = -rightLeg.zRot;
+			rightLeg.yRot = 0.12F + 0.1F * landed;
+			leftLeg.yRot = -rightLeg.yRot;
+			rightFoot.zRot = -rightLeg.zRot;
+			leftFoot.zRot = -leftLeg.zRot;
+			if (fallen > 0) {
+				// Down on one knee
+				lean(leftLeg, fallen, 0.25F, -0.1F, -0.05F);
+				lean(leftShin, fallen, 1.35F, 0, 0);
+				lean(leftFoot, fallen, 0.75F, 0, 0);
+			}
+
+			// ---- What only ever follows
+			float down = -(head.xRot + body.xRot);
+			turn(bangs, clamp(down * 0.5F, -0.3F, 0.1F), 0, 0.08F);
+			turn(rightLock, clamp(down, -0.7F, 0.2F) + 0.12F, 0, 0.05F + 0.2F * leap);
+			turn(leftLock, clamp(down, -0.7F, 0.2F) + 0.12F, 0, -0.05F - 0.2F * leap);
+			float twist = 0.5F * side * (m.b - drawn);
+			turn(hair, clamp(down * 0.8F, -0.6F, 0.6F) + 0.25F + 0.2F * stride + 1.1F * leap + 0.02F * breath, 0, 0.1F * late + twist);
+			turn(hair2, -0.16F + 0.12F * stride + 0.25F * leap, 0, 0.12F * late + 0.6F * twist);
+			turn(hair3, -0.06F + 0.1F * stride + 0.02F * sway, 0, 0.12F * late + 0.5F * twist);
+
+			float flare = 0.1F + 0.25F * stride + 0.3F * guard + 0.35F * m.b + 1.1F * leap + 0.5F * landed + 0.55F * fallen;
+			turn(rightTail, flare + 0.15F * late + 0.02F * breath, 0, 0.1F + 0.06F * guard + 0.25F * leap + 0.15F * landed);
+			turn(leftTail, flare - 0.15F * late + 0.02F * breath, 0, -rightTail.zRot);
+			turn(rightTail2, 0.06F + 0.15F * stride + 0.1F * late - 0.2F * landed + 0.35F * fallen, 0, 0.04F);
+			turn(leftTail2, 0.06F + 0.15F * stride - 0.1F * late - 0.2F * landed + 0.35F * fallen, 0, -0.04F);
 		};
 	}
 }

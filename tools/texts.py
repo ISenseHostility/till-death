@@ -3,9 +3,11 @@
 What people say appears above the hotbar, in a single line: it has to be short. make_data.py --check measures it.
 """
 
-SONGS = ("requiem", "dirge", "toccata", "nocturne", "vesper", "wedding", "deadheading", "potpourri")
+SONGS = ("requiem", "dirge", "toccata", "nocturne", "vesper", "wedding", "deadheading", "potpourri", "belladonna", "curfew")
 # Not for the organ
 FLORAL = ("deadheading", "potpourri")
+# Not for anybody over ninety
+DARK = ("belladonna", "curfew")
 
 
 def spread(prefix, texts, into):
@@ -18,7 +20,7 @@ def spread(prefix, texts, into):
     return into
 
 
-def language(names, about, said, organist, florist, songs, advancements, books, disc, by):
+def language(names, about, said, organist, florist, nightshade, songs, advancements, books, disc, by):
     """Puts a whole language together. Every one of them has to have the same keys."""
     out = {}
     for kind, all_of_them in names.items():
@@ -28,6 +30,7 @@ def language(names, about, said, organist, florist, songs, advancements, books, 
     out |= said
     spread("entity.tilldeath.organist.", organist, out)
     spread("entity.tilldeath.florist.", florist, out)
+    spread("entity.tilldeath.nightshade.", nightshade, out)
     for song, (title, fight, home, long_title) in songs.items():
         out[f"song.tilldeath.{song}"] = title
         if fight:
@@ -36,7 +39,7 @@ def language(names, about, said, organist, florist, songs, advancements, books, 
             out[f"song.tilldeath.{song}.home"] = home
         if long_title:
             out[f"item.tilldeath.music_disc_{song}"] = disc
-            who = by[song in FLORAL]
+            who = by[1 if song in FLORAL else 2 if song in DARK else 0]
             out[f"item.tilldeath.music_disc_{song}.desc"] = f"{who} - {long_title}"
             out[f"jukebox_song.tilldeath.{song}"] = f"{who} - {long_title}"
     for name, (title, description) in advancements.items():
@@ -84,6 +87,14 @@ BOOKS = {
         "September\n\nAnother hero in netherite. They always believe that it helps.\n\nIt does not. Roses find the gaps.",
         "October\n\nShould anybody ever get the better of me, I shall open a shop. The stall is packed already.\n\nIt only wants somebody to put it up.",
     ]),
+    "house_rules": ("House Rules", "The Management", [
+        "THE LATE IGNATIUS\n\nOpen from dusk till dawn.\n\nNamed after a gentleman who could not wait for his turn.",
+        "Rule 1\n\nWhoever steps onto the dance floor has asked for it.\n\nThree rounds. The bell decides, not you.",
+        "Rule 2\n\nWAIT YOUR TURN.\n\nWhoever keeps on swinging gets caught, and what comes back is worse than what went in.",
+        "Rule 3\n\nHer blade flashes before it comes down.\n\nA hit at that very moment throws her off her feet. We have only ever heard about it.",
+        "Rule 4\n\nNo arrows. They will be returned.\n\nRule 5\n\nThe last round is danced to the beat. Where the floor turns red, she lands. Be somewhere else.",
+        "Rule 6\n\nWhoever wins gets her sickles, her boots and her number.\n\nThis page has never been needed. It looks nice, though.",
+    ]),
 }
 
 EN = language(
@@ -96,15 +107,18 @@ EN = language(
             "ghost_orchid": "Ghost Orchid", "bat_flower": "Bat Flower", "bleeding_heart": "Bleeding Heart", "spider_lily": "Spider Lily",
             "potted_ghost_orchid": "Potted Ghost Orchid", "potted_bat_flower": "Potted Bat Flower", "potted_bleeding_heart": "Potted Bleeding Heart", "potted_spider_lily": "Potted Spider Lily",
             "prize_rose": "Prize Rose", "creeping_rose": "Creeping Rose", "potting_table": "Potting Table", "flower_stall": "Flower Stall",
+            "dance_floor": "Dance Floor Tile", "neon_tube": "Neon Tube", "neon_sign": "Neon Sign", "velvet_curtain": "Velvet Curtain", "speaker": "Speaker", "turntable": "Turntables",
         },
         "item": {
             "widows_scythe": "Widow's Scythe", "lace_parasol": "Lace Parasol", "widows_ring": "Widow's Ring", "wedding_band": "Wedding Band", "funeral_invitation": "Funeral Invitation",
             "widow_spawn_egg": "Widow Spawn Egg", "organist_spawn_egg": "Organist Spawn Egg",
             "florists_shears": "Florist's Shears", "wither_rose_crown": "Crown of Wither Roses", "letter_of_complaint": "Letter of Complaint", "florist_spawn_egg": "Wither Florist Spawn Egg",
+            "nightshades_sickle": "Nightshade's Sickle", "platform_boots": "Platform Boots", "phone_number": "Number on a Napkin", "club_flyer": "Club Flyer", "nightshade_spawn_egg": "Nightshade Spawn Egg",
         },
-        "entity": {"widow": "The Widow", "organist": "The Organist", "florist": "The Wither Florist"},
-        "structure": {"cathedral": "Cathedral", "greenhouse": "Greenhouse"},
-        "subtitles": {"music": "Organ plays", "choke": "Organ pipe chokes", "wake": "Every key is struck at once", "key": "Organ pipe sounds", "florist_music": "Something tinkles between the flowers", "snip": "Shears snap shut", "bloom": "Rose opens"},
+        "entity": {"widow": "The Widow", "organist": "The Organist", "florist": "The Wither Florist", "nightshade": "Nightshade"},
+        "structure": {"cathedral": "Cathedral", "greenhouse": "Greenhouse", "club": "The Late Ignatius"},
+        "subtitles": {"music": "Organ plays", "choke": "Organ pipe chokes", "wake": "Every key is struck at once", "key": "Organ pipe sounds", "florist_music": "Something tinkles between the flowers", "snip": "Shears snap shut", "bloom": "Rose opens",
+            "club_music": "Floor shakes to the beat", "parry": "Blades clash", "glint": "Blade flashes", "stomp": "Platform boots land", "boots": "Platform boots click", "neon": "Neon flickers on", "scratch": "Record scratches", "thump": "Speaker thumps", "bell": "Bell rings for the next round"},
         "tag.item": {"organist_likes": "The Organist Likes These"},
     },
     about={
@@ -116,6 +130,10 @@ EN = language(
         "florists_shears": "What they cut, withers. Use them to plant a ring of roses around you.",
         "wither_rose_crown": "Wear it, and nothing withers you any more.",
         "letter_of_complaint": "Read it in the Nether to be shown the way. She answers it at her potting table.",
+        "nightshades_sickle": "Use it to catch a blow. Just in time, and whoever struck it loses their footing.",
+        "platform_boots": "You step up whole blocks. What you land on will wish you had not.",
+        "phone_number": "Use it after dark, and she fights on your side for one night.",
+        "club_flyer": "Shows the way to the club. On turntables by a dance floor, it brings her to you.",
     },
     said={
         "itemGroup.tilldeath": "Till Death",
@@ -139,6 +157,12 @@ EN = language(
         "item.tilldeath.letter_of_complaint.nowhere": "The address must be in a soul sand valley in the Nether. Nothing near here fits it.",
         "item.tilldeath.letter_of_complaint.here": "This is the place. Mind the roses.",
         "item.tilldeath.letter_of_complaint.way": "The greenhouse is %s blocks to the %s.",
+        "item.tilldeath.club_flyer.nowhere": "The address must be under a dark forest. Nothing near here fits it.",
+        "item.tilldeath.club_flyer.here": "This is the place. Look for the purple light on the stairs, after dark.",
+        "item.tilldeath.club_flyer.way": "The club is %s blocks to the %s. It opens when the sun goes down.",
+        "block.tilldeath.turntable.taken": "She is here already. One of her is enough for any club.",
+        "block.tilldeath.turntable.bare": "Nowhere to dance. She wants a floor of five by five tiles, and nothing on it.",
+        "block.tilldeath.turntable.early": "Nobody comes. It is still light outside.",
     } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"))} | {f"block.tilldeath.prize_rose.name.{i}": rose for i, rose in enumerate(ROSES)},
     organist={
         "free": "“Quiet. I had forgotten what that sounds like. Thank you.”",
@@ -230,6 +254,47 @@ EN = language(
         "sun": "“So much sun. I am going to need a bigger hat.”",
         "welcome": ["“Are you buying, or just breathing on things?”", "“All of it fresh this morning. Most of it against its will.”", "“Ah. My favourite customer. Do not ask how many there are.”", "“Choose something. Nobody regrets flowers for long.”", "“Most of it is poisonous. Some of it is also pretty.”"],
     },
+    nightshade={
+        "closed": ["“We are closed. Come back when it is dark.”", "“Daylight? I do not do daylight.”", "“Nobody dances before sunset. Nobody worth watching.”"],
+        "rises": ["“You are on my dance floor. That counts as asking for it.”", "“No guest list tonight. Just you and me.”", "“Nice shoes. Shame about what is going to happen in them.”"],
+        "again": ["“You. Good. The others always cry.”", "“My favourite rival. I put on the good boots.”", "“Back for more? I have been practising. That should worry you.”"],
+        "hint": "Her blade flashes right before she strikes. Hit her at that very moment!",
+        "parried": ["“Oh. You can count.”", "“Who taught you that?”", "“Luck. Do it again.”"],
+        "caught": ["“Wait your turn.”", "“Greedy. They always are.”", "“You swing like somebody with a spider in their hair.”", "“Breathe first. Then swing. In that order.”"],
+        "round": {"2": "“Round two. Two hands, two blades. It is only fair.”", "3": "“Last round. This is my song. Mind the floor.”"},
+        "arrow": ["“Return to sender.”", "“Arrows? In here? Somebody could get hurt.”", "“You dropped this.”"],
+        "beaten": ["“Stop the music. Somebody won, and it was not me.”", "“Take the sickles. Take the boots, too. I have another pair.”", "“My number. Call me after dark, and I will fight on your side. Once.”"],
+        "hit": ["“Not while I am working.”", "“That one was free. The next one costs you a flyer.”", "“You want a rematch? Bring a flyer, like everybody else.”"],
+        "talk": [
+            "“The Countess hired me for number nine. He walked into my scythe.”",
+            "“Several times, it says in the register. I am thorough.”",
+            "“The organist plays the funeral. I play what comes after.”",
+            "“The florist sent me a bouquet once. It bit me. I still have it.”",
+            "“Three rounds, no arrows, no crying. Those are the rules.”",
+            "“It was perfect eyeliner at ten. It is better now.”",
+            "“A rematch costs one flyer. Losing it is free.”",
+            "“I have lost one duel in my life. You were there. Stop smiling.”",
+            "“That is a lot of sole, yes. One sees so much more from up here.”",
+        ],
+        "here": "“I am right here. Put that napkin away.”",
+        "asleep": "Nobody answers. It is still light outside.",
+        "side": {
+            "comes": ["“You called. Who are we hitting?”", "“One night. After that, we are even.”", "“So this is where you hang out. I have seen worse crypts.”"],
+            "talk": ["“I do not do mornings. Make it count.”", "“Stay behind me. Or in front. I will work around you.”", "“You fight the way you dance. That was not a compliment.”", "“Does nobody play any music out here?”"],
+            "hit": ["“Other way. The enemy is that way.”", "“Try that tomorrow, and I will hit back.”"],
+            "widow": "“Countess. You still have not paid me for number nine.”",
+            "late": "“One more minute. Then I need to be somewhere dark.”",
+            "leaves": "“That was my night. We are even. It was almost fun.”",
+            "done": "“Enough for tonight. You did not see me bleed.”",
+        },
+        "rematch": {
+            "comes": "Somewhere outside, heavy boots are walking up and down.",
+            "ask": ["“I was in the neighbourhood. That is a lie. Rematch? Hit me.”", "“Nobody at the club can keep up. Come on, hit me.”", "“I want my perfect record back. Hit me when you are ready.”"],
+            "late": "“It is getting light. Some other night, then.”",
+            "won": "“Now we are even. Sleep well.”",
+            "lost": "“Fine. So it was not luck.”",
+        },
+    },
     songs={
         # name: (title, what it does to a fight, what it does at home, what it says on the disc)
         "requiem": ("Requiem", "the Widow mends herself. Strike the glowing pipe!", "you feel strong enough to carry a coffin alone", "Requiem for Eleven"),
@@ -240,10 +305,12 @@ EN = language(
         "wedding": ("Wedding March", None, None, "Wedding March"),
         "deadheading": ("Deadheading", None, None, "Deadheading"),
         "potpourri": ("Potpourri", None, None, "Potpourri"),
+        "belladonna": ("Belladonna", None, None, "Belladonna"),
+        "curfew": ("Curfew", None, None, "Curfew"),
         "silence": ("Silence", None, None, None),
     },
     advancements={
-        "root": ("Till Death", "Enter the End or the Nether. Out in one of them somebody plays the organ, in the other one somebody grows roses"),
+        "root": ("Till Death", "Somebody plays the organ out in the End, somebody grows roses in the Nether, and something thumps under the dark forest"),
         "uninvited": ("Uninvited", "Walk in on a funeral"),
         "choke": ("Everyone's a Critic", "Strike the organ pipe that glows, in the middle of a song"),
         "widow": ("Widowmaker", "Lay the Widow to rest next to her husbands"),
@@ -255,10 +322,17 @@ EN = language(
         "florist": ("Nipped in the Bud", "Fight the Wither Florist until she has had enough"),
         "unimpressed": ("How Quaint", "Sell the Wither Florist a netherite ingot, for what she thinks it is worth"),
         "open_for_business": ("Open for Business", "Put up the Wither Florist's stall wherever you like"),
+        "past_the_bouncer": ("Past the Bouncer", "Get into the club under the dark forest while it is open"),
+        "your_turn": ("Your Turn", "Hit Nightshade at the very moment her blade flashes"),
+        "no_returns": ("Return to Sender", "Shoot at Nightshade, and get it back"),
+        "nightshade": ("Last One Standing", "Win all three rounds against Nightshade"),
+        "speed_dial": ("Speed Dial", "Call Nightshade, and have her fight on your side for a night"),
+        "made_for_walking": ("Made for Walking", "Land on somebody in platform boots"),
+        "rematch": ("Home Advantage", "Beat Nightshade when she comes to your door for a rematch"),
     },
     books=BOOKS,
     disc="Music Disc",
-    by=("The Organist", "The Wither Florist"),
+    by=("The Organist", "The Wither Florist", "Nightshade"),
 )
 
 
@@ -274,15 +348,18 @@ DE = language(
             "ghost_orchid": "Geisterorchidee", "bat_flower": "Fledermausblume", "bleeding_heart": "Tränendes Herz", "spider_lily": "Spinnenlilie",
             "potted_ghost_orchid": "Eingetopfte Geisterorchidee", "potted_bat_flower": "Eingetopfte Fledermausblume", "potted_bleeding_heart": "Eingetopftes Tränendes Herz", "potted_spider_lily": "Eingetopfte Spinnenlilie",
             "prize_rose": "Preisgekrönte Rose", "creeping_rose": "Kriechrose", "potting_table": "Pflanztisch", "flower_stall": "Blumenstand",
+            "dance_floor": "Tanzflächenfliese", "neon_tube": "Neonröhre", "neon_sign": "Neonschild", "velvet_curtain": "Samtvorhang", "speaker": "Lautsprecher", "turntable": "Plattenspieler",
         },
         "item": {
             "widows_scythe": "Sense der Witwe", "lace_parasol": "Spitzenschirm", "widows_ring": "Ring der Witwe", "wedding_band": "Ehering", "funeral_invitation": "Einladung zur Trauerfeier",
             "widow_spawn_egg": "Witwen-Spawn-Ei", "organist_spawn_egg": "Organistinnen-Spawn-Ei",
             "florists_shears": "Schere der Floristin", "wither_rose_crown": "Kranz aus Wither-Rosen", "letter_of_complaint": "Beschwerdebrief", "florist_spawn_egg": "Wither-Floristin-Spawn-Ei",
+            "nightshades_sickle": "Nightshades Sichel", "platform_boots": "Plateaustiefel", "phone_number": "Nummer auf einer Serviette", "club_flyer": "Club-Flyer", "nightshade_spawn_egg": "Nightshade-Spawn-Ei",
         },
-        "entity": {"widow": "Die Witwe", "organist": "Die Organistin", "florist": "Die Wither-Floristin"},
-        "structure": {"cathedral": "Kathedrale", "greenhouse": "Gewächshaus"},
-        "subtitles": {"music": "Orgel spielt", "choke": "Orgelpfeife verstummt", "wake": "Alle Tasten auf einmal", "key": "Orgelpfeife tönt", "florist_music": "Zwischen den Blumen klimpert etwas", "snip": "Schere schnappt zu", "bloom": "Rose geht auf"},
+        "entity": {"widow": "Die Witwe", "organist": "Die Organistin", "florist": "Die Wither-Floristin", "nightshade": "Nightshade"},
+        "structure": {"cathedral": "Kathedrale", "greenhouse": "Gewächshaus", "club": "Zum seligen Ignatius"},
+        "subtitles": {"music": "Orgel spielt", "choke": "Orgelpfeife verstummt", "wake": "Alle Tasten auf einmal", "key": "Orgelpfeife tönt", "florist_music": "Zwischen den Blumen klimpert etwas", "snip": "Schere schnappt zu", "bloom": "Rose geht auf",
+            "club_music": "Boden bebt im Takt", "parry": "Klingen klirren", "glint": "Klinge blitzt auf", "stomp": "Plateaustiefel landen", "boots": "Plateaustiefel klacken", "neon": "Neonröhre flackert auf", "scratch": "Platte kratzt", "thump": "Lautsprecher wummert", "bell": "Glocke läutet die nächste Runde ein"},
         "tag.item": {"organist_likes": "Das mag die Organistin"},
     },
     about={
@@ -294,6 +371,10 @@ DE = language(
         "florists_shears": "Was sie schneidet, welkt. Benutzen, um einen Ring aus Rosen um sich zu pflanzen.",
         "wither_rose_crown": "Wer ihn trägt, den lässt nichts mehr welken.",
         "letter_of_complaint": "Im Nether gelesen zeigt er den Weg. Auf ihrem Pflanztisch beantwortet sie ihn.",
+        "nightshades_sickle": "Benutzen, um einen Hieb abzufangen. Im letzten Moment bringt das jeden ins Wanken.",
+        "platform_boots": "Damit steigt man ganze Blöcke hoch. Worauf man landet, das bereut es.",
+        "phone_number": "Nach Einbruch der Dunkelheit benutzen: Sie kämpft eine Nacht lang für dich.",
+        "club_flyer": "Zeigt den Weg zum Club. Auf einem Plattenspieler an einer Tanzfläche holt er sie her.",
     },
     said={
         "itemGroup.tilldeath": "Till Death",
@@ -317,6 +398,12 @@ DE = language(
         "item.tilldeath.letter_of_complaint.nowhere": "Die Adresse muss in einem Seelensandtal im Nether liegen. Hier passt nichts dazu.",
         "item.tilldeath.letter_of_complaint.here": "Hier ist es. Vorsicht mit den Rosen.",
         "item.tilldeath.letter_of_complaint.way": "Das Gewächshaus steht %s Blöcke weiter im %s.",
+        "item.tilldeath.club_flyer.nowhere": "Die Adresse muss unter einem dunklen Wald liegen. Hier in der Nähe passt nichts.",
+        "item.tilldeath.club_flyer.here": "Hier ist es. Nach Sonnenuntergang kommt lila Licht die Treppe herauf.",
+        "item.tilldeath.club_flyer.way": "Zum Club sind es %s Blöcke nach %s. Er öffnet, wenn die Sonne untergeht.",
+        "block.tilldeath.turntable.taken": "Sie ist schon hier. Eine von ihr reicht für jeden Club.",
+        "block.tilldeath.turntable.bare": "Hier kann niemand tanzen. Sie will eine leere Fläche von fünf mal fünf Fliesen.",
+        "block.tilldeath.turntable.early": "Niemand kommt. Draußen ist es noch hell.",
     } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten"))} | {f"block.tilldeath.prize_rose.name.{i}": rose for i, rose in enumerate(ROSES)},
     organist={
         "free": "„Stille. Ich hatte vergessen, wie die klingt. Danke.“",
@@ -408,6 +495,47 @@ DE = language(
         "sun": "„So viel Sonne. Ich werde einen größeren Hut brauchen.“",
         "welcome": ["„Kaufst du etwas, oder atmest du nur darauf?“", "„Alles von heute früh. Das meiste gegen seinen Willen.“", "„Ah. Meine liebste Kundschaft. Frag nicht, wie viel ich davon habe.“", "„Such dir etwas aus. Blumen hat noch niemand lange bereut.“", "„Das meiste ist giftig. Manches davon ist auch hübsch.“"],
     },
+    nightshade={
+        "closed": ["„Geschlossen. Komm wieder, wenn es dunkel ist.“", "„Tageslicht? So etwas mache ich nicht.“", "„Vor Sonnenuntergang tanzt niemand. Niemand Sehenswertes.“"],
+        "rises": ["„Du stehst auf meiner Tanzfläche. Das gilt als Aufforderung.“", "„Heute keine Gästeliste. Nur du und ich.“", "„Schöne Schuhe. Schade, was gleich darin passiert.“"],
+        "again": ["„Du. Gut. Die anderen weinen immer.“", "„Da ist ja meine liebste Konkurrenz. Ich trage extra die guten Stiefel.“", "„Noch nicht genug? Ich habe geübt. Das sollte dir Sorgen machen.“"],
+        "hint": "Kurz bevor sie zuschlägt, blitzt ihre Klinge auf. Triff sie genau dann!",
+        "parried": ["„Oh. Du kannst ja zählen.“", "„Wer hat dir das beigebracht?“", "„Glück. Mach das noch mal.“"],
+        "caught": ["„Warte, bis du dran bist.“", "„Gierig. Das sind sie alle.“", "„Du fuchtelst, als hättest du eine Spinne im Haar.“", "„Erst atmen. Dann zuschlagen. In der Reihenfolge.“"],
+        "round": {"2": "„Zweite Runde. Zwei Hände, zwei Klingen. Das ist nur gerecht.“", "3": "„Letzte Runde. Das ist mein Lied. Achte auf den Boden.“"},
+        "arrow": ["„Zurück an den Absender.“", "„Pfeile? Hier drin? Da kann sich doch jemand verletzen.“", "„Das hast du verloren.“"],
+        "beaten": ["„Musik aus. Jemand hat gewonnen, und ich war es nicht.“", "„Nimm die Sicheln. Die Stiefel auch. Ich habe noch ein Paar.“", "„Meine Nummer. Ruf an, wenn es dunkel ist, dann kämpfe ich für dich. Einmal.“"],
+        "hit": ["„Nicht, solange ich arbeite.“", "„Der ging aufs Haus. Der nächste kostet dich einen Flyer.“", "„Du willst eine Revanche? Mit Flyer, wie alle anderen auch.“"],
+        "talk": [
+            "„Die Gräfin hat mich für Nummer neun gebucht. Er lief mir in die Sense.“",
+            "„Mehrmals, steht im Register. Ich bin gründlich.“",
+            "„Die Organistin spielt zur Beerdigung. Ich spiele, was danach kommt.“",
+            "„Die Floristin hat mir mal einen Strauß geschickt. Er beißt. Ich habe ihn noch.“",
+            "„Drei Runden, keine Pfeile, kein Geheule. Das sind die Regeln.“",
+            "„Um zehn saß der Lidstrich perfekt. Jetzt ist er besser.“",
+            "„Eine Revanche kostet einen Flyer. Verlieren ist umsonst.“",
+            "„Ich habe ein einziges Duell verloren. Du warst dabei. Hör auf zu grinsen.“",
+            "„Das ist viel Sohle, ja. Von hier oben sieht man einfach mehr.“",
+        ],
+        "here": "„Ich stehe direkt hier. Steck die Serviette weg.“",
+        "asleep": "Niemand geht ran. Draußen ist es noch hell.",
+        "side": {
+            "comes": ["„Du hast angerufen. Wen verhauen wir?“", "„Eine Nacht. Danach sind wir quitt.“", "„Hier treibst du dich also herum. Ich kenne schlimmere Grüfte.“"],
+            "talk": ["„Morgens bin ich nicht zu gebrauchen. Nutz die Nacht.“", "„Bleib hinter mir. Oder vor mir. Ich komme schon um dich herum.“", "„Du kämpfst, wie du tanzt. Das war kein Kompliment.“", "„Macht hier draußen denn niemand Musik?“"],
+            "hit": ["„Andere Richtung. Der Feind steht da drüben.“", "„Mach das morgen noch mal, und ich schlage zurück.“"],
+            "widow": "„Gräfin. Nummer neun haben Sie mir immer noch nicht bezahlt.“",
+            "late": "„Noch eine Minute. Dann muss ich irgendwohin, wo es dunkel ist.“",
+            "leaves": "„Das war meine Nacht. Wir sind quitt. Es hat fast Spaß gemacht.“",
+            "done": "„Genug für heute. Du hast mich nicht bluten sehen.“",
+        },
+        "rematch": {
+            "comes": "Irgendwo draußen gehen schwere Stiefel auf und ab.",
+            "ask": ["„Ich war gerade in der Gegend. Das ist gelogen. Revanche? Schlag zu.“", "„Im Club hält keiner mit. Na los, schlag zu.“", "„Ich war mal unbesiegt. Das will ich zurück. Schlag zu, wenn du so weit bist.“"],
+            "late": "„Es wird hell. Dann eben in einer anderen Nacht.“",
+            "won": "„Jetzt steht es unentschieden. Schlaf gut.“",
+            "lost": "„Na schön. Es war also kein Glück.“",
+        },
+    },
     songs={
         "requiem": ("Requiem", "Die Witwe heilt. Schlag auf die leuchtende Pfeife!", "Einen Sarg könntest du jetzt allein tragen", "Requiem für elf"),
         "dirge": ("Klagelied", "Deine Beine werden schwer. Schlag auf die leuchtende Pfeife!", "So leicht wirft dich nichts mehr um", "Klagelied"),
@@ -417,10 +545,12 @@ DE = language(
         "wedding": ("Hochzeitsmarsch", None, None, "Hochzeitsmarsch"),
         "deadheading": ("Verblühtes", None, None, "Verblühtes"),
         "potpourri": ("Potpourri", None, None, "Potpourri"),
+        "belladonna": ("Belladonna", None, None, "Belladonna"),
+        "curfew": ("Sperrstunde", None, None, "Sperrstunde"),
         "silence": ("Stille", None, None, None),
     },
     advancements={
-        "root": ("Till Death", "Betritt das End oder den Nether. In dem einen spielt jemand Orgel, in dem anderen züchtet jemand Rosen"),
+        "root": ("Till Death", "Im End spielt jemand Orgel, im Nether züchtet jemand Rosen, und unter dem dunklen Wald wummert etwas"),
         "uninvited": ("Ungebeten", "Platze in eine Beerdigung"),
         "choke": ("Jeder ist ein Kritiker", "Schlage mitten im Stück auf die Orgelpfeife, die leuchtet"),
         "widow": ("Zur ewigen Ruhe", "Bette die Witwe neben ihre Männer"),
@@ -432,6 +562,13 @@ DE = language(
         "florist": ("Im Keim erstickt", "Kämpfe gegen die Wither-Floristin, bis sie genug hat"),
         "unimpressed": ("Wie drollig", "Verkaufe der Wither-Floristin einen Netheritbarren zu dem, was er ihr wert ist"),
         "open_for_business": ("Geschäftseröffnung", "Stelle den Stand der Wither-Floristin auf, wo immer du magst"),
+        "past_the_bouncer": ("Am Türsteher vorbei", "Komm in den Club unter dem dunklen Wald, solange er geöffnet hat"),
+        "your_turn": ("Du bist dran", "Triff Nightshade genau in dem Moment, in dem ihre Klinge aufblitzt"),
+        "no_returns": ("Zurück an den Absender", "Schieß auf Nightshade, und bekomm es zurück"),
+        "nightshade": ("Wer zuletzt steht", "Gewinne alle drei Runden gegen Nightshade"),
+        "speed_dial": ("Kurzwahl", "Ruf Nightshade an und lass sie eine Nacht lang für dich kämpfen"),
+        "made_for_walking": ("Zum Gehen gemacht", "Lande in Plateaustiefeln auf jemandem"),
+        "rematch": ("Heimvorteil", "Besiege Nightshade, wenn sie für eine Revanche vor deiner Tür steht"),
     },
     books={
         "diary": ("Tagebuch einer Organistin", "", [
@@ -461,9 +598,17 @@ DE = language(
             "September\n\nWieder ein Held in Netherit. Sie glauben alle, dass es hilft.\n\nTut es nicht. Rosen finden die Ritzen.",
             "Oktober\n\nSollte mich je einer bezwingen, mache ich einen Laden auf. Der Stand ist schon gepackt.\n\nEs muss ihn nur jemand aufstellen.",
         ]),
+        "house_rules": ("Hausordnung", "", [
+            "ZUM SELIGEN IGNATIUS\n\nGeöffnet von der Dämmerung bis zum Morgengrauen.\n\nBenannt nach einem Herrn, der nicht warten konnte, bis er dran war.",
+            "Regel 1\n\nWer die Tanzfläche betritt, hat es so gewollt.\n\nDrei Runden. Die Glocke entscheidet, nicht du.",
+            "Regel 2\n\nWARTE, BIS DU DRAN BIST.\n\nWer immer weiter zuschlägt, wird abgefangen, und zurück kommt mehr, als hineinging.",
+            "Regel 3\n\nIhre Klinge blitzt auf, bevor sie herunterkommt.\n\nEin Treffer genau in dem Moment wirft sie aus der Bahn. Wir kennen das nur vom Hörensagen.",
+            "Regel 4\n\nKeine Pfeile. Sie gehen zurück.\n\nRegel 5\n\nDie letzte Runde wird im Takt getanzt. Wo der Boden rot wird, landet sie. Sei woanders.",
+            "Regel 6\n\nWer gewinnt, bekommt ihre Sicheln, ihre Stiefel und ihre Nummer.\n\nDiese Seite hat noch nie jemand gebraucht. Aber sie sieht hübsch aus.",
+        ]),
     },
     disc="Schallplatte",
-    by=("Die Organistin", "Die Wither-Floristin"),
+    by=("Die Organistin", "Die Wither-Floristin", "Nightshade"),
 )
 
 
@@ -479,15 +624,18 @@ NL = language(
             "ghost_orchid": "Spookorchidee", "bat_flower": "Vleermuisbloem", "bleeding_heart": "Gebroken hartje", "spider_lily": "Spinlelie",
             "potted_ghost_orchid": "Bloempot met spookorchidee", "potted_bat_flower": "Bloempot met vleermuisbloem", "potted_bleeding_heart": "Bloempot met gebroken hartje", "potted_spider_lily": "Bloempot met spinlelie",
             "prize_rose": "Prijsroos", "creeping_rose": "Kruiproos", "potting_table": "Oppottafel", "flower_stall": "Bloemenkraam",
+            "dance_floor": "Dansvloertegel", "neon_tube": "Neonbuis", "neon_sign": "Neonbord", "velvet_curtain": "Fluwelen gordijn", "speaker": "Luidspreker", "turntable": "Draaitafel",
         },
         "item": {
             "widows_scythe": "Zeis van de Weduwe", "lace_parasol": "Kanten parasol", "widows_ring": "Ring van de Weduwe", "wedding_band": "Trouwring", "funeral_invitation": "Rouwkaart",
             "widow_spawn_egg": "Spawn-ei van de Weduwe", "organist_spawn_egg": "Spawn-ei van de Organiste",
             "florists_shears": "Schaar van de Bloemiste", "wither_rose_crown": "Krans van witherrozen", "letter_of_complaint": "Klachtenbrief", "florist_spawn_egg": "Spawn-ei van de Witherbloemiste",
+            "nightshades_sickle": "Sikkel van Nightshade", "platform_boots": "Plateaulaarzen", "phone_number": "Nummer op een servet", "club_flyer": "Clubflyer", "nightshade_spawn_egg": "Spawn-ei van Nightshade",
         },
-        "entity": {"widow": "De Weduwe", "organist": "De Organiste", "florist": "De Witherbloemiste"},
-        "structure": {"cathedral": "Kathedraal", "greenhouse": "Kas"},
-        "subtitles": {"music": "Orgel speelt", "choke": "Orgelpijp stokt", "wake": "Alle toetsen tegelijk", "key": "Orgelpijp klinkt", "florist_music": "Er tinkelt iets tussen de bloemen", "snip": "Schaar knipt dicht", "bloom": "Roos gaat open"},
+        "entity": {"widow": "De Weduwe", "organist": "De Organiste", "florist": "De Witherbloemiste", "nightshade": "Nightshade"},
+        "structure": {"cathedral": "Kathedraal", "greenhouse": "Kas", "club": "Wijlen Ignatius"},
+        "subtitles": {"music": "Orgel speelt", "choke": "Orgelpijp stokt", "wake": "Alle toetsen tegelijk", "key": "Orgelpijp klinkt", "florist_music": "Er tinkelt iets tussen de bloemen", "snip": "Schaar knipt dicht", "bloom": "Roos gaat open",
+            "club_music": "Vloer dreunt op de maat", "parry": "Klingen ketsen", "glint": "Kling flitst", "stomp": "Plateaulaarzen landen", "boots": "Plateaulaarzen klikken", "neon": "Neonbuis springt aan", "scratch": "Plaat krast", "thump": "Luidspreker dreunt", "bell": "Bel luidt de volgende ronde in"},
         "tag.item": {"organist_likes": "Hier houdt de Organiste van"},
     },
     about={
@@ -499,6 +647,10 @@ NL = language(
         "florists_shears": "Wat ze knippen, verwelkt. Gebruik hem om een kring van rozen om je heen te planten.",
         "wither_rose_crown": "Zet hem op, en niets laat je nog verwelken.",
         "letter_of_complaint": "Lees hem in de Nether en hij wijst de weg. Op haar oppottafel krijg je antwoord.",
+        "nightshades_sickle": "Gebruik hem om een klap op te vangen. Net op tijd, en wie sloeg, staat te wankelen.",
+        "platform_boots": "Je stapt zo een heel blok op. Waar je op landt, heeft er spijt van.",
+        "phone_number": "Gebruik het na zonsondergang, en ze vecht een nacht lang met je mee.",
+        "club_flyer": "Wijst de weg naar de club. Op een draaitafel bij een dansvloer roept hij haar.",
     },
     said={
         "itemGroup.tilldeath": "Till Death",
@@ -522,6 +674,12 @@ NL = language(
         "item.tilldeath.letter_of_complaint.nowhere": "Het adres moet in een zielenzandvallei in de Nether zijn. Hier past niets erbij.",
         "item.tilldeath.letter_of_complaint.here": "Hier is het. Pas op voor de rozen.",
         "item.tilldeath.letter_of_complaint.way": "De kas staat %s blokken naar het %s.",
+        "item.tilldeath.club_flyer.nowhere": "Het adres moet onder een donker woud liggen. Hier in de buurt past niets.",
+        "item.tilldeath.club_flyer.here": "Hier is het. Na zonsondergang komt er paars licht de trap op.",
+        "item.tilldeath.club_flyer.way": "De club ligt %s blokken naar het %s. Hij gaat open als de zon onder is.",
+        "block.tilldeath.turntable.taken": "Ze is er al. Eén van haar is genoeg voor elke club.",
+        "block.tilldeath.turntable.bare": "Hier kan niemand dansen. Ze wil een vloer van vijf bij vijf tegels, met niets erop.",
+        "block.tilldeath.turntable.early": "Er komt niemand. Het is buiten nog licht.",
     } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten", "noorden", "noordoosten"))} | {f"block.tilldeath.prize_rose.name.{i}": rose for i, rose in enumerate(ROSES)},
     organist={
         "free": "“Stilte. Ik was vergeten hoe dat klinkt. Dank je.”",
@@ -613,6 +771,47 @@ NL = language(
         "sun": "“Zo veel zon. Ik heb een grotere hoed nodig.”",
         "welcome": ["“Koop je iets, of adem je er alleen op?”", "“Alles vers van vanochtend. Het meeste onder protest.”", "“Ah. Mijn lievelingsklant. Vraag niet hoeveel ik er heb.”", "“Kies iets uit. Van bloemen heeft niemand lang spijt.”", "“Het meeste is giftig. Een deel daarvan is ook mooi.”"],
     },
+    nightshade={
+        "closed": ["“We zijn dicht. Kom terug als het donker is.”", "“Daglicht? Daar doe ik niet aan.”", "“Voor zonsondergang danst er niemand. Niemand die het aanzien waard is.”"],
+        "rises": ["“Je staat op mijn dansvloer. Dan vraag je erom.”", "“Geen gastenlijst vanavond. Alleen jij en ik.”", "“Mooie schoenen. Zonde van wat er zo in gebeurt.”"],
+        "again": ["“Jij. Mooi. De anderen gaan altijd huilen.”", "“Mijn favoriete rivaal. Ik heb de goede laarzen aan.”", "“Nog niet genoeg? Ik heb geoefend. Maak je maar zorgen.”"],
+        "hint": "Vlak voordat ze toeslaat, flitst haar kling. Raak haar precies op dat moment!",
+        "parried": ["“O. Jij kunt tellen.”", "“Wie heeft je dat geleerd?”", "“Geluk. Doe het nog eens.”"],
+        "caught": ["“Wacht op je beurt.”", "“Gulzig. Dat zijn ze allemaal.”", "“Je zwaait alsof er een spin in je haar zit.”", "“Eerst ademen. Dan slaan. In die volgorde.”"],
+        "round": {"2": "“Tweede ronde. Twee handen, twee klingen. Wel zo eerlijk.”", "3": "“Laatste ronde. Dit is mijn nummer. Let op de vloer.”"},
+        "arrow": ["“Retour afzender.”", "“Pijlen? Hierbinnen? Zo vallen er nog gewonden.”", "“Je liet dit vallen.”"],
+        "beaten": ["“Zet de muziek uit. Er heeft iemand gewonnen, en ik was het niet.”", "“Neem de sikkels. En de laarzen. Ik heb nog een paar.”", "“Mijn nummer. Bel na zonsondergang, en ik vecht met je mee. Eén keer.”"],
+        "hit": ["“Niet als ik aan het werk ben.”", "“Die was gratis. De volgende kost je een flyer.”", "“Een revanche? Met een flyer, net als iedereen.”"],
+        "talk": [
+            "“De gravin huurde me in voor nummer negen. Hij liep in mijn zeis.”",
+            "“Meermaals, staat er in het register. Ik ben grondig.”",
+            "“De organiste speelt op de begrafenis. Ik speel wat daarna komt.”",
+            "“De bloemiste stuurde me ooit een boeket. Het beet me. Ik heb het nog.”",
+            "“Drie rondes, geen pijlen, geen gehuil. Dat zijn de regels.”",
+            "“Om tien uur zat die eyeliner perfect. Nu zit hij beter.”",
+            "“Een revanche kost één flyer. Verliezen is gratis.”",
+            "“Ik heb één duel verloren in mijn leven. Je was erbij. Houd op met grijnzen.”",
+            "“Dat is veel zool, ja. Van hierboven zie je gewoon meer.”",
+        ],
+        "here": "“Ik sta hier gewoon. Doe dat servet weg.”",
+        "asleep": "Er neemt niemand op. Het is buiten nog licht.",
+        "side": {
+            "comes": ["“Je belde. Wie gaan we slaan?”", "“Eén nacht. Daarna staan we quitte.”", "“Dus hier hang jij rond. Ik ken ergere grafkelders.”"],
+            "talk": ["“Aan ochtenden doe ik niet. Maak er wat van.”", "“Blijf achter me. Of voor me. Ik werk wel om je heen.”", "“Je vecht zoals je danst. Dat was geen compliment.”", "“Draait er hierbuiten dan niemand muziek?”"],
+            "hit": ["“Andere kant. De vijand staat daar.”", "“Probeer dat morgen nog eens, en ik sla terug.”"],
+            "widow": "“Gravin. Nummer negen hebt u me nog steeds niet betaald.”",
+            "late": "“Nog één minuut. Dan moet ik ergens zijn waar het donker is.”",
+            "leaves": "“Dat was mijn nacht. We staan quitte. Het was bijna leuk.”",
+            "done": "“Genoeg voor vannacht. Jij hebt mij niet zien bloeden.”",
+        },
+        "rematch": {
+            "comes": "Ergens buiten lopen zware laarzen heen en weer.",
+            "ask": ["“Ik was toevallig in de buurt. Dat is gelogen. Revanche? Sla maar.”", "“In de club kan niemand me bijhouden. Kom op, sla maar.”", "“Ik was ooit ongeslagen. Dat wil ik terug. Sla maar als je zover bent.”"],
+            "late": "“Het wordt licht. Een andere nacht dan maar.”",
+            "won": "“Nu staat het gelijk. Slaap lekker.”",
+            "lost": "“Goed dan. Het was dus geen geluk.”",
+        },
+    },
     songs={
         "requiem": ("Requiem", "de Weduwe geneest. Sla op de gloeiende pijp!", "je zou nu in je eentje een kist kunnen dragen", "Requiem voor elf"),
         "dirge": ("Klaagzang", "je benen worden van lood. Sla op de gloeiende pijp!", "zo makkelijk ga je niet meer om", "Klaagzang"),
@@ -622,10 +821,12 @@ NL = language(
         "wedding": ("Bruidsmars", None, None, "Bruidsmars"),
         "deadheading": ("Uitgebloeid", None, None, "Uitgebloeid"),
         "potpourri": ("Potpourri", None, None, "Potpourri"),
+        "belladonna": ("Belladonna", None, None, "Belladonna"),
+        "curfew": ("Avondklok", None, None, "Avondklok"),
         "silence": ("Stilte", None, None, None),
     },
     advancements={
-        "root": ("Till Death", "Betreed de End of de Nether. In de ene speelt iemand orgel, in de andere kweekt iemand rozen"),
+        "root": ("Till Death", "In de End speelt iemand orgel, in de Nether kweekt iemand rozen, en onder het donkere woud dreunt er iets"),
         "uninvited": ("Onuitgenodigd", "Loop binnen bij een begrafenis"),
         "choke": ("Iedereen is criticus", "Sla midden in een stuk op de orgelpijp die gloeit"),
         "widow": ("Rust in vrede", "Leg de Weduwe te rusten naast haar mannen"),
@@ -637,6 +838,13 @@ NL = language(
         "florist": ("In de knop gebroken", "Vecht met de Witherbloemiste tot ze er genoeg van heeft"),
         "unimpressed": ("Wat schattig", "Verkoop de Witherbloemiste een netherietstaaf voor wat zij hem waard vindt"),
         "open_for_business": ("Open voor zaken", "Zet de kraam van de Witherbloemiste neer waar je maar wilt"),
+        "past_the_bouncer": ("Langs de uitsmijter", "Kom de club onder het donkere woud binnen terwijl hij open is"),
+        "your_turn": ("Jouw beurt", "Raak Nightshade precies op het moment dat haar kling flitst"),
+        "no_returns": ("Retour afzender", "Schiet op Nightshade, en krijg het terug"),
+        "nightshade": ("Wie het laatst staat", "Win alle drie de rondes van Nightshade"),
+        "speed_dial": ("Sneltoets", "Bel Nightshade en laat haar een nacht met je meevechten"),
+        "made_for_walking": ("Gemaakt om te lopen", "Land met plateaulaarzen op iemand"),
+        "rematch": ("Thuisvoordeel", "Versla Nightshade als ze voor een revanche aan je deur staat"),
     },
     books={
         "diary": ("Dagboek van een organiste", "", [
@@ -666,9 +874,17 @@ NL = language(
             "September\n\nWeer een held in netheriet. Ze denken altijd dat het helpt.\n\nDat doet het niet. Rozen vinden de kieren.",
             "Oktober\n\nAls iemand mij ooit de baas is, begin ik een winkel. De kraam is al ingepakt.\n\nEr moet hem alleen nog iemand neerzetten.",
         ]),
+        "house_rules": ("Huisregels", "", [
+            "WIJLEN IGNATIUS\n\nOpen van zonsondergang tot zonsopgang.\n\nVernoemd naar een heer die niet op zijn beurt kon wachten.",
+            "Regel 1\n\nWie de dansvloer op stapt, heeft erom gevraagd.\n\nDrie rondes. De bel beslist, niet jij.",
+            "Regel 2\n\nWACHT OP JE BEURT.\n\nWie blijft doorslaan, wordt opgevangen, en wat terugkomt is erger dan wat erin ging.",
+            "Regel 3\n\nHaar kling flitst voordat hij neerkomt.\n\nEen klap op precies dat moment brengt haar uit balans. Wij kennen het alleen van horen zeggen.",
+            "Regel 4\n\nGeen pijlen. Die gaan retour.\n\nRegel 5\n\nDe laatste ronde gaat op de maat. Waar de vloer rood wordt, landt ze. Wees ergens anders.",
+            "Regel 6\n\nWie wint, krijgt haar sikkels, haar laarzen en haar nummer.\n\nDeze bladzijde was nog nooit nodig. Maar ze staat wel mooi.",
+        ]),
     },
     disc="Muziekplaat",
-    by=("De Organiste", "De Witherbloemiste"),
+    by=("De Organiste", "De Witherbloemiste", "Nightshade"),
 )
 
 LANGUAGES = {"en_us": EN, "de_de": DE, "nl_nl": NL}

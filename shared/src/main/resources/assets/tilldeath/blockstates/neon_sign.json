@@ -1,0 +1,124 @@
+{
+	"variants": {
+		"facing=north,lit=false,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon"
+		},
+		"facing=east,lit=false,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon",
+			"y": 90
+		},
+		"facing=south,lit=false,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon",
+			"y": 180
+		},
+		"facing=west,lit=false,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon",
+			"y": 270
+		},
+		"facing=north,lit=true,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon_lit"
+		},
+		"facing=east,lit=true,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon_lit",
+			"y": 90
+		},
+		"facing=south,lit=true,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon_lit",
+			"y": 180
+		},
+		"facing=west,lit=true,motif=moon": {
+			"model": "tilldeath:block/neon_sign_moon_lit",
+			"y": 270
+		},
+		"facing=north,lit=false,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart"
+		},
+		"facing=east,lit=false,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart",
+			"y": 90
+		},
+		"facing=south,lit=false,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart",
+			"y": 180
+		},
+		"facing=west,lit=false,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart",
+			"y": 270
+		},
+		"facing=north,lit=true,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart_lit"
+		},
+		"facing=east,lit=true,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart_lit",
+			"y": 90
+		},
+		"facing=south,lit=true,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart_lit",
+			"y": 180
+		},
+		"facing=west,lit=true,motif=heart": {
+			"model": "tilldeath:block/neon_sign_heart_lit",
+			"y": 270
+		},
+		"facing=north,lit=false,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat"
+		},
+		"facing=east,lit=false,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat",
+			"y": 90
+		},
+		"facing=south,lit=false,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat",
+			"y": 180
+		},
+		"facing=west,lit=false,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat",
+			"y": 270
+		},
+		"facing=north,lit=true,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat_lit"
+		},
+		"facing=east,lit=true,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat_lit",
+			"y": 90
+		},
+		"facing=south,lit=true,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat_lit",
+			"y": 180
+		},
+		"facing=west,lit=true,motif=bat": {
+			"model": "tilldeath:block/neon_sign_bat_lit",
+			"y": 270
+		},
+		"facing=north,lit=false,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot"
+		},
+		"facing=east,lit=false,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot",
+			"y": 90
+		},
+		"facing=south,lit=false,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot",
+			"y": 180
+		},
+		"facing=west,lit=false,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot",
+			"y": 270
+		},
+		"facing=north,lit=true,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot_lit"
+		},
+		"facing=east,lit=true,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot_lit",
+			"y": 90
+		},
+		"facing=south,lit=true,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot_lit",
+			"y": 180
+		},
+		"facing=west,lit=true,motif=boot": {
+			"model": "tilldeath:block/neon_sign_boot_lit",
+			"y": 270
+		}
+	}
+}

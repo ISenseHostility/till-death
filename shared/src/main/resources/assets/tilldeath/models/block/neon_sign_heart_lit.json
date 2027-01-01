@@ -1,0 +1,71 @@
+{
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "tilldeath:block/neon_sign_heart_lit",
+		"tube": "tilldeath:block/neon_sign_heart_lit",
+		"wall": "tilldeath:block/neon_sign_heart_back_lit"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				15.9
+			],
+			"to": [
+				16,
+				16,
+				15.9
+			],
+			"shade": false,
+			"light_emission": 15,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#wall"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				0,
+				14.8
+			],
+			"to": [
+				16,
+				16,
+				15.2
+			],
+			"shade": false,
+			"light_emission": 15,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#tube"
+				},
+				"south": {
+					"uv": [
+						16,
+						0,
+						0,
+						16
+					],
+					"texture": "#tube"
+				}
+			}
+		}
+	]
+}

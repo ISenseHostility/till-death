@@ -1,0 +1,64 @@
+{
+	"variants": {
+		"facing=north,open=false,top=false": {
+			"model": "tilldeath:block/velvet_curtain"
+		},
+		"facing=north,open=false,top=true": {
+			"model": "tilldeath:block/velvet_curtain_top"
+		},
+		"facing=north,open=true,top=true": {
+			"model": "tilldeath:block/velvet_curtain_drawn"
+		},
+		"facing=north,open=true,top=false": {
+			"model": "tilldeath:block/velvet_curtain_gone"
+		},
+		"facing=east,open=false,top=false": {
+			"model": "tilldeath:block/velvet_curtain",
+			"y": 90
+		},
+		"facing=east,open=false,top=true": {
+			"model": "tilldeath:block/velvet_curtain_top",
+			"y": 90
+		},
+		"facing=east,open=true,top=true": {
+			"model": "tilldeath:block/velvet_curtain_drawn",
+			"y": 90
+		},
+		"facing=east,open=true,top=false": {
+			"model": "tilldeath:block/velvet_curtain_gone",
+			"y": 90
+		},
+		"facing=south,open=false,top=false": {
+			"model": "tilldeath:block/velvet_curtain",
+			"y": 180
+		},
+		"facing=south,open=false,top=true": {
+			"model": "tilldeath:block/velvet_curtain_top",
+			"y": 180
+		},
+		"facing=south,open=true,top=true": {
+			"model": "tilldeath:block/velvet_curtain_drawn",
+			"y": 180
+		},
+		"facing=south,open=true,top=false": {
+			"model": "tilldeath:block/velvet_curtain_gone",
+			"y": 180
+		},
+		"facing=west,open=false,top=false": {
+			"model": "tilldeath:block/velvet_curtain",
+			"y": 270
+		},
+		"facing=west,open=false,top=true": {
+			"model": "tilldeath:block/velvet_curtain_top",
+			"y": 270
+		},
+		"facing=west,open=true,top=true": {
+			"model": "tilldeath:block/velvet_curtain_drawn",
+			"y": 270
+		},
+		"facing=west,open=true,top=false": {
+			"model": "tilldeath:block/velvet_curtain_gone",
+			"y": 270
+		}
+	}
+}

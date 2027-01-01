@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/nightshade",
+	"display": {
+		"icon": {
+			"id": "minecraft:leather_boots"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.made_for_walking.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.made_for_walking.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

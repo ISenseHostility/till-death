@@ -1,0 +1,27 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"G": {
+			"item": "minecraft:glass"
+		},
+		"A": {
+			"item": "minecraft:amethyst_shard"
+		},
+		"R": {
+			"item": "minecraft:redstone"
+		},
+		"B": {
+			"item": "minecraft:polished_blackstone"
+		}
+	},
+	"pattern": [
+		"GGG",
+		"ARA",
+		"BBB"
+	],
+	"result": {
+		"id": "tilldeath:dance_floor",
+		"count": 8
+	}
+}
