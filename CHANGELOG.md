@@ -10,6 +10,8 @@
 - **Things to find, buy and make.** Florist's Shears, the Crown of Wither Roses, the Letter of Complaint, prize roses, four new flowers with their pots, a potting table, wrought iron and greenhouse glass.
 - **Music.** Two new pieces, for music box and strings, in the world and on records.
 - Five more advancements, and all of it in English, German and Dutch.
+- Fixed: the Organist could stay behind if you went through a portal within a second after she had caught up with you.
+- Fixed on 26.x: the Widow's eyes did not glow as they should.
 
 ## 1.0.0
 

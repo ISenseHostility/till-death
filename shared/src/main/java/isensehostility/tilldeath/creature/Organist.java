@@ -467,7 +467,7 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 			if (beloved == null) {
 				continue;
 			}
-			if (one.tickCount % 20 == 0 || !beloved.isAlive() || beloved.isSpectator()) {
+			if (one.tickCount % 20 < 2 || !beloved.isAlive() || beloved.isSpectator()) {
 				// Whoever leaves takes along what keeps this place loaded, at times before anyone has looked after her here. So
 				// she keeps it loaded herself.
 				Game.stay(here, one);
@@ -480,6 +480,8 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 			boolean isElsewhere = there != here;
 			if (isElsewhere || one.distanceToSqr(beloved) > 20 * 20 && (beloved.onGround() || one.distanceToSqr(beloved) > 48 * 48)) {
 				Vec3 spot = one.beside(there, beloved);
+				// They may be gone again before she has looked after her new place herself.
+				Game.stay(there, beloved);
 				one.getNavigation().stop();
 				one.stopRiding();
 				if (isElsewhere) {

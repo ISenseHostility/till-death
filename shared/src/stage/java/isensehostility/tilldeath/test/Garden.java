@@ -651,7 +651,8 @@ final class Garden {
 		this.test.command("gamemode spectator @a");
 		this.stage = new Vec3(900.5, FLOOR, 900.5);
 		this.test.goTo(false, this.stage.add(0, 1, 0));
-		this.test.waitUntil(level -> level.hasChunk(58, 58) && level.hasChunk(54, 54), 600);
+		int waited = this.test.waitUntil(level -> level.hasChunk(58, 58) && level.hasChunk(54, 54) && level.isPositionEntityTicking(this.spot(-9, 0, -9)) && level.isPositionEntityTicking(this.spot(20, 0, 20)), 1200);
+		check(waited >= 0, "the game looks after this place, after %d ticks", waited);
 		this.clean();
 		this.test.command("gamemode survival @a");
 		this.stall();

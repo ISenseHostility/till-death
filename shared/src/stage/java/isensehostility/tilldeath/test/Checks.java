@@ -888,6 +888,17 @@ final class Checks {
 	 * Sends the player to another world the way a typed command does. Those come in while the server waits for its next tick, and
 	 * it spends that time on whatever its chunks have left to do. Elsewhere this test lets the next tick begin at once.
 	 */
+	/** She looks after her place once a second, by her age. Like this it is never time for that. */
+	private void youthful() {
+		this.test.ask(level -> {
+			Organist organist = this.one(level, Organist.class);
+			if (organist != null) {
+				organist.tickCount = 2;
+			}
+			return null;
+		});
+	}
+
 	private void depart(String world, Vec3 to) {
 		this.test.game.runOnServer(server -> {
 			server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "execute in minecraft:" + world + " run " + DeathTest.at("tp @a %.2f %.2f %.2f", to.x, to.y, to.z));
@@ -943,6 +954,20 @@ final class Checks {
 		this.test.go(this.stage);
 		waited = this.test.waitUntil(level -> this.apart() < 6, 200);
 		check(waited >= 0, "400 blocks further on she is there again, after %d ticks, %.1f blocks apart", waited, this.apart());
+
+		// Straight on, before she has even looked around. She may not need her once-a-second look for that.
+		Vec3 far = this.stage;
+		this.stage = this.heart;
+		this.test.go(this.heart);
+		this.test.waitUntil(level -> this.apart() < 6, 200);
+		this.youthful();
+		this.stage = far;
+		this.test.command("tp @a %.2f %.2f %.2f", this.stage.x, this.stage.y, this.stage.z);
+		for (int i = 0; i < 15; i++) {
+			this.youthful();
+			this.test.stage.waitTick();
+		}
+		check(this.apart() < 6, "she catches up again, %.1f blocks apart", this.apart());
 
 		// To another world and back. By command, that is between two ticks, and more than once: it is a close thing.
 		Vec3 end = new Vec3(2000.5, 200, 0.5);
