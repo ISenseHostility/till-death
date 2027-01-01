@@ -131,8 +131,9 @@ public final class StageWorld implements AutoCloseable {
 	}
 
 	/**
-	 * Until no more land has come into sight for a while. Minecraft 1.21.1 never closes a world that is still being made:
-	 * a chunk that is let go in the middle of it gets in line again and again, and whoever should finish it never has a turn.
+	 * Until no more land has come into sight for a while. Minecraft 1.21.1 never closes a world in which a chunk was let go
+	 * and wanted back before it was finished: it gets in line again and again, and whoever should finish it never has a turn.
+	 * That has nothing to do with this mod, and happens just as well without any of its buildings.
 	 */
 	private void settle() {
 		int known = -1;
