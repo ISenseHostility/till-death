@@ -1,5 +1,8 @@
 package isensehostility.tilldeath.test.stage;
 
+import java.lang.reflect.Field;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Semaphore;
@@ -8,9 +11,14 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.ServerLevel;
 
 /** The world being played in, and the server that runs it. */
 public final class StageWorld implements AutoCloseable {
+	/** How long a world may take to close, in milliseconds. */
+	private static final long PATIENCE = 90_000;
 	private static final Semaphore MAY_TICK = new Semaphore(0);
 	private static final Semaphore HAS_TICKED = new Semaphore(0);
 	private static final Queue<Runnable> FOR_SERVER = new ConcurrentLinkedQueue<>();
@@ -124,8 +132,53 @@ public final class StageWorld implements AutoCloseable {
 
 	@Override
 	public void close() {
+		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+		Thread watch = new Thread(() -> watch(server), "Watch");
+		watch.setDaemon(true);
 		leaving = true;
+		watch.start();
 		this.stage.runOnClient(Rig::leaveWorld);
+		watch.interrupt();
 		up = false;
+	}
+
+	/** A world that never closes looks like one that takes its time. After a while, this tells what everybody is waiting for, and gives up. */
+	private static void watch(MinecraftServer server) {
+		try {
+			Thread.sleep(PATIENCE);
+		} catch (InterruptedException e) {
+			return;
+		}
+		System.out.println("[test] WRONG the world does not close");
+		for (ServerLevel level : server.getAllLevels()) {
+			System.out.println("[stage] " + level.dimension() + ", " + level.getChunkSource().gatherStats());
+			tell(level.getChunkSource().chunkMap, ChunkMap.class);
+		}
+		Thread.getAllStackTraces().forEach((thread, trace) -> {
+			System.out.println("[stage] " + thread.getName() + " is " + thread.getState());
+			for (StackTraceElement at : trace) {
+				System.out.println("[stage]     " + at);
+			}
+		});
+		System.out.flush();
+		Runtime.getRuntime().halt(1);
+	}
+
+	/** Everything in there that can be counted, and how much of it there is. */
+	private static void tell(Object what, Class<?> as) {
+		for (Field field : as.getDeclaredFields()) {
+			try {
+				field.setAccessible(true);
+				Object value = field.get(what);
+				if (value instanceof DistanceManager) {
+					tell(value, DistanceManager.class);
+				} else if (value instanceof Collection<?> || value instanceof Map<?, ?>) {
+					String all = String.valueOf(value);
+					System.out.println("[stage]   " + field.getName() + ": " + (value instanceof Map<?, ?> map ? map.size() : ((Collection<?>) value).size()) + " " + all.substring(0, Math.min(1500, all.length())));
+				}
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				System.out.println("[stage]   " + field.getName() + ": " + e);
+			}
+		}
 	}
 }
