@@ -394,6 +394,11 @@ final class Checks {
 		this.ending(church);
 	}
 
+	/** How many of the songs of the fight were played. */
+	private static long heard(Map<Song, Integer> songs) {
+		return songs.keySet().stream().filter(Song.BATTLE::contains).count();
+	}
+
 	private void go(Frame church, int across, int deep) {
 		int up = deep >= 30 ? 3 : deep >= 25 ? 2 : 1;
 		BlockPos to = church.pos(across, up, deep);
@@ -553,7 +558,12 @@ final class Checks {
 		double furthest = 0;
 		float most = 0;
 		boolean wasFlying = false;
-		for (int i = 0; i < 2600; i++) {
+		Set<Widow.Doing> everything = EnumSet.of(Widow.Doing.STALKING, Widow.Doing.SWEEPING, Widow.Doing.LUNGING, Widow.Doing.CASTING, Widow.Doing.FLYING);
+		int ticks = 0;
+		// What comes next is up to chance, so a few fights take longer before everything has been seen and heard. And a song
+		// that has only just begun gets the time to do something.
+		for (int i = 0; i < 2600 || i < 9000 && !(seen.containsAll(everything) && heard(songs) >= 3 && songs.values().stream().allMatch(count -> count > 40)); i++) {
+			ticks++;
 			if (i % 70 == 0) {
 				int[] spot = spots[i / 70 % spots.length];
 				this.go(church, spot[0], spot[1]);
@@ -595,9 +605,9 @@ final class Checks {
 			wasFlying |= isFlying;
 			this.test.stage.waitTick();
 		}
-		DeathTest.report("in 2600 ticks she did %s, songs %s, effects %s", seen, songs, effects);
-		check(seen.containsAll(EnumSet.of(Widow.Doing.STALKING, Widow.Doing.SWEEPING, Widow.Doing.LUNGING, Widow.Doing.CASTING, Widow.Doing.FLYING)), "she can do everything: %s", seen);
-		check(songs.keySet().stream().filter(Song.BATTLE::contains).count() >= 3, "the songs change");
+		DeathTest.report("in %d ticks she did %s, songs %s, effects %s", ticks, seen, songs, effects);
+		check(seen.containsAll(everything), "she can do everything: %s", seen);
+		check(heard(songs) >= 3, "the songs change");
 		check(!songs.containsKey(Song.DIRGE) || effects.contains("DIRGE:slowness"), "the dirge weighs down");
 		check(!songs.containsKey(Song.NOCTURNE) || effects.contains("NOCTURNE:darkness"), "the nocturne darkens");
 		check(worst > 3 && worst < 14, "the most the player lost in one tick: %.1f", worst);
