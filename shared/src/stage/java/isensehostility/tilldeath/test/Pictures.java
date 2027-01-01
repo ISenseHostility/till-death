@@ -266,7 +266,7 @@ final class Pictures {
 	/** Everything that belongs to Nightshade. "club-1", "club-2" and so on go to another club each. */
 	private void club(String which) {
 		int number = which.contains("-") && which.substring(which.indexOf('-') + 1).matches("\\d+") ? Integer.parseInt(which.substring(which.indexOf('-') + 1)) : 0;
-		this.church = this.test.club(9, new BlockPos(300 + number * 2600, 64, 300 - number * 1700));
+		this.church = this.test.club(9, which.equals("club-readme") ? this.test.wellLitClub() : new BlockPos(300 + number * 2600, 64, 300 - number * 1700));
 		if (this.church == null) {
 			return;
 		}
@@ -355,6 +355,8 @@ final class Pictures {
 		this.shoot("readme-crypt-1", this.in(-2, 20.3, -9), this.in(0.5, 19.3, 4));
 		this.shoot("readme-crypt-2", this.in(3.5, 20.6, -8), this.in(-0.5, 19.2, 4));
 		this.shoot("readme-crypt-3", this.in(-6, 21.5, -7), this.in(0, 19, 4));
+		this.shoot("readme-crypt-4", this.in(-0.8, 20, -5.5), this.in(0.2, 19, 4));
+		this.shoot("readme-crypt-5", this.in(4.5, 21, -5.5), this.in(-0.4, 19, 3));
 		this.zoom(72);
 		this.shoot("readme-club-1", this.in(0, 3.4, 30), this.in(0, 3.3, 52));
 		this.shoot("readme-club-2", this.in(6.5, 5.5, 31), this.in(-1, 2.2, 47));

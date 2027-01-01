@@ -224,6 +224,22 @@ public class DeathTest implements Stage.Script {
 		});
 	}
 
+	/** The same for a club: whoever is on its stage then has light on their face. */
+	BlockPos wellLitClub() {
+		this.goTo(false, new Vec3(300, 160, 300));
+		return this.ask(level -> {
+			for (int i = 0; i < 16; i++) {
+				BlockPos from = new BlockPos((int) (Math.cos(i * 0.9) * (600 + i * 400)), 64, (int) (Math.sin(i * 0.9) * (600 + i * 400)));
+				BlockPos found = Props.nearest(level, from, 30, "club");
+				ClubPiece piece = found == null ? null : Props.piece(level, found, ClubPiece.class);
+				if (piece != null && ((Plot) peek(piece, "plot")).turn() % 2 == 0) {
+					return found;
+				}
+			}
+			return new BlockPos(300, 64, 300);
+		});
+	}
+
 	Frame cathedral(int around, BlockPos from) {
 		this.goTo(true, new Vec3(1600, 110, 300));
 		long start = System.nanoTime();

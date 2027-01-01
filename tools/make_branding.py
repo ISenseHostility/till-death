@@ -1,4 +1,4 @@
-"""Draws the Till Death banner, logo, headings and the banner of the Florist, still and moving. Run from anywhere: python3 tools/make_branding.py [banner|logo|headings|garden] (needs Pillow and numpy).
+"""Draws the Till Death banner, logo, headings and the banners of the Florist and of Nightshade, still and moving. Run from anywhere: python3 tools/make_branding.py [banner|logo|headings|garden|club] (needs Pillow and numpy).
 
 Everything is drawn small, pixel by pixel, and only then made larger by whole numbers. One loop is LOOP steps long; the banners are drawn twice as often.
 """
@@ -1006,6 +1006,7 @@ COLOURS = {
     'g': rgb('a8562f'), 'G': GOLD_D, 'y': GOLD, 'Y': PALE, 's': STONE[4], 'S': STONE[6], 'w': IVORY[0], 'i': IVORY[2], 'I': IVORY[3],
     'e': rgb('3f6a48'), 'E': rgb('6fa36c'), 'b': rgb('6e4a63'), 'h': rgb('5b3f7a'), 'H': rgb('8460a6'), 'B': rgb('a97b8c'), 'n': rgb('8f7ca6'), 'N': rgb('d8c6e2'),
     't': SOUL, 'T': SOUL_L, 'x': IRON[2], 'X': IRON[4], 'u': rgb('463b57'),
+    'a': rgb('352e46'), 'A': rgb('514767'), 'L': rgb('8f82b0'), 'q': rgb('ff4fa3'), 'Q': rgb('ffb3da'), 'c': rgb('46c8d8'), 'C': rgb('effdff'),
 }
 THINGS = {
     'ring': ['.....rl.....', '....rllm....', '....mrrd....', '....kddk....', '...yYYyyG...', '..yY...kyG..', '.yy.....kGg.', '.yy......Gg.', '.yG......Gg.', '..GG....Gg..', '...GGGGgg...', '....gggg....'],
@@ -1025,6 +1026,11 @@ THINGS = {
     'wither': ['...xxXX.....', '..xXuuXX....', '.xXutTuXx...', '.xXuTtuXx...', '..xXuuXx....', '...xxxx.E...', '....eE.EE...', '.EE.eEEe....', '.eEEe.......', '..ee.E......', '....eE......', '....e.......'],
     'orchid': ['.....W......', '..W..w..W...', '...wwTww....', '..WwTyTwW...', '....wTw.....', '...W.e.W....', '.....E......', '..EE.e......', '.EeeEe.EE...', '....eeEee...', '.....e......'],
     'stall': ['ttxxttxxttx.', 'TTXXTTXXTTX.', 'TTXXTTXXTTX.', '.t.x.t.x.t..', '.x..r.w...x.', '.x.rlrwW..x.', '.xbbBbbBbbx.', '.bBbbBbbBbb.', '.bbBwwwwbBb.', '.bBbwttwbbb.', '.bbBwwwwBbb.'],
+    'record': ['....aaaa....', '..aaLLAaaa..', '.aALLaaaaaa.', '.aLLaaaaaaa.', 'aALaaQQaaaaa', 'aAaaQQqqaaaa', 'aaaaQqqqaaAa', 'aaaaaqqaaLAa', '.aaaaaaaLLa.', '.aaaaaaLLAa.', '..aaaALLaa..', '....aaaa....'],
+    'moon': ['....VVVV....', '..VVWWV..c..', '.VWWV...cCc.', '.VWV.....c..', 'VWWV........', 'VWV.........', 'VWWV.......V', '.VWV......VV', '.VWWVV..VVW.', '..VVWWWWWV..', '....VVVVV...'],
+    'sickle': ['..WWLAA.....', '.....WLLAA..', '.......WLLA.', '........WLLA', '.........WLA', '.........WLA', '........WLLA', '...SW..WLLA.', '..qNSWWLLA..', '.hHqLLLAA...', 'hHh.AAA.....', 'Hh..........'],
+    'boot': ['....ppppp...', '...aLAaaaa..', '...AAwNAAA..', '...aLAaaaa..', '...AAwNAAA..', '..aaLAaaaa..', '.aaaAwNAAA..', 'aLLAaaaaaa..', 'aAaaaaaaaa..', 'qQQqqqqqqqq.', 'aaaaaaaaaaa.', 'aaaa...aaaa.'],
+    'phone': ['.wwwwwwwwww.', '.whhwhwhhwi.', '.wwwwwwwwwi.', '.whwhhwhhwi.', '.wwwwwwwwwi.', '.wwwwwrwrwi.', '.whwwrmrmri.', '.wwhwmddddi.', '.wwwwwrrrwi.', '.iwwwwwwwii.', '..iiiiiiii..'],
     'bat': ['............', '.h........h.', 'hhh..hh..hhh', 'hhhh.hh.hhhh', 'hhHhhhhhhHhh', 'hhhhrhhrhhhh', 'h.hhhHHhhh.h', '....hhhh....', '.....hh.....'],
 }
 BEATS = 24
@@ -1056,6 +1062,16 @@ def strip_shape(w, h):
     return shape
 
 
+def framed(c):
+    """A thin line around a picture, with its corners cut as in strip_shape."""
+    w, h = c.w, c.h
+    c.px[0, :], c.px[-1, :], c.px[:, 0], c.px[:, -1] = INK, INK, INK, INK
+    for a, b in ((1, 2), (2, 1), (1, 1)):
+        for y in (a, h - 1 - a):
+            c.px[y, b] = c.px[y, w - 1 - b] = INK
+    return c.px
+
+
 def under_glass(c, t, r):
     """What is behind the words wherever the Florist is meant: fog, houses of glass, and souls on their way up."""
     w, h = c.px.shape[1], c.px.shape[0]
@@ -1080,15 +1096,12 @@ def under_glass(c, t, r):
         c.dot(x0 + 1.5 * math.sin(TAU * (up * 2 + at)), h - 4 - up * tall, SOUL_L if up < 0.5 else SOUL, 0.95 * (1 - up * 0.6))
 
 
-def heading(f, text, left, right):
+def heading(f, text, left, right, world='night'):
     w, h = STRIP
     c = Canvas(w, h)
     t = f / BEATS
-    is_hers = text in HERS
-    if is_hers:
-        under_glass(c, t, random.Random(text))
-    else:
-        under_the_stars(c, t, random.Random(text))
+    behind, tones = WORLDS[world]
+    behind(c, t, random.Random(text))
     mask = words(text, SMALL)
     mh, mw = mask.shape
     x0, y0 = (w - mw) // 2, 6
@@ -1096,7 +1109,6 @@ def heading(f, text, left, right):
     full[y0:y0 + mh, x0:x0 + mw] = mask
     c.px[grown(full, [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (0, 2)])] = INK
     for j in range(mh):
-        tones = (SOUL_W, rgb('c9efe0'), SOUL_L) if is_hers else IVORY
         c.px[y0 + j, full[y0 + j]] = tones[0] if j < 2 else tones[1] if j < 5 else tones[2]
     for n, (name, x) in enumerate(((left, 11), (right, w - 23))):
         rows = THINGS[name]
@@ -1107,11 +1119,7 @@ def heading(f, text, left, right):
                 solid[y + j, x + i] = ch != '.'
         c.px[grown(solid, [(1, 0), (-1, 0), (0, 1), (0, -1)]) & ~solid] = INK
         c.art(x, y, rows, COLOURS)
-    c.px[0, :], c.px[-1, :], c.px[:, 0], c.px[:, -1] = INK, INK, INK, INK
-    for a, b in ((1, 2), (2, 1), (1, 1)):
-        for y in (a, h - 1 - a):
-            c.px[y, b] = c.px[y, w - 1 - b] = INK
-    return c.px
+    return framed(c)
 
 
 def under_the_stars(c, t, r):
@@ -1145,7 +1153,36 @@ def under_the_stars(c, t, r):
         c.dot(x + 1, y + (int(t * 8 + at * 4) % 2), ROSE_M, 0.95)
 
 
-HERS = ('THE GREENHOUSE', 'THE WITHER FLORIST', 'THE FLOWER SHOP')
+def under_the_neon(c, t, r):
+    """What is behind the words wherever Nightshade is meant: more speakers than wall, and a floor that keeps four beats to a turn."""
+    w, h = c.px.shape[1], c.px.shape[0]
+    now, k = int(t * 4), t * 4 % 1
+    course, far = c.ys // 4, c.xs + c.ys // 4 % 2 * 4
+    fill(c, c.ys < h - 6, CRYPT, 0.3 + 0.1 * np.sin(course * 3.1 + far // 8 * 2.3) + 0.012 * c.ys - 0.22 * ((c.ys % 4 == 3) | (far % 8 == 7)), None)
+    c.light(np.clip(1 - np.abs(c.xs - w / 2) / 100, 0, 1) * np.clip(1 - np.abs(c.ys - 11) / 13, 0, 1) * 1.3, VELVET[5], (0.2, 0.4, 0.56))
+    for x in range(r.randrange(2, 9), w, 30):
+        long, y = r.choice((9, 13, 16, 20)), r.randrange(2, 4)
+        c.light(np.clip(1 - np.hypot(np.maximum(0, np.abs(c.xs - x - long / 2) - long / 2), c.ys - y) / 6, 0, 1), GAS, (0.12, 0.28))
+        tube(c, x, y, x + long, y)
+    for side in (-1, 1):
+        for col in range(4):
+            for n in range(r.randrange(1, 3) + (col in (1, 2))):
+                loud = (now + n + col) % 2 == 0 and k < 0.5
+                c.art(w // 2 + side * (56 + col * 6) - 3, h - 12 - n * 6, ('LkkkkL', 'kaAAak', 'kAooAk', 'kAooAk', 'kaAAak', 'LkkkkL'), {'k': TAR[0], 'a': TAR[2], 'L': TAR[4], 'A': PINK[3] if loud else TAR[4], 'o': TAR[5] if loud else TAR[3]})
+    for y in range(h - 6, h):
+        row, size = (y - h + 5) // 2, 9 + (y - h + 5) * 0.8
+        for x in range(w):
+            at = (x - w / 2) / size + 20.5
+            tones = FLOORS[(int(at) + 2 * row + now) % 4]
+            c.px[y, x] = TAR[3] if y == h - 6 else tones[0] if at % 1 * size < 1 else tones[3 if k < 0.5 else 2] if (int(at) * 3 + row + now) % 5 else tones[4 if k < 0.5 else 3]
+
+
+# Each of them has a world of her own: what is behind the words, and the letters from top to bottom
+WORLDS = {
+    'night': (under_the_stars, IVORY),
+    'glass': (under_glass, (SOUL_W, rgb('c9efe0'), SOUL_L)),
+    'neon': (under_the_neon, ramp('fff0f8 ffc4e2 ff8cc4')),
+}
 HEADINGS = {
     'features': ('WHAT AWAITS YOU', 'window', 'heart'),
     'cathedral': ('THE CATHEDRAL', 'window', 'candles'),
@@ -1153,9 +1190,12 @@ HEADINGS = {
     'songs': ('THE FOUR SONGS', 'pipes', 'note'),
     'organist': ('THE ORGANIST', 'rose', 'ring'),
     'things': ('THINGS TO FIND', 'parasol', 'scythe'),
-    'greenhouse': (HERS[0], 'dome', 'orchid'),
-    'florist': (HERS[1], 'wither', 'shears'),
-    'shop': (HERS[2], 'stall', 'wither'),
+    'greenhouse': ('THE GREENHOUSE', 'dome', 'orchid', 'glass'),
+    'florist': ('THE WITHER FLORIST', 'wither', 'shears', 'glass'),
+    'shop': ('THE FLOWER SHOP', 'stall', 'wither', 'glass'),
+    'club': ('THE CLUB', 'record', 'moon', 'neon'),
+    'nightshade': ('NIGHTSHADE', 'sickle', 'boot', 'neon'),
+    'rival': ('YOUR RIVAL', 'phone', 'sickle', 'neon'),
     'versions': ('VERSIONS', 'candles', 'candles'),
     'install': ('GETTING STARTED', 'letter', 'book'),
     'visit': ('YOUR FIRST VISIT', 'letter', 'window'),
@@ -1235,7 +1275,7 @@ def round_about(points, closed=True, n=7):
         p = [points[(i + k) % m] if closed else points[min(m - 1, max(0, i + k))] for k in (-1, 0, 1, 2)]
         for s in range(n):
             t = s / n
-            out.append(tuple(0.5 * (2 * p[1][a] + (p[2][a] - p[0][a]) * t + (2 * p[0][a] - 5 * p[1][a] + 4 * p[2][a] - p[3][a]) * t * t + (3 * p[1][a] - p[0][a] - 3 * p[2][a] + p[3][a]) * t ** 3) for a in (0, 1)))
+            out.append(tuple(0.5 * (2 * p[1][a] + (p[2][a] - p[0][a]) * t + (2 * p[0][a] - 5 * p[1][a] + 4 * p[2][a] - p[3][a]) * t * t + (3 * p[1][a] - p[0][a] - 3 * p[2][a] + p[3][a]) * t ** 3) for a in range(len(p[1]))))
     return out if closed else out + [points[-1]]
 
 
@@ -1283,6 +1323,18 @@ def fill(c, mask, colours, v, edge=INK):
     i = np.floor(v).astype(int)
     i += v - i > 0.3 + 0.4 * c.dither
     c.px[mask] = np.array(colours)[i][mask]
+
+
+def rims(c, mask, right, left, k=0.8):
+    """Light along the edges of a shape, on the side where it comes from."""
+    r, l = mask.copy(), mask.copy()
+    r[:, :-1] &= ~mask[:, 1:]
+    l[:, 1:] &= ~mask[:, :-1]
+    r[:, -1], l[:, 0] = False, False
+    if right is not None:
+        c.px[r] = np.round(c.px[r] + (right - c.px[r]) * k)
+    if left is not None:
+        c.px[l] = np.round(c.px[l] + (left - c.px[l]) * k * 0.8)
 
 
 def soul_fire(c, x, y, f, high, at=0.0):
@@ -1717,17 +1769,6 @@ def florist(c, x, y, f):
     turned = 1 if 19 <= t < 49 else 0
     pink, green = RIM, TEAL[2]
 
-    def rims(mask, right=pink, left=green, k=0.8):
-        """Light along the edges of a shape, on the side where it comes from."""
-        r, l = mask.copy(), mask.copy()
-        r[:, :-1] &= ~mask[:, 1:]
-        l[:, 1:] &= ~mask[:, :-1]
-        r[:, -1], l[:, 0] = False, False
-        if right is not None:
-            c.px[r] = np.round(c.px[r] + (right - c.px[r]) * k)
-        if left is not None:
-            c.px[l] = np.round(c.px[l] + (left - c.px[l]) * k * 0.8)
-
     # Hair down her back
     mask = inside(c, at((-8, 10), (-12.5, 20), (-13, 34), (-11, 46), (11, 46), (13, 34), (12.5, 20), (8, 10)))
     fill(c, mask, SHADE, 0.5 + 0.2 * np.sin(u * 1.9) + 0.02 * u)
@@ -1736,13 +1777,13 @@ def florist(c, x, y, f):
     hip = inside(c, down((-7, 56), (-10, 62), (-14, 70), (-18, 84), (20, 84), (15, 70), (11, 62), (7, 56)))
     fill(c, hip, NIGHT, 0.3 + 0.2 * np.sin(u * 0.62 + 0.8 + (c.ys - 60) * 0.02 * np.sign(u)) + 0.008 * u)
     fill(c, hip & (np.abs(np.abs(u) - 12 - (c.ys - low - 66) * 0.3) < 1.3), BOTTLE, 0.5, None)
-    rims(hip)
+    rims(c, hip, pink, green)
     # The bodice
     body = inside(c, at((-4, 34), (-10, 37), (-12, 41), (-11, 46), (-9, 50), (-7, 55), (-7.5, 58), (7.5, 58), (7, 55), (9, 50), (11, 46), (12, 41), (10, 37), (4, 34)))
     fill(c, body, NIGHT, 0.3 + 0.012 * u + 0.3 * np.exp(-((np.abs(u) - 5) / 3.4) ** 2 - ((j - 44.5) / 2.8) ** 2) - 0.2 * np.exp(-((j - 49) / 1.3) ** 2))
     fill(c, body & (j < 41.5 + np.abs(u) * 0.12), BOTTLE, 0.46 + 0.016 * u - 0.22 * (np.floor(np.abs(u)) % 3 == 2), None)
     fill(c, body & (j > 48), NIGHT, 0.26 + 0.25 * (np.floor(np.abs(u) + 0.5) % 3 == 1) + 0.012 * u, None)
-    rims(body)
+    rims(c, body, pink, green)
     for i in range(-10, 11):
         c.dot(x + i, up + 42 + abs(i) * 0.12, TEAL[2] if i % 2 else TEAL[1])
         if abs(i) < 9:
@@ -1755,7 +1796,7 @@ def florist(c, x, y, f):
     # Leather, and in its pocket what one needs
     apron = inside(c, down((-5, 58), (-9, 62), (-11, 69), (-11, 84), (12, 84), (12, 69), (10, 62), (5, 58)))
     fill(c, apron, HIDE, 0.52 + 0.012 * u - 0.1 * np.sin(u * 0.8) - 0.006 * (c.ys - low - 60))
-    rims(apron, HIDE[5], HIDE[4], 0.6)
+    rims(c, apron, HIDE[5], HIDE[4], 0.6)
     for i in range(-7, 9):
         c.dot(x + i, low + 58, HIDE[1])
         c.dot(x + i, low + 59, HIDE[4] if i % 4 else HIDE[2])
@@ -1787,7 +1828,7 @@ def florist(c, x, y, f):
         edge = ((c.xs - x0) * (x1 - x0) + (c.ys - y0) * (y1 - y0)) / math.hypot(x1 - x0, y1 - y0)
         mask &= (edge > -1) | (far * (len(points) - 1) > 0.5)
         fill(c, mask, KID, 0.36 - 0.34 * across * facing + 0.14 * (np.abs(across * facing + 0.55) < 0.22))
-        rims(mask)
+        rims(c, mask, pink, green)
         start = mask & (far * (len(points) - 1) < 0.5)
         c.px[start & (edge <= 0.2)] = TEAL[3]
         c.px[start & (edge > 0.2) & (edge <= 1.3)] = TEAL[1]
@@ -1806,7 +1847,7 @@ def florist(c, x, y, f):
         v = 0.46 + 0.026 * (c.xs - cx) - 0.03 * (c.ys - cy)
         fill(c, puff, NIGHT, v)
         fill(c, puff & (np.floor(bow / 2.4 + 20.5) % 2 == 1), BOTTLE, v + 0.16, None)
-        rims(puff)
+        rims(c, puff, pink, green)
         for i in range(-4, 5):
             px, py = x + side * (17 + i), up + 50.5 - 0.35 * i - 0.05 * i * i
             c.dot(px, py, TEAL[3] if i % 2 else TEAL[2])
@@ -1836,7 +1877,7 @@ def florist(c, x, y, f):
             deep = c.ys - head - end + 15 + 1.6 * np.sin(u * 2.3)
             fill(c, mask & (deep > 0), [mix(a, b, 0.55) for a, b in zip(BONE, TEAL)], v, None)
             fill(c, mask & (deep > 3.5), TEAL[:5], v * 0.55 + 0.2, None)
-        rims(mask, rgb('f0c4dc') if side > 0 else None, TEAL[4] if side < 0 else None, 0.5)
+        rims(c, mask, rgb('f0c4dc') if side > 0 else None, TEAL[4] if side < 0 else None, 0.5)
     plait(c, [(x + 10.5, head + 33), (x + 11.5, head + 40), (x + 10.5 + sway * 0.3, head + 48), (x + 8.5 + sway * 0.6, head + 54)], sway)
     hat(c, hx + 1, head + 11, f, -0.13 - 0.03 * turned)
     shears(c, x - 36, low + 36, f, True)
@@ -2009,13 +2050,469 @@ def greenhouse(f):
     florist(c, 62, 1, n)
     for x, high, lean, at, big in ((24, 10, -0.3, 0.5, False), (14, 18, 0.2, 0.0, True), (98, 18, 0.1, 0.4, True), (189, 11, 0.4, 0.75, False), (180, 17, -0.3, 0.6, True), (256, 13, -0.2, 0.2, False), (249, 20, -0.1, 0.85, True)):
         wither_rose(c, x, 79, high, f, lean, at, big)
-    # The same frame as around the headings
-    w, h = c.w, c.h
-    c.px[0, :], c.px[-1, :], c.px[:, 0], c.px[:, -1] = INK, INK, INK, INK
-    for a, b in ((1, 2), (2, 1), (1, 1)):
-        for y in (a, h - 1 - a):
-            c.px[y, b] = c.px[y, w - 1 - b] = INK
-    return c.px
+    return framed(c)
+
+
+# ---- The club, for the part of Nightshade
+
+# Patent leather, brocade, hair and skin as in tools/make_creatures.py, and the four colours of the floor as in tools/make_textures.py
+PATENT = ramp('0b090f 15111c 221d2d 352e46 514767 8f82b0 d6cdf0')
+BROCADE = ramp('1e0a26 35103f 511a5c 6c2578 9038a0 b455bd e09ae6')
+BERRY = ramp('16081f 241033 38174f 4b1f68 6c3492 9450bd c489e6')
+SALLOW = ramp('6a4258 a0707c cf9f95 edc9b9 fadfd2 fff3ea')
+NEON = ramp('8f1f5e ff4fa3 ffb3da fff0f8')
+TAR = ramp('0c0a11 15121c 211c2c 332c43 544a6b 8d84a3')
+CRYPT = ramp('0c0912 15101d 1f182b 2b223b 3a2f4e 4d4064 65557c')
+VELVET = ramp('14041a 1f0726 320d3c 4a1456 631c70 80308c')
+MOON_STEEL = ramp('0f0d16 1c1926 383349 5f5878 9a92b8 e2dcf5')
+LILAC, PINK, CYAN, BLUE = FLOORS = [ramp(tones) for tones in ('2a0f52 4a1f86 7434c0 a050ee c79bff f4e9ff', '4c1036 86205c c23480 ff4fa3 ff9fd0 fff0f8', '0c3a4c 155a72 2590aa 46c8d8 96ecf7 effdff', '191a58 2c2f92 434bc4 5f6cf0 aab2ff f0f2ff')]
+GAS = rgb('e066ff')
+
+SIGNS = {
+    'moon': ['....VVVV...', '..VVV..V.C.', '.VV...V.CCC', '.V...VV..C.', 'VV...V.....', 'V....V.....', 'VV...VV....', '.V....VV..V', '.VV....VVVV', '..VVV...VV.', '....VVVVV..'],
+    'heart': ['..PPP...PPP..', '.PP.PP.PP.PP.', 'PP...PPP...PP', 'P.....P.....P', 'P........C..P', 'PP..C...C..PP', '.PP..C.C..PP.', '..PP..C..PP..', '...PP...PP...', '....PP.PP....', '.....PPP.....', '......P......'],
+    'bat': ['V....V..V....V', 'VV...VVVV...VV', 'V.VVVV..VVVV.V', 'V...V.PP.V...V', 'V............V', 'VV.VV....VV.VV', '.VVVVV..VVVVV.', '.V...VVVV...V.', '......VV......'],
+    'boot': ['PPPPPP......', 'P....P......', 'PCCCCP......', 'P....P......', 'PCCCCP......', 'P....PPPP...', 'P.......PP..', 'P.........P.', 'PPPPPPPPPPPP', 'CCCCCCCCCCCC', 'C...C..C...C', 'CCCCC..CCCCC'],
+}
+# Where all lines of the hall meet, and how wide and high its far end is
+FAR, WIDE, ABOVE, BELOW = (146, 30), 50, 26, 21
+
+
+def beat(f):
+    """Which of the eight it is, and how much of it has passed."""
+    k = f / LOOP * 8
+    return int(k) % 8, k % 1
+
+
+def neon(c, x, y, name, glow):
+    """A sign. The gas is white inside, and what is around it shines on the wall."""
+    rows = SIGNS[name]
+    hues = {'V': LILAC, 'P': PINK, 'C': CYAN}
+    w, h = len(rows[0]), len(rows)
+    c.halo(x + w / 2, y + h / 2, 15, hues[rows[0].strip('.')[0]][3], 0.45 + 0.45 * glow, (0.1, 0.22, 0.36))
+    for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch != '.':
+                    c.dot(x + i + a, y + j + b, hues[ch][1])
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch != '.':
+                c.dot(x + i, y + j, hues[ch][5 if glow > 0.7 else 4 if glow > 0.25 else 3])
+
+
+def tube(c, x0, y0, x1, y1):
+    """A straight one, held by clamps."""
+    n = int(max(abs(x1 - x0), abs(y1 - y0)))
+    flat = abs(x1 - x0) > abs(y1 - y0)
+    for i in range(n + 1):
+        x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+        for side, tone in ((0, rgb('fff7ff')), (1, GAS)):
+            c.dot(x + (not flat) * side, y + flat * side, TAR[4] if i % 7 == 3 else tone)
+
+
+def speaker(c, x, y, size, pump):
+    """One box with one cone in it. On the beat it comes towards whoever stands there."""
+    mid, r = (size - 1) / 2, size * 0.39
+    for j in range(size):
+        for i in range(size):
+            edge = min(i, j, size - 1 - i, size - 1 - j)
+            corner = min(i, size - 1 - i) + min(j, size - 1 - j)
+            d = math.hypot(i - mid, j - mid)
+            tone = TAR[5] if corner == 1 else TAR[0] if edge == 0 else TAR[3 if j == 1 else 1 + (i * 5 + j * 3) % 7 // 5]
+            if d <= r + pump * 0.45:
+                if d > r + pump * 0.45 - 1.15:
+                    tone = PINK[3] if pump > 0.5 else PINK[2] if pump > 0 else TAR[4]
+                elif d < r * (0.3 + 0.2 * pump):
+                    tone = TAR[5 if i + j < 2 * mid else 4]
+                else:
+                    tone = TAR[3 if i + j > 2 * mid or pump > 0.5 else 2]
+            c.dot(x + i, y + j, tone)
+
+
+def hall(c, f):
+    """Below the crypt: brick, velvet, and a floor that knows the beat."""
+    now, k = beat(f)
+    dx, dy = c.xs - FAR[0], c.ys - FAR[1]
+    sides, up, down = np.abs(dx) / WIDE, -dy / ABOVE, dy / BELOW
+    near = np.maximum(np.maximum(sides, 1), np.maximum(up, down))
+    # Brick, on all three sides. Further down the hall it is darker.
+    deep = 84 / near
+    wall = np.where(sides >= near, deep, dx + 200)
+    course = dy / near + 60
+    row = np.floor(course / 4.2)
+    joint = (course % 4.2 < 1.1 / near) | ((wall + row % 2 * 5) % 10 < 1.1 / near)
+    v = 0.5 + 0.12 * np.sin(row * 2.4 + np.floor((wall + row % 2 * 5) / 10) * 3.7) - 0.16 * np.abs(near - 1.5) - 0.1 * (sides < near)
+    fill(c, np.ones_like(joint), CRYPT, v - 0.3 * joint, None)
+    # Iron under the roof
+    fill(c, up >= near, TAR[:4], 0.2 + 0.4 * (np.abs((dx / near) % 17 - 8) < 2), None)
+    # The floor of the hall, and the one in the middle of it
+    ground = down >= near
+    fill(c, ground, CRYPT, 0.34 + 0.12 * ((np.floor(dx / near / 6) + np.floor(deep / 6)) % 2) - 0.1 * (near - 1), None)
+    size = 7.8
+    across, along = dx / near / size + 5.5, deep / size
+    i, j = np.floor(across).astype(int), np.floor(along).astype(int)
+    dance = ground & (across >= 0) & (across < 11)
+    gap = np.minimum(across % 1, 1 - across % 1) * size * near < 0.75
+    gap |= (np.floor(along) != np.floor(84 / np.maximum(near - 1 / BELOW, 0.5) / size))
+    hue = (i + 2 * j + now * 3) % 4
+    glow = 0.5 - 0.24 * min(1, k * 1.4) + 0.24 * ((i * 7 + j * 3 + now * 3) % 5 == 0)
+    heart = np.hypot(across % 1 - 0.5, along % 1 - 0.5)
+    v = glow + 0.3 * (1 - 1.5 * heart) - 0.16 * np.abs(dx) / 96
+    for n in range(4):
+        fill(c, dance & (hue == n), FLOORS[n], v, None)
+        fill(c, dance & gap & (hue == n), FLOORS[n], 0.06, None)
+    for side, high in ((-1, 14), (1, 14), (1, 2)):
+        c.light(np.clip(1 - np.abs(dy + high * near) / 11, 0, 1) * (dx * side > 51) * 0.6, GAS, (0.1, 0.2))
+        tube(c, FAR[0] + side * 52, FAR[1] - high * 1.04, FAR[0] + side * 110, FAR[1] - high * 2.2)
+
+
+def stage(c, f):
+    """Where the music comes from: velvet, more speakers than anybody needs, and two turntables that she has left alone for now."""
+    now, k = beat(f)
+    mid = FAR[0]
+    pump = max(0, 1 - k * 2.2)
+    # The curtain moves a little, as if somebody stood behind it.
+    fold = (c.xs - mid) * 0.95 + 0.5 * np.sin(c.ys * 0.1 + TAU * f / LOOP)
+    cloth = (np.abs(c.xs - mid) <= 37) & (c.ys >= 6) & (c.ys < 46)
+    fill(c, cloth, VELVET, 0.42 + 0.3 * np.sin(fold) + 0.14 * np.sin(fold * 0.5 + 1) - 0.006 * (c.ys - 6), None)
+    for x in range(mid - 38, mid + 39):
+        c.dot(x, 4, INK)
+        c.dot(x, 5, BRASS[1 + (x % 4 == 1)])
+        c.dot(x, 6, VELVET[0])
+    for side in (-1, 1):
+        # A pillar at either end, with a tube up its side
+        for j in range(3, 51):
+            for i in range(9):
+                block = j < 8 or j > 44
+                c.dot(mid + side * (44 + i), j, INK if i in (0, 8) else CRYPT[(5 if (i + j) % 4 else 3) if block else (3, 5, 4, 2, 5, 3, 2)[i - 1]])
+    for name, i, top in (('moon', -28, 12), ('heart', -6, 11), ('bat', 16, 13)):
+        neon(c, mid + i, top, name, max(0.3, 1 - 0.7 * k) if now % 2 or name == 'heart' else 0.3)
+    for side in (-1, 1):
+        x = mid + side * 20
+        c.halo(x, 28, 13, GAS, 0.6, (0.1, 0.22, 0.36))
+        tube(c, x - 9, 27, x + 9, 27)
+        c.halo(mid + side * 48, 26, 15, GAS, 0.5, (0.1, 0.22, 0.36))
+        tube(c, mid + side * 48, 11, mid + side * 48, 41)
+    # The boards, and the iron they stand on
+    for x in range(mid - 53, mid + 54):
+        for y in range(44, 53):
+            plate = (x - mid) % 9 == 4
+            c.dot(x, y, (HIDE[3 if (x * 3 + y) % 7 else 2] if y < 46 else IRON[3] if y == 46 else INK if plate or y == 52 else IRON[3] if y == 48 and (x - mid) % 9 in (2, 6) else IRON[1 + (y < 50)]))
+    # The boxes she stands behind when she works
+    for x in range(mid - 13, mid + 14):
+        for y in range(36, 44):
+            c.dot(x, y, INK if x in (mid - 13, mid + 13) else TAR[4] if y == 36 else TAR[1 + ((x - mid) % 9 == 4)])
+    for i in (-9, 0, 9):
+        c.art(mid + i - 1, 38, ('.VV', 'VV.', 'VV.', '.VV'), {'V': LILAC[3 if k < 0.5 else 2]})
+        c.line(mid + i - 2, 35, mid + i + 2, 35, TAR[0])
+        c.dot(mid + i, 35, (PINK if i else CYAN)[3])
+    for side in (-1, 1):
+        for col, high in ((0, 3), (1, 2)):
+            for n in range(high):
+                x = mid + side * (38 - col * 10) - 5
+                speaker(c, x, 35 - n * 10, 10, pump if (n + col) % 2 == 0 or now % 2 else 0)
+
+
+def decks(c, x, y, f, slide):
+    """What she would rather be doing. x and y are the middle of the record, and slide is how far somebody has pushed it."""
+    now, k = beat(f)
+    board = inside(c, [(x - 19, y - 6), (x + 17, y - 6), (x + 21, y + 6), (x - 23, y + 6)], False)
+    fill(c, board, TAR, 0.64 - 0.012 * (c.ys - y) + 0.1 * (c.ys < y - 4.5))
+    front = (np.abs(c.xs - x + 1) <= 22) & (c.ys > y + 6)
+    fill(c, front, TAR, 0.24 + 0.5 * (c.ys == y + 7))
+    # The same sign as on every box in the club
+    c.art(x - 11, y + 8, ('.P.......VV.......P.', 'PPP.....VV.......PPP', '.P......VV........P.', '........VVV.V.......', '.........VVV........'), {'P': PINK[4], 'V': LILAC[4]})
+    for n in range(4):
+        for j in range(1 + int((1 - k) * (2.5 + 2 * math.sin(now * 2.4 + n * 1.9)))):
+            for side in (-1, 1):
+                c.dot(x - 1 + side * (20 - n * 2), y + 12 - j, (CYAN, CYAN, LILAC, PINK, PINK)[j][3])
+    # Once around in two beats
+    a = TAU * f / LOOP * 4 + slide
+    i, j = (c.xs - x), (c.ys - y) * 2.7
+    d = np.hypot(i, j)
+    turn = np.cos(2 * (np.arctan2(j, i) - a))
+    vinyl = d <= 14.5
+    fill(c, vinyl, TAR, 0.1 + 0.1 * (np.floor(d / 1.6) % 2) + 0.42 * (turn > 0.84))
+    fill(c, d <= 5, NEON, np.where(np.cos(np.arctan2(j, i) - a) > 0, 0.66, 0.34), None)
+    c.dot(x, y, INK)
+    # The arm of it
+    c.line(x + 16, y - 5, x + 15, y + 1, SILVER[3])
+    c.line(x + 15, y + 1, x + 10, y + 3, SILVER[2])
+    c.dot(x + 9, y + 3, NEON[1])
+    c.dot(x + 16, y - 5, SILVER[1])
+    c.dot(x + 17, y - 5, SILVER[2])
+
+
+def scythe(c, pole, f):
+    """Black, and sharp enough to split a beat. It comes apart in the middle, but nobody has to know that yet."""
+    (x0, y0), (x, y) = pole
+    mask, across, far = stroke(c, [(x0, y0, 1.3), (x, y, 1.3)])
+    cord = ramp('2f1140 5d2878 9a4fbf')
+    fill(c, mask, MOON_STEEL, 0.5 - 0.34 * across)
+    fill(c, mask & (far < 0.52), cord, 0.3 - 0.3 * across + 0.5 * (np.floor(far * 27 + across * 0.4) % 2), None)
+    c.px[mask & (np.abs(far - 0.53) < 0.014)] = MOON_STEEL[5]
+    c.px[mask & (np.abs(far - 0.56) < 0.014)] = NEON[1]
+    edge = round_about([(x + a, y + b) for a, b in ((-25, 27), (-20.5, 17), (-15, 10.5), (-8, 7), (0, 6.5), (5, 5.5))], False, 9)
+    back = round_about([(x + a, y + b) for a, b in ((4, -1), (1, -4.6), (-7, -5.6), (-15, -2.4), (-21, 5), (-24.6, 14), (-25, 27))], False, 9)
+    blade = inside(c, edge + back, False)
+    away = np.min([np.hypot(c.xs - a, c.ys - b) for a, b in edge], 0)
+    c.light(np.clip(1 - away / 9, 0, 1) * (0.7 + 0.1 * wave(f, 2)), LILAC[3], (0.14, 0.3, 0.46))
+    fill(c, blade, MOON_STEEL, 0.7 - 0.05 * away + 0.16 * (np.abs(away - 5) < 0.6))
+    rims(c, blade, None, MOON_STEEL[4], 0.8)
+    fill(c, blade & (away < 2.3), LILAC, 0.62 + 0.3 * (away < 1.2), None)
+    # It catches the light twice a loop.
+    at = int(f / LOOP * 2 % 1 * 3 * len(edge))
+    if at < len(edge):
+        c.px[blade & (away < 4) & (np.hypot(c.xs - edge[at][0], c.ys - edge[at][1]) < 3)] = rgb('ffffff')
+    # What holds it
+    collar, across, far = stroke(c, [(x + 2, y + 6.5, 2.2), (x - 0.6, y - 2, 2.2)])
+    fill(c, collar, MOON_STEEL, 0.62 - 0.3 * across)
+    fill(c, collar & (np.abs(far - 0.45) < 0.12), NEON, 0.35, None)
+
+
+# 17 wide. The liner has seen better hours, one brow is up, and one corner of the mouth is already winning.
+NIGHTSHADE_FACE = [
+    '.233333444443332.',
+    '23333344444444332',
+    '23333444444444433',
+    '23333444444444433',
+    '233334444444bbb33',
+    '23bb344443bb444b3',
+    '2333bbb4443444433',
+    '23EEEE344443EEEE3',
+    'KEKKKKE444EKKKKEK',
+    '3KKKKKK444KKKKKK3',
+    '2KWGHWK343KWGHWK3',
+    '23EAAWE345EWAAE43',
+    '223EEE33453EEE443',
+    '22333333455433443',
+    '.2333333355334443',
+    '.223333312134443.',
+    '.2233333333333K3.',
+    '..2233LMMLMMKK3..',
+    '..222KKKKKKK333..',
+    '...223MmllM333...',
+    '....223MMM333....',
+    '.....22333332....',
+    '......222222.....',
+]
+
+# Her eyes: open, half shut, shut, and looking at the record. From the wing of the liner down to what has run.
+NIGHTSHADE_EYES = [
+    NIGHTSHADE_FACE[8:12],
+    ['KEKKKKE444EKKKKEK', '3KKKKKK444KKKKKK3', '2KKKKKK343KKKKKK3', '23EAAWE345EWAAE43'],
+    ['3eEEEEe444eEEEEe3', '3eeEEee444eeEEee3', '2KeeeeK343KeeeeK3', '23KKKKe345eKKKK43'],
+    ['KEKKKKE444EKKKKEK', '3KKKKKK444KKKKKK3', '2KWWGHK343KWWGHK3', '23EWAAE345EEWAAE3'],
+]
+
+# The first holds on, the second keeps a record from turning too early.
+NIGHTSHADE_HANDS = [
+    '...kkkkk..',
+    '.kk4443k..',
+    'kSG2444kk.',
+    'kGGkkkk43k',
+    'kGGg4443kk',
+    'kSGgkkkkk.',
+    'kGGg4443k.',
+    'kGggkkkkk.',
+    '.kgg4433k.',
+    '..kkkkkk..',
+], [
+    '..kkkk.......',
+    '.kGGGGkkkk...',
+    'kGGSGGg444kk.',
+    'kGGGGGg3444Nk',
+    '.kGGSG34kkkk.',
+    '..kgGg3444Nk.',
+    '...kk34kkkk..',
+    '..k444k344Nk.',
+    '..kNkk.kkkk..',
+    '...k.........',
+]
+
+
+def nightshade(c, x, y, f):
+    """From the knot in her hair to the chain on her belt. The hall lights her from the right, in pink. y is the top of the picture she stands in."""
+    t = f % LOOP
+    now, k = beat(t)
+    sway, breath = wave(f), 1 if t % 40 in range(12, 32) else 0
+    low = y + 3
+    up = low - breath
+    at = lambda *points: [(x + p[0], up + p[1]) + tuple(p[2:]) for p in points]
+    down = lambda *points: [(x + p[0], low + p[1]) + tuple(p[2:]) for p in points]
+    u, j = c.xs - x, c.ys - up
+    pink, violet = mix(NEON[1], NEON[2], 0.3), LILAC[3]
+    # Her head keeps the time.
+    head = up + (1 if k < 0.35 else 0)
+
+    # The ponytail: straight up, and then a long way down
+    swing = lambda q: (2.2 * sway + 0.9 * wave(f, 8, -q * 0.012)) * max(0, q - 8) / 40
+    tail = round_about([(x + p + swing(q), head + q, w) for p, q, w in ((2, 8, 2.2), (5, 3, 3.4), (12, 1.5, 4.6), (19.5, 6, 5.6), (24, 15, 6.2), (26, 26, 6), (26, 37, 5), (24.5, 46, 3.4), (22.5, 54, 0.8))], False, 5)
+    mask, over, far = stroke(c, tail)
+    strands = 0.46 + 0.2 * np.sin(over * 7 + far * 9) + 0.14 * np.sin(over * 15 + 1) - 0.16 * over * (far > 0.3) + 0.1 * (far < 0.35)
+    fill(c, mask, BERRY, strands)
+    fill(c, mask & (np.abs(over + 0.28 - 0.25 * np.sin(far * 8)) < 0.17) & (far > 0.16), NEON[:3], 0.3 + 0.5 * np.sin(far * 16) ** 2, None)
+    rims(c, mask, pink, violet, 0.6)
+
+    # The coat, as far as it is behind her
+    tails = inside(c, down((-9, 56), (-13, 64), (-18, 72), (-21, 84), (21, 84), (18, 72), (13, 64), (9, 56)))
+    fill(c, tails, PATENT, 0.22 + 0.22 * np.sin(u * 0.85 + 0.6) + 0.006 * u)
+    # Tartan, and a belt with a chain that is not attached to anything
+    hips = inside(c, down((-7, 57), (-10, 65), (-11, 84), (11, 84), (10, 65), (7, 57)))
+    plaid = ramp('1b0f26 2a1838 46285c 7d2c66 cf4a90')
+    lines = (np.floor(u + 40) % 5 == 0).astype(int) + (np.floor(c.ys - low) % 5 == 1)
+    fill(c, hips, plaid, 0.3 + 0.26 * lines + 0.004 * u, None)
+
+    # Neck and shoulders
+    fill(c, inside(c, at((-3.6, 28), (-3.8, 36), (-10, 40), (-10, 47), (10, 47), (10, 40), (3.8, 36), (3.6, 28)), False), SALLOW, 0.62 + 0.012 * u - 0.5 * np.exp(-((j - 37) / 1.9) ** 2) * (np.abs(u) < 4.5), None)
+    for side in (-1, 1):
+        c.line(x + side * 2, up + 41, x + side * 7, up + 39, SALLOW[2])
+    # The corset
+    body = inside(c, at((-2, 44), (-6, 42), (-10.5, 43), (-11.4, 46.5), (-10, 50), (-7.4, 56), (-7.4, 60), (0, 63), (7.4, 60), (7.4, 56), (10, 50), (11.4, 46.5), (10.5, 43), (6, 42), (2, 44)))
+    fill(c, body, BROCADE, 0.4 + 0.016 * u + 0.34 * np.exp(-((np.abs(u) - 5) / 3.4) ** 2 - ((j - 45) / 2.6) ** 2) - 0.24 * np.exp(-((j - 49.6) / 1.3) ** 2) + 0.14 * (j > 51) * (np.floor(np.abs(u) + 0.5) % 3 == 0))
+    for i in range(-10, 11):
+        c.dot(x + i, up + 43 + round(0.05 * (abs(i) - 6) ** 2 * (abs(i) < 6) - 0.4), BROCADE[6] if i % 2 else PATENT[0])
+    for q in range(45, 61):
+        for i in (-1, 0, 1):
+            c.dot(x + i, up + q, PATENT[0])
+        c.dot(x + (0, 1, 0, -1)[q % 4], up + q, SILVER[3])
+        if q % 2:
+            c.dot(x + (-1 if q % 4 == 1 else 1), up + q, SILVER[2])
+
+    # The front of the coat, open. Patent leather: what it does not swallow it throws back.
+    def leather(mask, v):
+        fill(c, mask, PATENT, v)
+        rims(c, mask, pink, violet, 0.7)
+
+    for side in (-1, 1):
+        panel = inside(c, [(x + side * a, up + b) for a, b in ((4.5, 36), (10, 38), (17, 41), (17.5, 47), (13.5, 53), (10, 58), (13, 64), (18, 72), (20, 84), (12, 84), (10, 72), (7.8, 63), (7, 57.5), (9.4, 51.5), (11, 46.5), (9, 42), (6, 39.5))], False)
+        bend = np.abs(u) - np.interp(c.ys - up, (36, 46, 58, 72, 84), (8, 13.5, 8.6, 13.5, 16))
+        leather(panel, 0.38 + 0.38 * np.exp(-((bend + 0.4) / 0.9) ** 2) + 0.12 * (bend < -2) + 0.03 * side)
+    belt = inside(c, down((-7.6, 59.4), (-8.4, 62.6), (8.4, 62.6), (7.6, 59.4)), False)
+    fill(c, belt, PATENT, 0.2)
+    for i in range(-7, 8, 2):
+        c.dot(x + i, low + 61, SILVER[2])
+    for a, b, tone in ((-1, 60, 3), (0, 60, 3), (1, 60, 2), (-1, 61, 3), (1, 61, 2), (-1, 62, 2), (0, 62, 2), (1, 62, 1)):
+        c.dot(x + a, low + b, SILVER[tone])
+    for i in range(13):
+        c.dot(x - 8 + i, low + 63 + 4.6 * math.sin(i / 12 * math.pi) + 0.3 * sway, SILVER[3 if i % 2 else 1])
+
+    def sleeve(points, facing):
+        mask, across, far = stroke(c, points)
+        leather(mask, 0.42 - 0.24 * across * facing + 0.44 * (np.abs(across * facing + 0.42) < 0.2))
+
+    # One hand keeps hold of the scythe, the other is on the record. Every fourth beat it cannot help itself.
+    slide = math.sin(TAU * 2 * k) if now % 4 == 3 else 0
+    decks(c, x + 46, low + 60, f, slide)
+    sleeve(at((-17, 43.5, 4.6), (-22.5, 51, 4)) + down((-25, 57, 3.7), (-23, 60.5, 3.5), (-17, 61.5, 3.1)), -1)
+    sleeve(at((17, 43.5, 4.6), (22.5, 51, 4)) + down((26, 54.5, 3.7)), 1)
+    # Cuffs, turned back
+    for (x0, y0), (x1, y1) in (down((-23.5, 57.6), (-17, 61)), down((24, 53), (31, 56.4))):
+        long = math.hypot(x1 - x0, y1 - y0)
+        dx, dy = (x1 - x0) / long, (y1 - y0) / long
+        leather(inside(c, [(x0 + dy * 5.2, y0 - dx * 5.2), (x1 + dy * 3.8, y1 - dx * 3.8), (x1 - dy * 3.8, y1 + dx * 3.8), (x0 - dy * 5.2, y0 + dx * 5.2)], False), 0.54 - 0.05 * ((c.xs - x0) * dx + (c.ys - y0) * dy))
+        c.line(x0 + dy * 4.6, y0 - dx * 4.6, x0 - dy * 4.6, y0 + dx * 4.6, PATENT[5])
+    # Over her shoulder, where other people wear a bag
+    scythe(c, [(x - 5, low + 82), (x - 30, low + 3)], f)
+    # Three studs on either side, as is the law
+    for side in (-1, 1):
+        for n in range(3):
+            c.dot(x + side * (14 + n * 2.6), up + 40 + n * 1.3, SILVER[3])
+            c.dot(x + side * (14 + n * 2.6), up + 41 + n * 1.3, SILVER[1])
+    # A collar that stands up, lined with plum
+    for side in (-1, 1):
+        flap = inside(c, [(x + side * a, up + b) for a, b in ((4, 41), (5.4, 35), (11.5, 29.5), (14, 33), (13, 39), (8, 43))], False)
+        fill(c, flap, BROCADE[:4], 0.5 - 0.06 * (np.abs(u) - 8))
+        rims(c, flap, PATENT[5], PATENT[5], 0.9)
+
+    # Her head. Shaved on one side, for the summer. That was nine winters ago.
+    skull = inside(c, [(x + a, head + b) for a, b in ((-9.5, 20), (-10.5, 13), (-8, 7), (0, 4.5), (7, 6), (11, 11), (11.8, 18), (9.6, 26), (-7, 28))])
+    fill(c, skull, [mix(SALLOW[2], BERRY[1], k) for k in (0.78, 0.62, 0.4)], 0.2 + 0.5 * ((c.xs + c.ys * 2) % 4 == 0) + 0.02 * (c.ys - head - 14))
+    tones = {str(i): SALLOW[i] for i in range(6)} | {'b': BERRY[1], 'K': rgb('160a1a'), 'E': rgb('8d5b7c'), 'e': rgb('b08291'), 'W': rgb('fff6f2'), 'A': rgb('ffb52e'), 'G': rgb('c8701a'), 'H': rgb('fff0b0'), 'L': rgb('7a1f55'), 'M': rgb('5c1444'), 'm': rgb('8f2f66'), 'l': rgb('c76a9a')}
+    look = 1 if t in (14, 17, 42, 45) else 2 if t in (15, 16, 43, 44) else 3 if 22 <= t < 42 else 0
+    wink = 1 if t in (61, 67) else 2 if 61 < t < 67 else look
+    c.art(x - 9, head + 14, NIGHTSHADE_FACE, tones)
+    c.art(x - 9, head + 22, [a[:8] + b[8:] for a, b in zip(NIGHTSHADE_EYES[look], NIGHTSHADE_EYES[wink])], tones)
+    for q in range(28, 34):
+        c.dot(x + 6 - (q > 30), head + q, pink, 0.35)
+    c.art(x + 8, head + 20, ('.kkk.', 'k443k', 'k424S', 'k32Sk', '.k3k.', '.kSk.', '..S..'), {'k': INK, 'S': SILVER[3], '4': SALLOW[3], '3': SALLOW[2], '2': SALLOW[1]})
+
+    # All the rest is combed back, except for what has never listened.
+    def hair(points, v):
+        mask = inside(c, [(x + a, head + b) for a, b in points])
+        fill(c, mask, BERRY, v)
+        rims(c, mask, BERRY[5], BERRY[5], 0.5)
+        return mask
+
+    turn = np.arctan2(c.ys - head - 5, c.xs - x - 3)
+    hair(((-10.5, 22), (-11.5, 13), (-9, 6.5), (-3, 3.4), (3, 3), (8, 5), (11, 9.5), (8.5, 12.5), (3, 13), (-5, 17), (-8, 24)), 0.44 + 0.24 * np.sin(turn * 13) + 0.1 * np.sin(turn * 29))
+    sweep = np.hypot((c.xs - x - 12) * 0.8, c.ys - head - 30)
+    bangs = hair(((6, 8.5), (8.5, 12), (5, 14.5), (0, 16), (-5, 18.2), (-8, 22), (-9, 28), (-8.4, 36), (-9.2, 43), (-11.6, 48), (-13.4, 41), (-13.2, 32), (-12.6, 22), (-10.5, 13), (-3, 8.5)), 0.5 + 0.24 * np.sin(sweep * 1.9) - 0.006 * (c.ys - head - 14))
+    fill(c, bangs & (np.abs(sweep - 20.6) < 1.1), NEON[:3], 0.5 + 0.3 * np.sin(c.ys * 0.5), None)
+    knot, across, far = stroke(c, [(x + 0.4, head + 7, 2), (x + 5.6, head + 4.6, 2)])
+    fill(c, knot, PATENT, 0.55 - 0.3 * across)
+    fill(c, knot & (np.abs(across) < 0.4), SILVER, 0.4 + 0.5 * (np.floor(c.xs) % 2 == 0), None)
+
+    # Gloves, for a better grip. Without fingers: how else would anybody see the nail polish?
+    tones = {str(i): SALLOW[i] for i in range(6)} | {'k': INK, 'g': PATENT[2], 'G': PATENT[4], 'S': SILVER[3], 'N': NEON[0]}
+    c.art(x - 17, low + 56, NIGHTSHADE_HANDS[0], tones)
+    c.art(x + 31 + round(1.4 * slide), low + 52, NIGHTSHADE_HANDS[1], tones)
+
+
+def platforms(c, x, base, f):
+    """Everybody asks about them. They are not for sale."""
+    now, k = beat(f)
+    hop = base - (1 if k < 0.2 else 0)
+
+    def boot(x, v):
+        """Seen from the side. x is the ankle."""
+        at = lambda *points: [(x + a, hop + b) for a, b in points]
+        i, j = c.xs - x, c.ys - hop
+        leather = inside(c, at((-6.4, -38), (6.4, -38), (6.6, -31), (5.6, -23), (6.4, -15), (7.4, -9), (-15, -9), (-16, -13), (-13.6, -16.6), (-9, -18), (-6, -20.4), (-5, -25), (-6.2, -32)), False)
+        shine = np.exp(-((i + 3.4) / 1.1) ** 2) * (j < -17) + 1.2 * np.exp(-((i + 11) / 2.4) ** 2 - ((j + 14.6) / 1.2) ** 2)
+        fill(c, leather, PATENT, v + 0.55 * shine + 0.16 * np.exp(-((i - 3) / 1) ** 2) * (j < -12) - 0.012 * i)
+        rims(c, leather, NEON[1], LILAC[3], 0.7)
+        opening = (i / 6.6) ** 2 + ((j + 38) / 1.9) ** 2 <= 1
+        fill(c, opening, BROCADE[:5], 0.5 + 0.06 * i)
+        # Two buckles would have been enough.
+        for n, (y, left, right, b) in enumerate(((-34, -6, 6, -1), (-30, -6, 6, -1), (-26, -5, 5, 0), (-22, -5, 5, 0), (-17, -9, 6, -2))):
+            c.line(x + left, hop + y, x + right, hop + y, PATENT[4])
+            c.line(x + left, hop + y + 1, x + right, hop + y + 1, PATENT[0])
+            lit = (now + n) % 5 == 0
+            c.art(x + b, hop + y - 1, ('SSs', 'SkD', 'sDD'), {'S': SILVER[3], 's': SILVER[3 if lit else 2], 'D': SILVER[2 if lit else 1], 'k': INK})
+        # The soles, and the light in them
+        sole = inside(c, at((-17, -8.6), (8, -8.6), (8.4, 0.4), (1.4, 0.4), (-1, -3), (-4.6, -3), (-6.4, 0.4), (-15, 0.4), (-17.4, -4)), False)
+        fill(c, sole, PATENT, 0.3 + 0.25 * (j < -7) - 0.16 * (j > -3) + 0.14 * (np.floor(i) % 3 == 0) * (j > -3))
+        for a in range(-17, 9):
+            c.dot(x + a, hop - 6, NEON[2 if k < 0.5 else 1])
+            c.dot(x + a, hop - 5, NEON[1 if k < 0.5 else 0])
+
+    c.halo(x, hop - 20, 32, NEON[1], 0.6 + 0.2 * (k < 0.35), (0.1, 0.2, 0.32))
+    boot(x + 13, 0.24)
+    boot(x - 2, 0.34)
+
+
+def club(f):
+    """Her banner: what she keeps under the ground, she herself, and what she is known for."""
+    c = Canvas(256, HIGH)
+    n = int(f)
+    k = beat(n)[1]
+    hall(c, n)
+    stage(c, n)
+    # Two lights that have been looking for somebody all night
+    for side, hue in ((-1, CYAN[4]), (1, PINK[4])):
+        a = math.pi / 2 + side * (0.35 + 0.4 * wave(f, 2, 0.1 * side))
+        off = np.abs(np.arctan2(c.ys + 6, c.xs - FAR[0] - side * 34) - a)
+        for wide in (0.13, 0.08):
+            c.px[off < wide] = mix(c.px[off < wide], hue, 0.13)
+    c.halo(54, 34, 46, LILAC[2], 0.8, (0.12, 0.26, 0.4))
+    neon(c, 7, 46, 'boot', 0.6 if k < 0.6 else 0.3)
+    nightshade(c, 58, 1, n)
+    for x in (211, 229):
+        speaker(c, x, 60, 18, max(0, 1 - k * 2.2))
+    platforms(c, 228, 59, n)
+    return framed(c)
 
 
 # ---- Making files of it
@@ -2108,14 +2605,18 @@ def main(what):
         for path in (os.path.join(RES, 'tilldeath_icon.png'), os.path.join(RES, 'assets', 'tilldeath', 'icon.png')):
             print(os.path.basename(path), still(frames[70], 2, path, shape))
     if 'headings' in what:
-        for name, (text, left, right) in HEADINGS.items():
-            print(name, moving([heading(f, text, left, right) for f in range(BEATS)], 3, os.path.join(OUT, 'headings', name + '.gif'), 120, strip_shape(*STRIP)))
+        for name, strip in HEADINGS.items():
+            print(name, moving([heading(f, *strip) for f in range(BEATS)], 3, os.path.join(OUT, 'headings', name + '.gif'), 120, strip_shape(*STRIP)))
         print('divider', moving_clear([divider(f) for f in range(BEATS * 2)], 3, os.path.join(OUT, 'divider.gif'), 100))
     if 'garden' in what:
         frames, frame = [greenhouse(f / 2) for f in range(LOOP * 2)], strip_shape(256, HIGH)
         print('greenhouse.gif', moving(frames, 4, os.path.join(OUT, 'greenhouse.gif'), 50, frame))
         print('greenhouse.png', still(frames[10], 4, os.path.join(OUT, 'greenhouse.png'), frame))
+    if 'club' in what:
+        frames, frame = [club(f / 2) for f in range(LOOP * 2)], strip_shape(256, HIGH)
+        print('club.gif', moving(frames, 4, os.path.join(OUT, 'club.gif'), 50, frame))
+        print('club.png', still(frames[100], 4, os.path.join(OUT, 'club.png'), frame))
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or ['banner', 'logo', 'headings', 'garden'])
+    main(sys.argv[1:] or ['banner', 'logo', 'headings', 'garden', 'club'])
