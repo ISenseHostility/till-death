@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 
 /** Whatever they cut, withers. Used in the air, they plant a ring of roses around whoever holds them. */
 public class FloristsShears extends Blade {
-	private static final int ROSES = 14;
+	private static final int AWAY = 3;
 
 	public FloristsShears(Item.Properties properties) {
 		super(properties, 3, -2.2F);
@@ -31,9 +31,12 @@ public class FloristsShears extends Blade {
 		player.playSound(Noises.SNIP, 1, 0.9F);
 		this.rest(player, held, 200);
 		if (level instanceof ServerLevel server) {
-			for (int i = 0; i < ROSES; i++) {
-				double angle = i * Math.PI * 2 / ROSES;
-				CreepingRose.sow(server, player.position().add(Math.cos(angle) * 2.8, 0, Math.sin(angle) * 2.8), true);
+			for (int x = -AWAY; x <= AWAY; x++) {
+				for (int z = -AWAY; z <= AWAY; z++) {
+					if (Math.round(Math.hypot(x, z)) == AWAY) {
+						CreepingRose.sow(server, player.position().add(x, 0, z), true);
+					}
+				}
 			}
 			Game.wear(held, player, hand);
 		}

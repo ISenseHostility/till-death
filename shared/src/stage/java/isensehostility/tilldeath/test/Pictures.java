@@ -229,6 +229,10 @@ final class Pictures {
 		if (this.church == null) {
 			return;
 		}
+		if (which.endsWith("readme")) {
+			this.brochure();
+			return;
+		}
 		String name = "garden" + (number > 0 ? number : "") + "-";
 		this.shoot(name + "front", this.in(-1, 5, -17), this.in(0, 6, 8));
 		this.shoot(name + "corner", this.in(-21, 11, -9), this.in(0, 6, 16));
@@ -247,6 +251,58 @@ final class Pictures {
 		this.shoot(name + "table", this.in(1.6, 3, 37.5), this.in(-0.3, 1.5, 40));
 		this.shoot(name + "herself", this.in(1.2, 2.9, 20.8), this.in(3.2, 2, 24.2));
 		this.florist();
+	}
+
+	/** Those that are on the front page. */
+	private void brochure() {
+		this.wanted = name -> true;
+		this.width = 1600;
+		this.height = 900;
+		this.zoom(60);
+		this.shoot("readme-greenhouse-1", this.in(-23, 10, -12), this.in(1, 7, 16));
+		this.shoot("readme-greenhouse-2", this.in(-28, 8, 4), this.in(0, 7, 20));
+		this.shoot("readme-greenhouse-3", this.in(24, 12, -10), this.in(-1, 6, 17));
+		this.shoot("readme-greenhouse-4", this.in(-13, 4, -14), this.in(1, 7, 12));
+		this.zoom(72);
+		this.shoot("readme-dome-1", this.in(-3.5, 3.4, 11.5), this.in(1.5, 4.6, 24));
+		this.shoot("readme-dome-2", this.in(0, 3.2, 9), this.in(0, 5, 24));
+		this.shoot("readme-dome-3", this.in(7.5, 5.5, 13.5), this.in(-2, 3.2, 24));
+
+		Vec3 stands = this.in(0, 1, 22);
+		Vec3 front = this.in(0.9, 2.5, 17.3);
+		this.test.go(this.in(0, 5, 20));
+		this.clear();
+		this.summon("florist", stands, front, "");
+		this.zoom(36);
+		this.does(Florist.Doing.STALKING);
+		this.test.stage.waitTicks(20);
+		this.shoot("readme-florist-1", front, stands.add(0, 1.3, 0));
+		this.shoot("readme-florist-2", this.in(0.7, 2.9, 18.6), stands.add(0, 1.65, 0));
+		this.moment("readme-florist-3", Florist.Doing.RISING, 36, this.in(-0.9, 2.3, 16.4), stands);
+		this.moment("readme-florist-4", Florist.Doing.LUNGING, 16, this.in(-2.4, 2.3, 17.2), stands);
+		this.moment("readme-florist-5", Florist.Doing.TWIRLING, 24, this.in(0.5, 2.5, 16), stands);
+		this.does(Florist.Doing.TENDING);
+		this.test.stage.waitTicks(20);
+		this.shoot("readme-florist-6", front, stands.add(0, 1.3, 0));
+		this.clear();
+
+		this.zoom(33);
+		this.stall();
+		this.shoot("readme-stall-1", this.in(-1.1, 2.7, 17.4), this.in(0, 1.9, 22.4));
+		this.shoot("readme-stall-2", this.in(1.4, 2.6, 17.6), this.in(0, 1.9, 22.4));
+		this.shoot("readme-stall-3", this.in(-2.9, 2.7, 18.6), this.in(0, 1.9, 22.6));
+		this.clear();
+		this.zoom(70);
+		this.width = 1280;
+		this.height = 720;
+	}
+
+	/** Her shop, in the middle of the dome, and her behind it. */
+	private void stall() {
+		BlockPos stall = this.church.pos(0, 1, 22);
+		this.test.command("setblock %d %d %d tilldeath:flower_stall[facing=%s]", stall.getX(), stall.getY(), stall.getZ(), new String[] {"north", "east", "south", "west"}[Math.floorMod(Math.round((this.church.yaw() - 180) / 90), 4)]);
+		this.test.ask(level -> Florist.hire(level, stall, level.getBlockState(stall).getValue(FlowerStall.FACING), null));
+		this.test.stage.waitTicks(40);
 	}
 
 	private void does(Florist.Doing doing) {
@@ -304,12 +360,8 @@ final class Pictures {
 			this.test.command("setblock %d %d %d minecraft:air", at.getX(), at.getY(), at.getZ());
 		}
 
-		// Her shop
-		BlockPos stall = this.church.pos(0, 1, 22);
-		this.test.command("setblock %d %d %d tilldeath:flower_stall[facing=%s]", stall.getX(), stall.getY(), stall.getZ(), new String[] {"north", "east", "south", "west"}[Math.floorMod(Math.round((this.church.yaw() - 180) / 90), 4)]);
-		this.test.ask(level -> Florist.hire(level, stall, level.getBlockState(stall).getValue(FlowerStall.FACING), null));
-		this.test.stage.waitTicks(40);
-		this.shoot("stall", this.in(0.9, 2.7, 18.6), this.in(0, 2.1, 22.4));
+		this.stall();
+		this.shoot("stall", this.in(-0.7, 2.6, 18.9), this.in(0, 2, 22.4));
 		this.shoot("stall-side", this.in(3.2, 2.7, 20.4), this.in(0, 2, 22.4));
 		this.clear();
 	}

@@ -68,7 +68,7 @@ public class BeastRenderer<T extends Beast & Motion.Maker> extends MobRenderer<T
 
 		private Glow(RenderLayerParent<BeastState, BeastModel> parent, List<String> glows) {
 			super(parent);
-			this.glows = glows.stream().map(glow -> RenderTypes.eyes(Game.id("textures/entity/" + (glow.isEmpty() ? "none" : glow) + ".png"))).toList();
+			this.glows = glows.stream().map(glow -> RenderTypes.eyes(Game.id("textures/entity/" + (glow.isEmpty() ? "none" : glow + "_lit") + ".png"))).toList();
 		}
 
 		@Override

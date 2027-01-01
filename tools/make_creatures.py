@@ -17,6 +17,7 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHAPES = ROOT / "shared/src/client/java/isensehostility/tilldeath/client/Shapes.java"
 OUT = ROOT / "shared/src/main/resources/assets/tilldeath/textures/entity"
+LIT = ROOT / "26.x/common/src/client/resources/assets/tilldeath/textures/entity"
 SIZE = 128
 
 
@@ -201,6 +202,19 @@ def paint_veil(sheet, folds, lace, light):
     for part, above in (("veil", 0), ("drape", 8)):
         sheet.paint(part + "_back", 0, cloth(False, above))
         sheet.paint(part + "_left", 0, cloth(True, above))
+
+
+def lit(name):
+    """Older versions add what shines to what is below it. 26.x paints it over, so there it has to be the sum already."""
+    skin, shines = (Image.open(OUT / (file + ".png")).convert("RGBA") for file in (name, name + "_eyes"))
+    sums = Image.new("RGBA", skin.size)
+    for x in range(skin.width):
+        for y in range(skin.height):
+            glow = shines.getpixel((x, y))
+            if glow[3]:
+                sums.putpixel((x, y), tuple(min(255, round(a * 0.85) + b) for a, b in zip(skin.getpixel((x, y))[:3], glow)) + (255,))
+    LIT.mkdir(parents=True, exist_ok=True)
+    sums.save(LIT / (name + "_eyes_lit.png"), optimize=True)
 
 
 # ---- The Widow
@@ -470,6 +484,7 @@ def widow():
     eyes.paint("head", 0, lambda s: rgb("38050f") if s.face == "front" and s.i in (2, 5) and s.j == 4 else None)
     eyes.paint("bat", 0, lambda s: rgb("d01c38") if s.face == "front" and s.y == 1 and s.x != 1 else None)
     eyes.save("widow_eyes")
+    lit("widow")
 
 
 # ---- The Organist
@@ -1010,6 +1025,7 @@ def florist():
     for name, rows in roses.items():
         eyes.paint(name, 0, bloom([["T" if c == "T" else "." for c in row] for row in rows], {"T": rgb("16564d"), ".": None}))
     eyes.save("florist_eyes")
+    lit("florist")
 
 
 def main():

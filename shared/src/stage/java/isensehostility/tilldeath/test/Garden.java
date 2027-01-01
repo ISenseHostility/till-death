@@ -762,24 +762,25 @@ final class Garden {
 		this.test.ask(level -> {
 			husk.removeAllEffects();
 			husk.setHealth(20);
-			// What does not move by itself does not notice where it stands, either.
-			husk.setNoAi(false);
-			Props.put(husk, this.stage.add(0, 0, 2.8));
+			// The blow still carries it off otherwise, right over the ring.
+			husk.setDeltaMovement(Vec3.ZERO);
+			Props.put(husk, this.stage.add(0, 0, 3));
 			return null;
 		});
 		this.use();
 		this.test.stage.waitTicks(3);
 		int planted = this.roses().size();
-		check(planted >= 10, "they plant %d roses around whoever holds them", planted);
+		check(planted == 16, "they plant %d roses around whoever holds them", planted);
 		check(this.test.askPlayer(player -> Props.isResting(player, player.getMainHandItem())), "and then have to rest");
 		int withers = this.test.waitUntil(level -> husk.getActiveEffects().stream().anyMatch(effect -> effect.getDescriptionId().equals("effect.minecraft.wither")), 80);
-		check(withers >= 10, "which others do not like, after %d ticks", withers);
+		Vec3 stood = this.test.ask(level -> husk.position().subtract(this.stage));
+		check(withers >= 10, "which others do not like, after %d ticks, %.1f blocks away", withers, stood.length());
 		this.test.ask(level -> {
 			husk.discard();
 			this.heal(DeathTest.player(level));
 			return null;
 		});
-		this.stand(0, 2.8);
+		this.stand(0, 3);
 		this.test.stage.waitTicks(20);
 		check(this.test.askPlayer(player -> !Props.has(player, "wither") && player.getHealth() == 20), "but they know their friends");
 		int gone = this.test.waitUntil(level -> this.roses().isEmpty(), 500);

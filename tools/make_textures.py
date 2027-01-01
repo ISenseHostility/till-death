@@ -1116,9 +1116,9 @@ def items():
 
 # ---- The greenhouse
 
-IRON = ramp("15161b", "1a1c22", "20232a", "272b33", "2f343d")
-IRON_EDGE = rgb("5b6570")
-IRON_DEEP = rgb("0d0e12")
+IRON = ramp("1b1d24", "22252e", "2a2e39", "343945", "3f4653")
+IRON_EDGE = rgb("6b7683")
+IRON_DEEP = rgb("111319")
 
 
 def hammered(x, y, noise, dice, by=0):
@@ -1143,7 +1143,7 @@ def greenhouse():
 
     block("wrought_iron", plate)
 
-    bar, lit, pale, faint = rgb("1b1e24"), rgb("343a44"), rgb("a9dccf"), rgb("7fbfb1")
+    bar, lit, pale, faint = rgb("23272f"), rgb("414955"), rgb("a9dccf"), rgb("7fbfb1")
 
     def pane(x, y, noise, dice, shines=True):
         if x in (0, 15) or y in (0, 15):
@@ -1709,7 +1709,7 @@ def flower_stall():
     rose(m, 13, 19.5, 12, ("x", 22.5))
     bucket(3, 15, 10, "bleeding_heart", 3)
 
-    # The awning: a flat part, a part that slopes, and a hem all around
+    # The awning: a flat part, a part that slopes, and a hem all around. Nothing of it may hide her face.
     dark, light = rgb("1d1b24"), blend(SOUL["m"], SOUL["d"], 0.2)
 
     def cloth(p):
@@ -1726,8 +1726,8 @@ def flower_stall():
         return light if lit else dark
 
     m.box((-2, 31.5, 0.6), (18, 32, 8.6), cloth)
-    m.box((-2, 31.5, -4.4), (18, 32, 0.6), cloth, tilt=("x", -22.5, (8, 32, 0.6)))
-    m.box((-2, 27.9, -3.9), (18, 30, -3.9), hem, "north south")
+    m.box((-2, 31.5, -2), (18, 32, 0.6), cloth, tilt=("x", -22.5, (8, 32, 0.6)))
+    m.box((-2, 28.9, -1.7), (18, 31, -1.7), hem, "north south")
     for x in (-2, 18):
         m.box((x, 29.1, 0.6), (x, 31.5, 8.6), hem, "west east")
     m.box((-2, 29.1, 8.6), (18, 31.5, 8.6), hem, "north south")
@@ -1738,9 +1738,9 @@ def flower_stall():
             return wrought(p)
         return SOUL["w" if p.u == 1 and p.v == 2 else "l" if p.u == 1 or p.v == 2 else "m"]
 
-    m.box((12.7, 28.5, 1.7), (13.3, 31.7, 2.3), wrought, "north south west east")
-    m.box((12, 27.5, 1), (14, 28.5, 3), wrought, "north south west east up")
-    m.box((11.5, 23.5, 0.5), (14.5, 27.5, 3.5), lantern, shine=14, shaded=False)
+    m.box((16.2, 28.5, 1.7), (16.8, 31.7, 2.3), wrought, "north south west east")
+    m.box((15.5, 27.5, 1), (17.5, 28.5, 3), wrought, "north south west east up")
+    m.box((15, 23.5, 0.5), (18, 27.5, 3.5), lantern, shine=14, shaded=False)
     m.write(display=stood(32, -0.9, -2.6, 0.42), occluded=False)
 
 
