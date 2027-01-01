@@ -6,13 +6,19 @@ import isensehostility.tilldeath.land.GreenhousePiece;
 import isensehostility.tilldeath.land.Plot;
 import isensehostility.tilldeath.test.stage.Stage;
 import isensehostility.tilldeath.test.stage.StageWorld;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -63,7 +69,23 @@ public class DeathTest implements Stage.Script {
 				new Checks(this).run(Stage.PART);
 			}
 		}
+		if (!pictures) {
+			List<String> complaints = this.complaints();
+			check(complaints.isEmpty(), "the game had nothing to complain about: %d times, %s", complaints.size(), complaints.isEmpty() ? "nothing" : complaints.get(0));
+		}
 		report(failures == 0 ? "ALL GOOD" : failures + " FAILED");
+	}
+
+	/** The errors in the game's own log that are about this mod. */
+	private List<String> complaints() {
+		Path log = this.stage.computeOnClient(client -> client.gameDirectory.toPath().resolve("logs/latest.log"));
+		try (Stream<String> lines = Files.lines(log, StandardCharsets.UTF_8)) {
+			// Fabric says the one about data fixers of every creature that is not the game's own.
+			return lines.filter(line -> (line.contains("/ERROR]") || line.contains("/FATAL]")) && line.contains("tilldeath") || line.contains("at isensehostility.tilldeath"))
+					.filter(line -> !line.contains("No data fixer registered")).toList();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	// ---- What every part needs

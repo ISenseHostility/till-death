@@ -237,6 +237,10 @@ public final class Greenhouse {
 
 	/** Down to where the land begins. */
 	private void ground(int a, int d, boolean isSeen) {
+		if (!this.f.brush().holds(this.f.x(a, d), this.f.z(a, d))) {
+			// Not even a look: the land there may not be finished.
+			return;
+		}
 		for (int u = within(a, d) < 0 ? -2 : -1; u > -24; u--) {
 			BlockState there = this.f.get(a, u, d);
 			if (!there.isAir() && there.getFluidState().isEmpty() && !there.canBeReplaced()) {
