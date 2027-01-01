@@ -196,6 +196,12 @@ final class Duel {
 		});
 	}
 
+	/** The game needs a moment to notice that it has got dark. */
+	private void time(int time) {
+		this.test.command("time set %d", time);
+		this.test.stage.waitTicks(3);
+	}
+
 	private BlockState at(BlockPos pos) {
 		return this.test.ask(level -> level.getBlockState(pos));
 	}
@@ -251,7 +257,7 @@ final class Duel {
 
 		// Night
 		this.go(0, 25);
-		this.test.command("time set 18000");
+		this.time(18000);
 		int waited = this.until(one -> one.isOpen() && one.song() == Song.BELLADONNA, 40);
 		check(waited >= 0, "when it gets dark she opens, after %d ticks", waited);
 		this.test.stage.waitTicks(100);
@@ -648,7 +654,7 @@ final class Duel {
 		// Morning
 		this.test.command("gamemode spectator @a");
 		this.until(Nightshade::isLeaning, 400);
-		this.test.command("time set 3000");
+		this.time(3000);
 		this.test.stage.waitTicks(60);
 		check(this.of(one -> !one.isOpen() && one.song() == Song.SILENCE, false) && this.lit() == 0, "in the morning she closes: %d lights", this.lit());
 		this.test.command("kill @e[type=tilldeath:nightshade]");
@@ -683,7 +689,7 @@ final class Duel {
 
 	void home() {
 		this.test.command("gamemode spectator @a");
-		this.test.command("time set 3000");
+		this.time(3000);
 		this.stage = new Vec3(900.5, FLOOR, 900.5);
 		this.test.goTo(false, this.stage.add(0, 1, 0));
 		int waited = this.test.waitUntil(level -> level.hasChunk(58, 58) && level.hasChunk(54, 54) && level.isPositionEntityTicking(this.spot(-9, 0, -9)) && level.isPositionEntityTicking(this.spot(20, 0, 20)), 1200);
@@ -793,9 +799,9 @@ final class Duel {
 		this.test.hold(new ItemStack(Content.FLYER, 2));
 		String said = this.test.heard(() -> this.useOn(decks));
 		check(this.carried(Content.FLYER) == 2 && !said.isEmpty() && this.test.ask(this::her) == null, "by day nobody comes: %s", said);
-		this.test.command("time set 18000");
+		this.time(18000);
 		said = this.test.heard(() -> this.useOn(decks));
-		check(this.carried(Content.FLYER) == 2 && !said.isEmpty() && this.test.ask(this::her) == null, "and not without a floor: %s", said);
+		check(this.carried(Content.FLYER) == 2 && said.contains("dance") && this.test.ask(this::her) == null, "and not without a floor: %s", said);
 		this.fill(-4, -6, 4, 2, "tilldeath:dance_floor");
 		this.useOn(decks);
 		this.test.stage.waitTicks(3);
@@ -806,18 +812,24 @@ final class Duel {
 		this.clean();
 	}
 
+	/** People move on their own computer, so that is where it counts. */
+	private float step() {
+		return this.test.stage.<Float>computeOnClient(client -> client.player.maxUpStep());
+	}
+
 	private void boots() {
 		this.test.hold(new ItemStack(Content.PLATFORM_BOOTS));
-		float bare = this.test.askPlayer(player -> player.maxUpStep());
+		float bare = this.step();
 		this.use();
 		this.test.stage.waitTicks(3);
 		check(this.test.askPlayer(player -> player.getItemBySlot(EquipmentSlot.FEET).is(Content.PLATFORM_BOOTS)), "the boots go on with one click");
-		float step = this.test.askPlayer(player -> player.maxUpStep());
-		float seen = this.test.stage.computeOnClient(client -> client.player.maxUpStep());
-		this.sneak(true);
-		float careful = this.test.askPlayer(player -> player.maxUpStep());
-		this.sneak(false);
-		check(bare < 1 && step >= 1 && seen >= 1 && careful < 1, "whole blocks are %.1f steps now, %.1f before, %.1f for those who watch their step, and the client agrees: %.1f", step, bare, careful, seen);
+		float step = this.step();
+		this.test.stage.runOnClient(client -> client.options.keyShift.setDown(true));
+		this.test.stage.waitTicks(4);
+		float careful = this.step();
+		this.test.stage.runOnClient(client -> client.options.keyShift.setDown(false));
+		this.test.stage.waitTicks(4);
+		check(bare < 1 && step >= 1 && careful < 1, "a step is %.1f blocks high now, %.1f before, and %.1f for those who watch where they go", step, bare, careful);
 
 		Mob husk = this.husk(0, 3);
 		this.test.stage.waitTicks(20);
@@ -864,6 +876,7 @@ final class Duel {
 		lost = this.blow(husk, 6);
 		check(lost > 3, "but not for long: %.1f", lost);
 		this.test.stage.waitTicks(20);
+		this.stand(0, 0);
 		this.test.ask(level -> {
 			Props.put(husk, this.stage.add(0, 0, -2));
 			return null;
@@ -872,6 +885,7 @@ final class Duel {
 		this.test.stage.waitTicks(2);
 		lost = this.blow(husk, 6);
 		check(lost > 3, "nor against anybody behind: %.1f", lost);
+		this.stand(0, 0);
 		this.test.ask(level -> {
 			DeathTest.player(level).setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Content.SICKLE));
 			Props.put(husk, this.stage.add(0, 0, 2));
@@ -894,10 +908,10 @@ final class Duel {
 	private void night() {
 		this.stand(0, 0);
 		this.test.hold(new ItemStack(Content.PHONE_NUMBER, 3));
-		this.test.command("time set 3000");
+		this.time(3000);
 		String said = this.test.heard(this::use);
 		check(this.carried(Content.PHONE_NUMBER) == 3 && this.test.ask(this::her) == null, "by day nobody answers: %s", said);
-		this.test.command("time set 18000");
+		this.time(18000);
 		this.test.stage.waitTicks(45);
 		this.use();
 		this.test.stage.waitTicks(3);
@@ -999,7 +1013,7 @@ final class Duel {
 		this.test.command("gamemode survival @a");
 		this.stand(0, 0);
 		this.test.ask(level -> Nightshade.drop(level, DeathTest.player(level)));
-		this.test.command("time set 3000");
+		this.time(3000);
 		waited = this.test.waitUntil(level -> this.her(level) == null, 60);
 		this.test.stage.waitTicks(3);
 		check(waited >= 0, "and in the morning she is gone: %s", this.last());

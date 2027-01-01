@@ -1031,7 +1031,7 @@ def florist():
 
 # ---- Nightshade
 
-SALLOW = {"base": rgb("edc9b9"), "light": rgb("fadfd2"), "shade": rgb("cf9f95")}
+SALLOW = {"base": rgb("f5dcd4"), "light": rgb("fff0e9"), "shade": rgb("dcb1ab")}
 BERRY = Hair(rgb("1f0c2b"), rgb("4b1f68"), rgb("b06ad8"), 41)
 # Patent leather. It can be heard from two rooms away.
 PATENT = (rgb("0d0b12"), rgb("1a1622"), rgb("2b2538"), rgb("463d5a"), rgb("8f82b0"))
@@ -1049,15 +1049,15 @@ def nightshade():
         "llllllll",
         "llllllll",
         "sssllsss",
-        "EKKssKKE",
+        "sKKssKKs",
         "KWCssCWK",
-        "sEEssEEs",
-        "ssEMMsEs",
-        "dssmmssd",
+        "ssEssEss",
+        "bssMMmsb",
+        "dssssssd",
     ]
     colors = {
-        "s": SALLOW["base"], "l": SALLOW["light"], "d": SALLOW["shade"], "K": rgb("160a1a"), "E": rgb("8d5b7c"), "W": rgb("fff6f2"), "C": rgb("ffb52e"),
-        "M": rgb("4a1038"), "m": rgb("dba49e"),
+        "s": SALLOW["base"], "l": SALLOW["light"], "d": SALLOW["shade"], "K": rgb("160a1a"), "E": rgb("b98a9f"), "W": rgb("fff6f2"), "C": rgb("ffb52e"),
+        "M": rgb("861c55"), "m": rgb("d39a9c"), "b": rgb("edc0c0"),
     }
     front = drawn(face, colors)
 

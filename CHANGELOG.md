@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+**Nightshade.** For the same versions and loaders as before. Her club is under dark forests nobody has visited yet, so there is no need for a new world.
+
+- **The club.** A ruined crypt in the dark forest, and below it a dance floor, neon, velvet and far too many speakers. Open from dusk till dawn. It is the first place of this mod in the Overworld.
+- **Nightshade.** A duelist who parries. So can you: hit her when her blade flashes. Three rounds, and the last one is fought to the beat.
+- **Your rival.** Beat her, and she owes you a night at your side. Now and then she turns up at your home for a rematch.
+- **Things to win, find and make.** Nightshade's Sickles, Platform Boots, club flyers, dance floor tiles, neon tubes and signs, velvet curtains, speakers and turntables.
+- **Music.** Two new pieces of darkwave, in the world and on records.
+- Seven more advancements, and all of it in English, German and Dutch.
+
 ## 1.1.0
 
 **The Wither Florist.** For the same versions and loaders as before. She is in parts of the Nether nobody has visited yet, so there is no need for a new world.

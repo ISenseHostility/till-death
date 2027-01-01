@@ -5,11 +5,12 @@
 
 **Somebody in the outer End is playing the organ. She would like to stop.**<br>
 Walk in on a funeral, choke the music, bury the Widow, and marry the Organist.<br>
-Down in the Nether, somebody else would like you to get off her flower beds.
+Down in the Nether, somebody else would like you to get off her flower beds.<br>
+And under the dark forest, the last one is waiting for you to ask her to dance.
 
 [![Build](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8a57d8?labelColor=1a0f2e)](LICENSE)
-[![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-ea4b7c?labelColor=1a0f2e)](CHANGELOG.md)
+[![Version 1.2.0](https://img.shields.io/badge/version-1.2.0-ea4b7c?labelColor=1a0f2e)](CHANGELOG.md)
 ![Client and server](https://img.shields.io/badge/needed_on-client_%26_server-a35384?labelColor=1a0f2e)
 
 ![Minecraft 26.x LTS](https://img.shields.io/badge/Minecraft-26.x_LTS-634867?labelColor=1a0f2e)
@@ -34,6 +35,8 @@ The Widow has buried eleven husbands, and the same organist has had to play at e
 
 Every one of those funerals needed flowers, too. The Wither Florist grows them in a black-iron greenhouse, in the soul sand valleys of the Nether. She breeds prize roses, she does not care for visitors, and your netherite does not impress her. Win the argument, and she opens a flower shop at your home.
 
+Husband number nine walked into a scythe. Several times. It belongs to Nightshade, who runs a fight club below a ruined crypt in the dark forest, from dusk till dawn. She has never lost a duel, mostly because nobody waits for their turn. Be the first, and you have a rival: somebody who will fight on your side for a night, and who wants a rematch.
+
 <h2 align="center" id="features"><img src="branding/headings/features.gif" alt="What awaits you"></h2>
 
 <p align="center"><img src="branding/shots/both.png" width="100%" alt="The Widow and the Organist side by side in front of the altar, with the organ behind them"></p>
@@ -54,6 +57,10 @@ Every one of those funerals needed flowers, too. The Wither Florist grows them i
 <tr>
 <td align="center" width="50%"><img src="branding/shots/greenhouse.png" alt="A greenhouse of black iron and glass, with a dome, in a soul sand valley in the Nether"><br><b>A greenhouse</b>, where nothing should grow at all</td>
 <td align="center" width="50%"><img src="branding/shots/florist.png" alt="The Wither Florist under her dome, a pair of very large shears in her hand"><br><b>The Wither Florist</b>, who has seen better armour</td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="branding/shots/club.png" alt="A hall below the ground with a dance floor glowing in pink, blue and violet, neon on the walls and a stage at the far end"><br><b>A club</b>, which opens when the sun goes down</td>
+<td align="center" width="50%"><img src="branding/shots/nightshade.png" alt="Nightshade on the dance floor in a long black coat and platform boots, a scythe in her hands"><br><b>Nightshade</b>, who would like you to wait your turn</td>
 </tr>
 </table>
 
@@ -194,6 +201,68 @@ What you can get from her, or make once you have been there:
 - **Two records**, Deadheading and Potpourri. Both were written for this mod.
 - **Wrought iron and greenhouse glass**, to build a greenhouse of your own.
 
+<p align="center"><img src="branding/club.gif" width="100%" alt="Nightshade in a long black coat with her scythe over her shoulder. Behind her the club: a dance floor that lights up, neon signs, velvet curtains and stacks of speakers."></p>
+
+<h3 align="center"><img src="branding/headings/club.gif" alt="The club"></h3>
+
+<p align="center"><img src="branding/shots/crypt.png" width="100%" alt="A ruined crypt between the trees of a dark forest at night, with neon signs glowing inside"></p>
+
+- **A ruined crypt** in the dark forest. By day it is only that. After dark there is light on the stairs.
+- **A dance floor** that glows in four colours, a stage with turntables and far too many speakers, a bar, and booths for those who would rather watch.
+- **House Rules**, a small book in the chest upstairs. People who read it tend to last longer.
+- **Darkwave**, with a beat you can fight to. That is not a figure of speech.
+
+<h3 align="center"><img src="branding/headings/nightshade.gif" alt="Nightshade"></h3>
+
+<p align="center"><img src="branding/shots/duel.png" width="100%" alt="Nightshade in the air above the dance floor, a sickle in each hand"></p>
+
+She stands behind her decks and leaves everybody alone who stays off the dance floor. Whoever steps onto it has asked for a duel: three rounds, and the bell decides when they begin.
+
+- **She parries.** Keep on swinging, and she catches your blade. What comes back is worse than what went in.
+- **So can you.** Her blade flashes right before it comes down. Hit her at that very moment, and she loses her footing. That is when to strike.
+- **She returns arrows.** To the sender.
+- **In the second round** her scythe comes apart into two sickles, and she no longer stops after one blow.
+- **In the third round** she fights to the music. The floor turns red where she is going to land, and she lands on the beat.
+
+She is far too good to die of this. Once she is beaten she hands you her sickles, her boots and her number. If everybody leaves or dies first, she goes back to her records, with all of her health.
+
+<details>
+<summary><b>Show the numbers</b></summary>
+
+Damage is for normal difficulty and before armour.
+
+| | |
+|:--|:--|
+| Health | 210, with 4 armour. A round ends at two thirds and at one third |
+| Scythe | 11 |
+| Sickles | 7 for each of up to four cuts |
+| A landing | 11 |
+| A blow she has caught | 15. Three blows within about a second are one too many |
+| A blow she sees coming | Does 35% of its damage |
+| The flash | Half a second before the blow in the first round, a little less in the others |
+| Off her feet | For 2.7 seconds. She takes 50% more damage then |
+| Limits | No single blow does more than 30 to her |
+| Leaves behind | Two sickles, her boots, a record, flyers, blocks to build a club with, and her number for everybody who was there |
+
+</details>
+
+<h3 align="center"><img src="branding/headings/rival.gif" alt="Your rival"></h3>
+
+She is not going to marry you, and she is not going to sell you anything. She is going to beat you next time.
+
+- **She owes you one.** Use her **number** after dark, and she comes and fights on your side until the night is over. Even against the Widow, who still has not paid her for number nine.
+- **She turns up.** Now and then she waits outside your home in the evening. Hit her if you want a rematch. If you do not, she leaves in the morning.
+- **She comes when invited.** Lay out a dance floor of at least five by five tiles, put turntables next to it, and use a flyer on them at night.
+- **The club stays open.** Once you have beaten her, you can dance there. A flyer gets you a rematch.
+
+What you can get from her, or make yourself:
+
+- **Nightshade's Sickles.** Fast, and made to get in the way of things. Use one just before somebody hits you, and it is they who stagger. With one in each hand you have more time for it.
+- **Platform Boots.** You step up whole blocks, and whatever you land on will wish you had not. Sneak to stay where you are.
+- **Club Flyer.** Read it in the Overworld, and it tells you how far away the nearest club is, and in which direction.
+- **Two records**, Belladonna and Curfew. Both were written for this mod.
+- **For a club of your own:** dance floor tiles that light up under your feet, neon tubes and neon signs in four shapes, velvet curtains that open all at once, turntables, and speakers that push people over when they get a redstone signal.
+
 <p align="center"><img src="branding/divider.gif" alt=""></p>
 
 <h2 align="center" id="versions"><img src="branding/headings/versions.gif" alt="Versions"></h2>
@@ -236,6 +305,13 @@ The Florist can be visited before any of that. All you need is a way into the Ne
 3. Bring milk, food and a good sword. The best armour is no use, so leave it at home and save her a remark.
 4. Keep moving, and let her lunge at you with one of her **prize roses** behind you.
 
+Nightshade is the easiest to find, and she does not care what you have done before either:
+
+1. Make a **club flyer** and read it in the Overworld. It shows you the way to a dark forest with a crypt in it.
+2. Go there by day if you like to look around in peace. Read the **house rules** in the chest at the top of the stairs.
+3. Come back after dark, with good armour and food. Bring a sword rather than a bow.
+4. Do nothing. Wait until her blade **flashes**, then hit her once. Everything else follows from that.
+
 <h2 align="center" id="recipes"><img src="branding/headings/recipes.gif" alt="Recipes"></h2>
 
 <details>
@@ -255,10 +331,16 @@ The Florist can be visited before any of that. All you need is a way into the Ne
 | Greenhouse glass (8) | 3 glass | glass, wrought iron, glass | 3 glass |
 | Potting table | flower pot, –, flower pot | 3 dark oak planks | wrought iron, –, wrought iron |
 | Prize rose | 3 wither roses | wrought iron, bone block, wrought iron | 3 wrought iron |
+| Dance floor tile (8) | 3 glass | amethyst shard, redstone, amethyst shard | 3 polished blackstone |
+| Neon tube (4) | 3 glass | glowstone dust, amethyst shard, glowstone dust | 3 glass |
+| Neon sign | 2 neon tubes | neon tube, iron ingot | |
+| Velvet curtain (6) | 3 gold nuggets | 3 purple wool | 3 purple wool |
+| Speaker (2) | dark oak planks, copper ingot, dark oak planks | dark oak planks, note block, dark oak planks | dark oak planks, copper ingot, dark oak planks |
+| Turntables | jukebox, comparator, jukebox | dark oak planks, note block, dark oak planks | 3 dark oak planks |
 
-In any order: paper, a wither rose, an ender pearl and an ink sac make a **funeral invitation**. Paper, an ink sac, a poppy and soul sand make a **letter of complaint**.
+In any order: paper, a wither rose, an ender pearl and an ink sac make a **funeral invitation**. Paper, an ink sac, a poppy and soul sand make a **letter of complaint**. Paper, a glow ink sac and purple dye make a **club flyer**.
 
-Mourning bricks make stairs, slabs, walls, tiles, pillars and chiseled bricks, at a crafting table or a stonecutter. In a furnace they crack. Wrought iron makes stairs and slabs. Everything else has to be found, bought from the Florist, or taken from the Widow.
+Mourning bricks make stairs, slabs, walls, tiles, pillars and chiseled bricks, at a crafting table or a stonecutter. In a furnace they crack. Wrought iron makes stairs and slabs. Everything else has to be found, bought from the Florist, or won from the Widow or from Nightshade. Use a dance floor tile to change its colour, a neon sign to change its picture, and a neon tube to switch it off. To switch off a sign, sneak and use it.
 
 </details>
 
@@ -270,23 +352,34 @@ The mod adds no commands of its own. These need cheats, or operator rights on a 
 |:--|:--|
 | `/locate structure tilldeath:cathedral` | Finds the nearest cathedral. Only works in the End |
 | `/locate structure tilldeath:greenhouse` | Finds the nearest greenhouse. Only works in the Nether |
+| `/locate structure tilldeath:club` | Finds the nearest club. Only works in the Overworld |
 | `/summon tilldeath:widow` | Has the Widow mourn where you stand. She brings no organ |
 | `/summon tilldeath:organist` | An Organist who is free already |
 | `/summon tilldeath:florist` | Has the Florist tend roses where you stand. Put some prize roses around her first |
+| `/summon tilldeath:nightshade` | Nightshade, who takes wherever you stand for her club. Without a dance floor you have to hit her to get a duel |
 
 <h2 align="center" id="questions"><img src="branding/headings/questions.gif" alt="Questions"></h2>
 
 **Does it work in a world I already have?**
-Yes. Cathedrals appear in parts of the outer End nobody has visited yet, and greenhouses in parts of the Nether. What you have already explored stays as it is.
+Yes. Cathedrals appear in parts of the outer End nobody has visited yet, greenhouses in parts of the Nether, and clubs in dark forests. What you have already explored stays as it is.
 
 **Does it change anything in the Overworld?**
-No. There are a few new recipes, and that is all.
+Only the dark forest. Now and then there is a ruined crypt between the trees, with a club below it. Nothing else is different there.
 
 **Do I have to marry her?**
 No. She is free either way, and will not hold it against you.
 
 **Can I marry the Florist?**
 No. She sells flowers.
+
+**And Nightshade?**
+No. She would like to win one day.
+
+**I keep getting hit whenever I attack her.**
+That is her, parrying. Put the sword down for a moment, wait for the flash, and hit her once.
+
+**How do I get rid of somebody who wants a rematch?**
+Leave her alone. She only stays until the morning, and does nothing to you unless you hit her.
 
 **There are several of us. Can only one get married?**
 Everybody can. Each Organist marries one player. Lay an invitation on the altar and win again: if there is nobody unmarried left to play, a new Organist takes the bench.
@@ -295,7 +388,7 @@ Everybody can. Each Organist marries one player. Lay an invitation on the altar 
 Yes. Build an altar, put an organ within 24 blocks of it, add some pipes, and use a funeral invitation on the altar.
 
 **And the Florist?**
-Her too. Put a potting table down, with prize roses not too far from it, and use a letter of complaint on the table. Without roses she is not interested, and with four of them it is a fair fight.
+Her too. Put a potting table down, with prize roses not too far from it, and use a letter of complaint on the table. Without roses she is not interested, and with four of them it is a fair fight. Nightshade wants turntables, a dance floor, and a flyer.
 
 **She has stopped following me.**
 Sneak and use her again: that switches between coming along and waiting.
@@ -334,13 +427,13 @@ If Gradle cannot find one of Forge's own files, try again some hours later: now 
 
 | Script in `tools` | What it makes |
 |:--|:--|
-| `make_music.py` | Every note of the organ and the music box, from the score to the sound |
-| `make_creatures.py`, `make_textures.py` | The skins of the Widow, the Organist and the Florist, blocks, items and models |
+| `make_music.py` | Every note of the organ, the music box and the club, from the score to the sound |
+| `make_creatures.py`, `make_textures.py` | The skins of all four of them, blocks, items and models |
 | `make_data.py`, `texts.py` | Recipes, loot, world generation and advancements, and every word the game shows |
 | `make_branding.py` | The pictures on this page |
 | `publish_curseforge.py` | Nothing. It uploads releases |
 
-The mod can also play itself: `-Ppart=<name>` starts a real game that tests one part of it and prints what it found. The parts are `data`, `fight`, `court`, `items` and `garden`, or `all` of them, and `pictures` takes photographs. On Forge for 1.21.1 and 26.x, starting the game this way also needs a Java 8 on your computer, which Forge's own launcher asks for. Building does not.
+The mod can also play itself: `-Ppart=<name>` starts a real game that tests one part of it and prints what it found. The parts are `data`, `fight`, `court`, `items`, `garden`, `club` and `rival`, or `all` of them, and `pictures` takes photographs. On Forge for 1.21.1 and 26.x, starting the game this way also needs a Java 8 on your computer, which Forge's own launcher asks for. Building does not.
 
 ```bash
 ./gradlew :1.21.1:fabric:runClient -Ptargets=1.21.1-fabric -Ppart=fight

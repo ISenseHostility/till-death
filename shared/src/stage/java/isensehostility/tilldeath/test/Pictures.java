@@ -55,6 +55,9 @@ final class Pictures {
 		}
 		if (all || which.startsWith("club")) {
 			this.club(which);
+			if (which.equals("club-readme")) {
+				this.leaflet();
+			}
 			if (!all) {
 				return;
 			}
@@ -275,11 +278,15 @@ final class Pictures {
 		this.test.go(this.in(0, 6, 41));
 		this.test.stage.waitTicks(60);
 		this.shoot(name + "night", this.in(-2, 20.5, -9), this.in(0, 19, 4));
-		this.shoot(name + "stairs", this.in(0, 19, 3), this.in(0, 8, 16));
+		this.shoot(name + "way-down", this.in(0, 20.2, 2.5), this.in(0, 13, 11));
+		this.shoot(name + "stairs", this.in(0, 13.5, 10), this.in(0, 5, 20));
 		this.shoot(name + "lobby", this.in(0, 3.5, 20.5), this.in(-0.5, 2, 28));
 		this.shoot(name + "hall", this.in(0, 3.2, 29.5), this.in(0, 3.5, 52));
 		if (number > 0) {
 			this.test.command("time set 3000");
+			return;
+		}
+		if (which.equals("club-readme")) {
 			return;
 		}
 		this.shoot(name + "hall-corner", this.in(-12, 7, 30), this.in(3, 1, 48));
@@ -338,6 +345,45 @@ final class Pictures {
 		this.moment("nightshade-reeling", Nightshade.Doing.REELING, false, 20, eye, stands);
 		this.moment("nightshade-calm", Nightshade.Doing.VISITING, false, 30, eye, stands);
 		this.clear();
+	}
+
+	/** Nightshade's share of the front page */
+	private void leaflet() {
+		this.width = 1600;
+		this.height = 900;
+		this.zoom(64);
+		this.shoot("readme-crypt-1", this.in(-2, 20.3, -9), this.in(0.5, 19.3, 4));
+		this.shoot("readme-crypt-2", this.in(3.5, 20.6, -8), this.in(-0.5, 19.2, 4));
+		this.shoot("readme-crypt-3", this.in(-6, 21.5, -7), this.in(0, 19, 4));
+		this.zoom(72);
+		this.shoot("readme-club-1", this.in(0, 3.4, 30), this.in(0, 3.3, 52));
+		this.shoot("readme-club-2", this.in(6.5, 5.5, 31), this.in(-1, 2.2, 47));
+		this.shoot("readme-club-3", this.in(-5, 4, 30.5), this.in(1, 2.8, 50));
+		this.zoom(40);
+		this.shoot("readme-decks-1", this.in(1.2, 3.9, 49), this.in(0, 3.6, 55));
+		this.shoot("readme-decks-2", this.in(-1.6, 4.1, 50), this.in(0.2, 3.5, 55));
+
+		Vec3 stands = this.in(0, 1, 43);
+		Vec3 front = this.in(0.9, 2.5, 38.3);
+		this.test.go(this.in(0, 5, 41));
+		this.clear();
+		this.summon("nightshade", stands, front, "Open:1b");
+		this.zoom(36);
+		this.duel(Nightshade.Doing.CIRCLING, false);
+		this.test.stage.waitTicks(20);
+		this.shoot("readme-nightshade-1", front, stands.add(0, 1.25, 0));
+		this.shoot("readme-nightshade-2", this.in(0.6, 2.9, 39.6), stands.add(0, 1.65, 0));
+		this.moment("readme-nightshade-3", Nightshade.Doing.VISITING, false, 30, front, stands);
+		this.moment("readme-nightshade-4", Nightshade.Doing.RISING, false, 30, front, stands);
+		this.moment("readme-nightshade-5", Nightshade.Doing.CIRCLING, true, 20, front, stands);
+		this.zoom(48);
+		this.moment("readme-duel-1", Nightshade.Doing.STOMPING, true, 14, this.in(2.6, 2.1, 38.6), stands);
+		this.moment("readme-duel-2", Nightshade.Doing.FLURRYING, true, 30, this.in(-2.2, 2.4, 38.4), stands);
+		this.moment("readme-duel-3", Nightshade.Doing.SLASHING, false, 20, this.in(-1.5, 2.2, 38.4), stands);
+		this.clear();
+		this.zoom(70);
+		this.width = 1280;
+		this.height = 720;
 	}
 
 	/** Those that are on the front page. */
