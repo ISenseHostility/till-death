@@ -484,13 +484,19 @@ final class Duel {
 		int most = 0;
 		int landings = 0;
 		int hits = 0;
-		double off = 0;
+		double high = 0;
+		int floating = 0;
 		boolean isOnBeat = true;
 		int i = 0;
 		for (; i < ticks || i < ticks * 4 && !seen.containsAll(everything); i++) {
 			if (i % 70 == 0) {
 				int[] spot = spots[i / 70 % spots.length];
 				this.go(spot[0], spot[1]);
+				if (i / 70 % 4 == 3 && everything.contains(Nightshade.Doing.STOMPING)) {
+					// Up on the stage, where there is no dance floor to warn anybody
+					BlockPos up = this.club.pos(4, 2, DECKS - 2);
+					this.test.command("tp @a %.2f %d %.2f", up.getX() + 0.5, up.getY(), up.getZ() + 0.5);
+				}
 			}
 			double[] now = this.test.ask(level -> {
 				Nightshade one = this.her(level);
@@ -502,10 +508,9 @@ final class Duel {
 				}
 				one.setHealth(one.getMaxHealth() * (4 - one.round()) / 3);
 				int since = (int) DeathTest.peek(one, "since");
-				Vec3 aim = (Vec3) DeathTest.peek(one, "from");
 				boolean isLanding = one.doing() == Nightshade.Doing.STOMPING && since > 0 && since % 20 == 0;
 				return new double[] {
-					one.doing().ordinal(), Math.sqrt(one.distanceToSqr(this.stage)), isLanding ? 1 : 0, ((int) DeathTest.peek(one, "sung") - since) % 20, isLanding ? one.getY() - this.stage.y : 0, isHit ? 1 : 0, aim.y
+					one.doing().ordinal(), Math.sqrt(one.distanceToSqr(this.stage)), isLanding ? 1 : 0, ((int) DeathTest.peek(one, "sung") - since) % 20, isLanding ? one.getY() - this.stage.y : 0, isHit ? 1 : 0, isLanding && level.noCollision(one, one.getBoundingBox().move(0, -0.6, 0)) ? 1 : 0
 				};
 			});
 			if (now == null) {
@@ -518,7 +523,8 @@ final class Duel {
 			landings += (int) now[2];
 			if (doing == Nightshade.Doing.STOMPING) {
 				isOnBeat &= now[3] == 0;
-				off = Math.max(off, now[4]);
+				high = Math.max(high, now[4]);
+				floating += (int) now[6];
 				most = Math.max(most, this.hot());
 			}
 			hits += (int) now[5];
@@ -529,7 +535,7 @@ final class Duel {
 		check(furthest < 16, "she never got further from the middle than %.1f", furthest);
 		if (everything.contains(Nightshade.Doing.STOMPING)) {
 			check(landings > 3 && isOnBeat, "%d landings, all of them on the beat", landings);
-			check(off < 0.6, "and on the floor, not above it: %.2f", off);
+			check(floating == 0 && high < 1.6, "%d of them in thin air, and the highest %.2f above the dance floor", floating, high);
 			check(most > 8 && most < 50, "%d tiles at once say where", most);
 		}
 	}
