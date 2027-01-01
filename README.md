@@ -250,9 +250,9 @@ Damage is for normal difficulty and before armour.
 
 She is not going to marry you, and she is not going to sell you anything. She is going to beat you next time.
 
-- **She owes you one.** Use her **number** after dark, and she comes and fights on your side until the night is over. Even against the Widow, who still has not paid her for number nine.
+- **She owes you one.** Use her **number** after dark, and she comes and fights on your side for the length of a night. Even against the Widow, who still has not paid her for number nine.
 - **She turns up.** Now and then she waits outside your home in the evening. Hit her if you want a rematch. If you do not, she leaves in the morning.
-- **She comes when invited.** Lay out a dance floor of at least five by five tiles, put turntables next to it, and use a flyer on them at night.
+- **She comes when invited.** Lay out a dance floor of at least five by five tiles, put turntables next to it, and use a flyer on them at night. She goes home at dawn.
 - **The club stays open.** Once you have beaten her, you can dance there. A flyer gets you a rematch.
 
 What you can get from her, or make yourself:

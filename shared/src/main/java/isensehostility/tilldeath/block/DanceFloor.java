@@ -48,7 +48,7 @@ public class DanceFloor extends PlainBlock {
 
 	public static int glow(BlockState state) {
 		Light light = state.getValue(LIGHT);
-		return light == Light.OFF ? 0 : light.isHot() ? 11 : 7;
+		return light == Light.OFF ? 0 : light.isHot() ? 15 : 12;
 	}
 
 	/** No two of the same next to each other, and always the same ones in the same place. */

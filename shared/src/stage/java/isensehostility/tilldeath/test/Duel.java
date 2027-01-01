@@ -263,7 +263,7 @@ final class Duel {
 		this.test.stage.waitTicks(100);
 		int lit = this.lit();
 		check(lit > 330, "and %d lights are on", lit);
-		check(this.test.ask(level -> level.getBlockState(this.club.pos(0, DOWN + 4, 9)).getValue(Neon.LIT)), "even those outside");
+		check(this.test.ask(level -> level.getBlockState(this.club.pos(0, DOWN + 3, 9)).getValue(Neon.LIT)), "even those outside");
 		check(!this.has("past_the_bouncer"), "nobody has got past the bouncer yet");
 		this.test.command("gamemode creative @a");
 		this.go(0, DANCES);
@@ -655,7 +655,7 @@ final class Duel {
 		this.test.command("gamemode spectator @a");
 		this.until(Nightshade::isLeaning, 400);
 		this.time(3000);
-		this.test.stage.waitTicks(60);
+		this.test.stage.waitTicks(100);
 		check(this.of(one -> !one.isOpen() && one.song() == Song.SILENCE, false) && this.lit() == 0, "in the morning she closes: %d lights", this.lit());
 		this.test.command("kill @e[type=tilldeath:nightshade]");
 		check(this.test.waitUntil(level -> this.her(level) == null, 60) >= 0, "even she cannot argue with /kill");
@@ -809,6 +809,15 @@ final class Duel {
 		check(this.of(one -> one.distanceToSqr(Vec3.atBottomCenterOf(this.spot(0, 0, -2))) < 4, false), "she stands in the middle of it: %s", this.of(one -> one.blockPosition().toShortString(), "nowhere"));
 		said = this.test.heard(() -> this.useOn(decks));
 		check(this.carried(Content.FLYER) == 1, "one of her is enough: %s", said);
+		this.test.command("gamemode spectator @a");
+		int waited = this.until(Nightshade::isLeaning, 400);
+		check(waited >= 0 && this.of(Nightshade::song, null) == Song.BELLADONNA, "with nobody to fight she puts on a record, after %d ticks", waited);
+		this.time(3000);
+		waited = this.test.waitUntil(level -> this.her(level) == null, 60);
+		this.test.stage.waitTicks(3);
+		check(waited >= 0, "and she does not stay for breakfast: %s", this.last());
+		this.test.command("gamemode survival @a");
+		this.stand(0, 0);
 		this.clean();
 	}
 

@@ -166,6 +166,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 	// Afterwards
 	/** Whom she owes something, or has come to see. */
 	private String friend = "";
+	/** Of a night that she spends somewhere else, in ticks. Nought if nobody has asked her to. */
 	private int left;
 	private boolean hasAsked;
 	/** Those who are out with somebody right now. */
@@ -386,6 +387,10 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 	}
 
 	private void lean(ServerLevel level) {
+		if (this.isHost && this.left > 0 && (--this.left == 0 || !this.isOpen())) {
+			this.leave(level, line(this.isOpen() ? "side.leaves" : "rematch.late"));
+			return;
+		}
 		this.getNavigation().stop();
 		this.setDeltaMovement(0, Math.min(0, this.getDeltaMovement().y), 0);
 		if (this.position().distanceToSqr(Vec3.atBottomCenterOf(this.home)) > 4) {
@@ -1341,10 +1346,13 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 		}
 	}
 
-	/** For the turntable: a club has opened, and there she is. */
+	/** For the turntable: a club has opened, and there she is, until the sun comes up. */
 	public static void open(ServerLevel level, BlockPos pos, ServerPlayer by) {
 		float yaw = (float) (Mth.atan2(by.getZ() - pos.getZ() - 0.5, by.getX() - pos.getX() - 0.5) * Mth.RAD_TO_DEG) - 90;
-		Nightshade her = Game.settle(level, Content.NIGHTSHADE, pos, yaw, one -> one.moveIn(pos, yaw, 0));
+		Nightshade her = Game.settle(level, Content.NIGHTSHADE, pos, yaw, one -> {
+			one.left = NIGHT;
+			one.moveIn(pos, yaw, 0);
+		});
 		if (her != null) {
 			her.puff(level);
 			her.rouse(level);

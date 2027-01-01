@@ -273,9 +273,15 @@ public final class Club {
 			this.f.set(side * 3, DOWN + 4, CRYPT - 1, of(Blocks.COBWEB));
 		}
 		this.chest(3, DOWN + 1, CRYPT - 1, Direction.WEST, "club_crypt");
-		this.f.set(0, DOWN + 4, CRYPT - 1, sign(NeonSign.Motif.BOOT, OUT));
-		this.f.set(-1, DOWN + 4, CRYPT - 1, sign(NeonSign.Motif.MOON, OUT));
-		this.f.set(1, DOWN + 4, CRYPT - 1, sign(NeonSign.Motif.MOON, OUT));
+		// By day nobody gives this a second look.
+		this.f.set(0, DOWN + 3, CRYPT - 1, sign(NeonSign.Motif.BOOT, OUT));
+		for (int side = -1; side <= 1; side += 2) {
+			this.f.set(side, DOWN + 3, CRYPT - 1, sign(NeonSign.Motif.MOON, OUT));
+			for (int u = 1; u <= 3; u++) {
+				this.f.set(side * 2, DOWN + u, STAIRS, tube(Direction.Axis.Y));
+				this.f.set(side * 2, DOWN + u, CRYPT - 1, tube(Direction.Axis.Y));
+			}
+		}
 	}
 
 	private void graves() {

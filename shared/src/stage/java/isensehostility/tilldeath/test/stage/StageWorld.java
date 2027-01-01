@@ -130,8 +130,30 @@ public final class StageWorld implements AutoCloseable {
 		Stage.drawAll = false;
 	}
 
+	/**
+	 * Until no more land has come into sight for a while. Minecraft 1.21.1 never closes a world that is still being made:
+	 * a chunk that is let go in the middle of it gets in line again and again, and whoever should finish it never has a turn.
+	 */
+	private void settle() {
+		int known = -1;
+		for (int i = 0, same = 0; i < 1200 && same < 80; i++) {
+			int now = this.stage.computeOnClient(client -> client.level.getChunkSource().getLoadedChunksCount());
+			boolean isBusy = this.computeOnServer(server -> {
+				int tasks = 0;
+				for (ServerLevel level : server.getAllLevels()) {
+					tasks += level.getChunkSource().getPendingTasksCount();
+				}
+				return tasks > 0;
+			});
+			same = now == known && !isBusy ? same + 1 : 0;
+			known = now;
+			this.stage.waitTick();
+		}
+	}
+
 	@Override
 	public void close() {
+		this.settle();
 		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
 		Thread watch = new Thread(() -> watch(server), "Watch");
 		watch.setDaemon(true);
