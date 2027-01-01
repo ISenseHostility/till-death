@@ -60,6 +60,16 @@ public abstract class Beast extends PathfinderMob {
 	protected void read(Notes notes) {
 	}
 
+	/** Whether a shield is of no use against it for a while, once it has hit one. */
+	protected boolean hooksShields() {
+		return false;
+	}
+
+	@Override
+	public boolean canDisableShield() {
+		return this.hooksShields() || super.canDisableShield();
+	}
+
 	/** Whether it never falls hard. */
 	protected boolean isLight() {
 		return false;

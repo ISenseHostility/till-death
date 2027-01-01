@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 public class Invitation extends Gadget {
 	public static final TagKey<Structure> CATHEDRALS = TagKey.create(Registries.STRUCTURE, Game.id("invited_to"));
 	public static final TagKey<Structure> GREENHOUSES = TagKey.create(Registries.STRUCTURE, Game.id("complained_about"));
+	public static final TagKey<Structure> CLUBS = TagKey.create(Registries.STRUCTURE, Game.id("advertised_on"));
 
 	private final TagKey<Structure> address;
 	private final ResourceKey<Level> world;

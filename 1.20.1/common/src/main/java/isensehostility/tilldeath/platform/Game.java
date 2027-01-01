@@ -162,6 +162,17 @@ public final class Game {
 		}
 	}
 
+	/** Whether somebody has one of our advancements. It is as good a memory as any. */
+	public static boolean has(ServerPlayer player, String name) {
+		Advancement advancement = player.serverLevel().getServer().getAdvancements().getAdvancement(id("vows/" + name));
+		return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
+	}
+
+	/** Where somebody sleeps, if that is in the Overworld. */
+	public static @Nullable BlockPos bed(ServerPlayer player) {
+		return player.getRespawnDimension() == Level.OVERWORLD ? player.getRespawnPosition() : null;
+	}
+
 	public static void hand(ServerPlayer player, ItemStack stack) {
 		// It says yes even when only a part of it has found room.
 		if (!player.getInventory().add(stack) || !stack.isEmpty()) {

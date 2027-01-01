@@ -39,6 +39,10 @@ public abstract class PlainBlock extends Block {
 	protected void touched(ServerLevel level, BlockPos pos, BlockState state, Entity by) {
 	}
 
+	/** Something next to it has changed. isOn says whether there is a redstone signal now. */
+	protected void signalled(ServerLevel level, BlockPos pos, BlockState state, boolean isOn) {
+	}
+
 	/** The time it has asked for has passed. */
 	protected void due(ServerLevel level, BlockPos pos, BlockState state) {
 	}
@@ -47,6 +51,14 @@ public abstract class PlainBlock extends Block {
 	public void entityInside(BlockState state, Level level, BlockPos pos, Entity by) {
 		if (level instanceof ServerLevel server) {
 			this.touched(server, pos, state, by);
+		}
+	}
+
+	@Override
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block by, BlockPos from, boolean isPushed) {
+		super.neighborChanged(state, level, pos, by, from, isPushed);
+		if (level instanceof ServerLevel server) {
+			this.signalled(server, pos, state, level.hasNeighborSignal(pos));
 		}
 	}
 

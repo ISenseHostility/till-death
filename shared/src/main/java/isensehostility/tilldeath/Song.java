@@ -25,7 +25,11 @@ public enum Song {
 	/** What the Florist works to when somebody has trampled on the seedlings. */
 	DEADHEADING(0x4FB8A8, 85),
 	/** Her music box. It only knows the one tune. */
-	POTPOURRI(0x9FD8C4, 88);
+	POTPOURRI(0x9FD8C4, 88),
+	/** What Nightshade puts on as long as nobody is fighting. */
+	BELLADONNA(0xB36BFF, 90),
+	/** What she fights to. Ten ticks to a beat, and she counts on it: see tools/make_music.py before touching that. */
+	CURFEW(0xFF4FA3, 90);
 
 	public static final List<Song> BATTLE = List.of(REQUIEM, DIRGE, TOCCATA, NOCTURNE);
 	/** What she can be asked for at home, in the order in which her pages are turned. */

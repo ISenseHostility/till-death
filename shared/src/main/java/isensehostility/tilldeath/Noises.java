@@ -1,21 +1,38 @@
 package isensehostility.tilldeath;
 
 import isensehostility.tilldeath.platform.Game;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.sounds.SoundEvent;
 
 /** Every sound but the music: our own, and those of the game that its versions keep in different places. */
 public final class Noises {
+	/** All of our own, by the names they are known by */
+	public static final Map<String, SoundEvent> OWN = new LinkedHashMap<>();
+
 	/** A pipe that is hit while it sounds. */
-	public static final SoundEvent CHOKE = SoundEvent.createVariableRangeEvent(Game.id("organ.choke"));
+	public static final SoundEvent CHOKE = own("organ.choke");
 	/** All the wrong keys at once. */
-	public static final SoundEvent WAKE = SoundEvent.createVariableRangeEvent(Game.id("organ.wake"));
-	public static final SoundEvent KEY = SoundEvent.createVariableRangeEvent(Game.id("organ.key"));
+	public static final SoundEvent WAKE = own("organ.wake");
+	public static final SoundEvent KEY = own("organ.key");
 	/** A pair of shears as long as an arm */
-	public static final SoundEvent SNIP = SoundEvent.createVariableRangeEvent(Game.id("shears.snip"));
+	public static final SoundEvent SNIP = own("shears.snip");
 	/** A rose that opens, and means it */
-	public static final SoundEvent BLOOM = SoundEvent.createVariableRangeEvent(Game.id("rose.bloom"));
-	public static final List<SoundEvent> OWN = List.of(CHOKE, WAKE, KEY, SNIP, BLOOM);
+	public static final SoundEvent BLOOM = own("rose.bloom");
+	/** One blade that meets another */
+	public static final SoundEvent PARRY = own("blade.parry");
+	/** A blade that is about to come down. Worth listening to */
+	public static final SoundEvent GLINT = own("blade.glint");
+	/** Eight centimetres of sole */
+	public static final SoundEvent STOMP = own("boots.stomp");
+	public static final SoundEvent HEEL = own("boots.step");
+	/** A tube that is switched on */
+	public static final SoundEvent NEON = own("club.neon");
+	/** A needle where it should not be */
+	public static final SoundEvent SCRATCH = own("club.scratch");
+	public static final SoundEvent THUMP = own("club.thump");
+	/** The next round */
+	public static final SoundEvent BELL = own("club.bell");
 
 	public static final SoundEvent SWEEP = Game.sound("entity.player.attack.sweep");
 	public static final SoundEvent WIND_UP = Game.sound("item.trident.throw");
@@ -33,11 +50,18 @@ public final class Noises {
 	public static final SoundEvent GONE = Game.sound("entity.wither.death");
 	public static final SoundEvent STEP = Game.sound("block.wool.step");
 	public static final SoundEvent CHIME = Game.sound("block.amethyst_block.chime");
+	public static final SoundEvent DRAPE = Game.sound("block.wool.break");
 	public static final SoundEvent GIFT = Game.sound("entity.item.pickup");
 	public static final SoundEvent PAGE = Game.sound("item.book.page_turn");
 	public static final SoundEvent VOW = Game.sound("item.totem.use");
 	public static final SoundEvent ALTAR = Game.sound("block.respawn_anchor.charge");
 
 	private Noises() {
+	}
+
+	private static SoundEvent own(String name) {
+		SoundEvent sound = SoundEvent.createVariableRangeEvent(Game.id(name));
+		OWN.put(name, sound);
+		return sound;
 	}
 }

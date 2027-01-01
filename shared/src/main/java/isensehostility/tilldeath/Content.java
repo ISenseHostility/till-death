@@ -3,24 +3,37 @@ package isensehostility.tilldeath;
 import isensehostility.tilldeath.block.AltarBlock;
 import isensehostility.tilldeath.block.CandelabraBlock;
 import isensehostility.tilldeath.block.CreepingRose;
+import isensehostility.tilldeath.block.DanceFloor;
 import isensehostility.tilldeath.block.FlowerStall;
+import isensehostility.tilldeath.block.Neon;
+import isensehostility.tilldeath.block.NeonSign;
+import isensehostility.tilldeath.block.NeonTube;
 import isensehostility.tilldeath.block.OrganBlock;
 import isensehostility.tilldeath.block.PipeBlock;
 import isensehostility.tilldeath.block.PottingTable;
 import isensehostility.tilldeath.block.PrizeRose;
+import isensehostility.tilldeath.block.Speaker;
+import isensehostility.tilldeath.block.Turntable;
+import isensehostility.tilldeath.block.VelvetCurtain;
 import isensehostility.tilldeath.creature.Florist;
+import isensehostility.tilldeath.creature.Nightshade;
 import isensehostility.tilldeath.creature.Organist;
 import isensehostility.tilldeath.creature.Widow;
 import isensehostility.tilldeath.item.FloristsShears;
 import isensehostility.tilldeath.item.Invitation;
 import isensehostility.tilldeath.item.Keepsake;
 import isensehostility.tilldeath.item.Parasol;
+import isensehostility.tilldeath.item.PhoneNumber;
+import isensehostility.tilldeath.item.PlatformBoots;
 import isensehostility.tilldeath.item.RoseCrown;
+import isensehostility.tilldeath.item.Sickle;
 import isensehostility.tilldeath.item.WeddingBand;
 import isensehostility.tilldeath.item.WidowsScythe;
 import isensehostility.tilldeath.land.CathedralPiece;
+import isensehostility.tilldeath.land.ClubPiece;
 import isensehostility.tilldeath.land.GreenhousePiece;
 import isensehostility.tilldeath.platform.Flower;
+import isensehostility.tilldeath.platform.Game;
 import isensehostility.tilldeath.platform.Make;
 import isensehostility.tilldeath.platform.Registrar;
 import java.util.ArrayList;
@@ -80,6 +93,12 @@ public final class Content {
 	public static Block CREEPING_ROSE;
 	public static Block POTTING_TABLE;
 	public static Block FLOWER_STALL;
+	public static Block DANCE_FLOOR;
+	public static Block NEON_TUBE;
+	public static Block NEON_SIGN;
+	public static Block VELVET_CURTAIN;
+	public static Block SPEAKER;
+	public static Block TURNTABLE;
 	/** What only the Florist grows. */
 	public static final List<Block> FLOWERS = new ArrayList<>();
 	/** Each of these in a pot. */
@@ -93,13 +112,19 @@ public final class Content {
 	public static Item SHEARS;
 	public static Item ROSE_CROWN;
 	public static Item COMPLAINT;
+	public static Item SICKLE;
+	public static Item PLATFORM_BOOTS;
+	public static Item PHONE_NUMBER;
+	public static Item FLYER;
 
 	public static EntityType<Widow> WIDOW;
 	public static EntityType<Organist> ORGANIST;
 	public static EntityType<Florist> FLORIST;
+	public static EntityType<Nightshade> NIGHTSHADE;
 
 	public static final StructurePieceType CATHEDRAL_PIECE = (context, tag) -> new CathedralPiece(tag);
 	public static final StructurePieceType GREENHOUSE_PIECE = (context, tag) -> new GreenhousePiece(tag);
+	public static final StructurePieceType CLUB_PIECE = (context, tag) -> new ClubPiece(tag);
 
 	private static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
 	/** Blocks nobody can carry around. */
@@ -119,11 +144,7 @@ public final class Content {
 					to.put(Registries.SOUND_EVENT, "disc." + song.id(), song.disc());
 				}
 			}
-			to.put(Registries.SOUND_EVENT, "organ.choke", Noises.CHOKE);
-			to.put(Registries.SOUND_EVENT, "organ.wake", Noises.WAKE);
-			to.put(Registries.SOUND_EVENT, "organ.key", Noises.KEY);
-			to.put(Registries.SOUND_EVENT, "shears.snip", Noises.SNIP);
-			to.put(Registries.SOUND_EVENT, "rose.bloom", Noises.BLOOM);
+			Noises.OWN.forEach((name, sound) -> to.put(Registries.SOUND_EVENT, name, sound));
 		} else if (registry.equals(Registries.BLOCK)) {
 			blocks(to);
 			BLOCKS.forEach((name, block) -> to.put(Registries.BLOCK, name, block));
@@ -137,6 +158,7 @@ public final class Content {
 		} else if (registry.equals(Registries.STRUCTURE_PIECE)) {
 			to.put(Registries.STRUCTURE_PIECE, "cathedral", CATHEDRAL_PIECE);
 			to.put(Registries.STRUCTURE_PIECE, "greenhouse", GREENHOUSE_PIECE);
+			to.put(Registries.STRUCTURE_PIECE, "club", CLUB_PIECE);
 		} else if (registry.equals(Registries.STRUCTURE_TYPE)) {
 			Make.structures(to);
 		} else if (registry.equals(Registries.CREATIVE_MODE_TAB)) {
@@ -148,6 +170,7 @@ public final class Content {
 		to.accept(WIDOW, Widow.createAttributes());
 		to.accept(ORGANIST, Organist.createAttributes());
 		to.accept(FLORIST, Florist.createAttributes());
+		to.accept(NIGHTSHADE, Nightshade.createAttributes());
 	}
 
 	private static Block block(String name, Block like, Function<BlockBehaviour.Properties, Block> maker) {
@@ -197,6 +220,12 @@ public final class Content {
 		PRIZE_ROSE = block("prize_rose", Blocks.LANTERN, p -> new PrizeRose(p.noOcclusion().explosionResistance(1200).lightLevel(state -> state.getValue(PrizeRose.CUT) ? 0 : 9)));
 		POTTING_TABLE = block("potting_table", Blocks.DARK_OAK_PLANKS, p -> new PottingTable(p.noOcclusion()));
 		FLOWER_STALL = block("flower_stall", Blocks.DARK_OAK_PLANKS, p -> new FlowerStall(Make.fixed(p.noOcclusion().explosionResistance(1200).lightLevel(state -> 8))));
+		DANCE_FLOOR = block("dance_floor", Blocks.REDSTONE_LAMP, p -> new DanceFloor(p.strength(1.5F, 6).isValidSpawn((state, level, pos, type) -> false).lightLevel(DanceFloor::glow)));
+		NEON_TUBE = block("neon_tube", Blocks.GLASS, p -> new NeonTube(p.lightLevel(state -> state.getValue(Neon.LIT) ? 12 : 0)));
+		NEON_SIGN = block("neon_sign", Blocks.GLASS, p -> new NeonSign(p.lightLevel(state -> state.getValue(Neon.LIT) ? 10 : 0)));
+		VELVET_CURTAIN = block("velvet_curtain", Game.block("black_wool"), p -> new VelvetCurtain(p.noOcclusion()));
+		SPEAKER = block("speaker", Blocks.NOTE_BLOCK, Speaker::new);
+		TURNTABLE = block("turntable", Blocks.JUKEBOX, p -> new Turntable(p.noOcclusion()));
 		CREEPING_ROSE = new CreepingRose(Make.like("creeping_rose", Blocks.WITHER_ROSE).replaceable().noLootTable());
 		BARE.put("creeping_rose", CREEPING_ROSE);
 	}
@@ -205,6 +234,7 @@ public final class Content {
 		WIDOW = Make.creature(CREATURES, "widow", Widow::new, MobCategory.MONSTER, 0.7F, 2.1F, 1.85F, 10);
 		ORGANIST = Make.creature(CREATURES, "organist", Organist::new, MobCategory.MISC, 0.6F, 1.95F, 1.7F, 10);
 		FLORIST = Make.creature(CREATURES, "florist", Florist::new, MobCategory.MISC, 0.65F, 2.05F, 1.8F, 10);
+		NIGHTSHADE = Make.creature(CREATURES, "nightshade", Nightshade::new, MobCategory.MISC, 0.65F, 2.1F, 1.85F, 10);
 	}
 
 	private static void items() {
@@ -217,6 +247,10 @@ public final class Content {
 		SHEARS = item("florists_shears", p -> new FloristsShears(p.durability(1310).rarity(Rarity.EPIC).fireResistant()));
 		ROSE_CROWN = item("wither_rose_crown", p -> new RoseCrown(Make.worn(p.stacksTo(1).rarity(Rarity.RARE))));
 		COMPLAINT = item("letter_of_complaint", p -> new Invitation(p.stacksTo(16).rarity(Rarity.UNCOMMON), Invitation.GREENHOUSES, Level.NETHER));
+		SICKLE = item("nightshades_sickle", p -> new Sickle(p.durability(1310).rarity(Rarity.EPIC).fireResistant()));
+		PLATFORM_BOOTS = item("platform_boots", p -> new PlatformBoots(p.rarity(Rarity.EPIC).fireResistant()));
+		PHONE_NUMBER = item("phone_number", p -> new PhoneNumber(p.stacksTo(16).rarity(Rarity.RARE)));
+		FLYER = item("club_flyer", p -> new Invitation(p.stacksTo(16).rarity(Rarity.UNCOMMON), Invitation.CLUBS, Level.OVERWORLD));
 		for (Song song : Song.values()) {
 			if (song != Song.SILENCE) {
 				ITEMS.put("music_disc_" + song.id(), Make.disc("music_disc_" + song.id(), song.id(), song.disc(), song.seconds()));
@@ -225,6 +259,7 @@ public final class Content {
 		ITEMS.put("widow_spawn_egg", Make.egg("widow_spawn_egg", WIDOW));
 		ITEMS.put("organist_spawn_egg", Make.egg("organist_spawn_egg", ORGANIST));
 		ITEMS.put("florist_spawn_egg", Make.egg("florist_spawn_egg", FLORIST));
+		ITEMS.put("nightshade_spawn_egg", Make.egg("nightshade_spawn_egg", NIGHTSHADE));
 	}
 
 	public static Item disc(Song song) {

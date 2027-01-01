@@ -479,7 +479,7 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 			ServerLevel there = (ServerLevel) beloved.level();
 			boolean isElsewhere = there != here;
 			if (isElsewhere || one.distanceToSqr(beloved) > 20 * 20 && (beloved.onGround() || one.distanceToSqr(beloved) > 48 * 48)) {
-				Vec3 spot = one.beside(there, beloved);
+				Vec3 spot = beside(one, there, beloved);
 				// They may be gone again before she has looked after her new place herself.
 				Game.stay(there, beloved);
 				one.getNavigation().stop();
@@ -493,11 +493,12 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 		}
 	}
 
-	private Vec3 beside(ServerLevel level, Player player) {
+	/** Somewhere next to somebody, if there is room. */
+	static Vec3 beside(Beast one, ServerLevel level, Player player) {
 		for (int i = 0; i < 16; i++) {
-			double angle = this.random.nextDouble() * Math.PI * 2;
+			double angle = one.getRandom().nextDouble() * Math.PI * 2;
 			Vec3 spot = new Vec3(player.getX() + Math.cos(angle) * 2, player.getY(), player.getZ() + Math.sin(angle) * 2);
-			AABB room = this.getDimensions(this.getPose()).makeBoundingBox(spot);
+			AABB room = one.getDimensions(one.getPose()).makeBoundingBox(spot);
 			if (level.noCollision(room) && !level.noCollision(room.move(0, -1.1, 0))) {
 				return spot;
 			}
@@ -721,7 +722,7 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 			// The End has many edges. She does not hold it against anyone.
 			ServerPlayer beloved = this.beloved(level.getServer());
 			if (beloved != null && beloved.level() == level && beloved.onGround()) {
-				Vec3 spot = this.beside(level, beloved);
+				Vec3 spot = beside(this, level, beloved);
 				this.teleportTo(spot.x, spot.y, spot.z);
 			} else if (!this.seat.equals(BlockPos.ZERO)) {
 				this.teleportTo(this.seat.getX() + 0.5, this.seat.getY(), this.seat.getZ() + 0.5);

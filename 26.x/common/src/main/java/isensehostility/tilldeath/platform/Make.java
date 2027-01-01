@@ -1,6 +1,7 @@
 package isensehostility.tilldeath.platform;
 
 import isensehostility.tilldeath.land.CathedralStructure;
+import isensehostility.tilldeath.land.ClubStructure;
 import isensehostility.tilldeath.land.GreenhouseStructure;
 import java.util.Collection;
 import java.util.Map;
@@ -94,6 +95,7 @@ public final class Make {
 	public static void structures(Registrar to) {
 		to.put(Registries.STRUCTURE_TYPE, "cathedral", CathedralStructure.TYPE);
 		to.put(Registries.STRUCTURE_TYPE, "greenhouse", GreenhouseStructure.TYPE);
+		to.put(Registries.STRUCTURE_TYPE, "club", ClubStructure.TYPE);
 	}
 
 	public static CreativeModeTab tab(CreativeModeTab.Builder builder, String title, Supplier<Item> icon, Collection<Item> items) {

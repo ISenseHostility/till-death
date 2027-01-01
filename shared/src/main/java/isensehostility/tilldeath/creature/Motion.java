@@ -16,6 +16,7 @@ public final class Motion {
 	public float d;
 	public float e;
 	public float f;
+	public float g;
 	public boolean on;
 	public boolean seated;
 	/** Which of its textures it wears. */

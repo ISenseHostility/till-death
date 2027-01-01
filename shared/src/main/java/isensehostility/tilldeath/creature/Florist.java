@@ -186,7 +186,7 @@ public class Florist extends Trader implements Motion.Maker, Musician {
 		return !this.stall.equals(BlockPos.ZERO);
 	}
 
-	private boolean isFighting() {
+	public boolean isFighting() {
 		return switch (this.doing()) {
 			case STALKING, SNIPPING, LUNGING, PLANTING, TWIRLING, REELING -> true;
 			default -> false;
