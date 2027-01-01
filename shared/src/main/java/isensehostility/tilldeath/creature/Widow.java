@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
@@ -65,7 +66,7 @@ public class Widow extends Beast implements Enemy, Motion.Maker {
 		MOURNING, RISING, STALKING, SWEEPING, LUNGING, CASTING, FLYING, REELING
 	}
 
-	private final ServerBossEvent bar = Game.bossBar(this);
+	private final ServerBossEvent bar = Game.bossBar(this, BossEvent.BossBarColor.RED);
 	private BlockPos home = BlockPos.ZERO;
 	private int homeYaw;
 	private int since;

@@ -5,7 +5,10 @@ import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 
-/** What the Organist can play. The first four change the fight, and are played only by whoever has no choice. */
+/**
+ * All the music there is. The first four change the fight with the Widow, and are played only by whoever has no choice.
+ * Worlds remember them by their number, so new ones go to the end.
+ */
 public enum Song {
 	/** The Widow mends herself. */
 	REQUIEM(0xC2476B, 73),
@@ -18,7 +21,11 @@ public enum Song {
 	/** Evening song. What she plays when nobody makes her. */
 	VESPER(0xD9A9E8, 87),
 	WEDDING(0xF4E4C8, 70),
-	SILENCE(0x8A8296, 0);
+	SILENCE(0x8A8296, 0),
+	/** What the Florist works to when somebody has trampled on the seedlings. */
+	DEADHEADING(0x4FB8A8, 85),
+	/** Her music box. It only knows the one tune. */
+	POTPOURRI(0x9FD8C4, 88);
 
 	public static final List<Song> BATTLE = List.of(REQUIEM, DIRGE, TOCCATA, NOCTURNE);
 	/** What she can be asked for at home, in the order in which her pages are turned. */

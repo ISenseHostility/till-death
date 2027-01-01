@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "minecraft:paper"
+		},
+		{
+			"item": "minecraft:ink_sac"
+		},
+		{
+			"item": "minecraft:poppy"
+		},
+		{
+			"item": "minecraft:soul_sand"
+		}
+	],
+	"result": {
+		"item": "tilldeath:letter_of_complaint"
+	}
+}

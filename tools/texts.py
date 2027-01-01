@@ -3,7 +3,9 @@
 What people say appears above the hotbar, in a single line: it has to be short. make_data.py --check measures it.
 """
 
-SONGS = ("requiem", "dirge", "toccata", "nocturne", "vesper", "wedding")
+SONGS = ("requiem", "dirge", "toccata", "nocturne", "vesper", "wedding", "deadheading", "potpourri")
+# Not for the organ
+FLORAL = ("deadheading", "potpourri")
 
 
 def spread(prefix, texts, into):
@@ -16,7 +18,7 @@ def spread(prefix, texts, into):
     return into
 
 
-def language(names, about, said, organist, songs, advancements, books, disc, by):
+def language(names, about, said, organist, florist, songs, advancements, books, disc, by):
     """Puts a whole language together. Every one of them has to have the same keys."""
     out = {}
     for kind, all_of_them in names.items():
@@ -25,6 +27,7 @@ def language(names, about, said, organist, songs, advancements, books, disc, by)
         out[f"item.tilldeath.{name}.about"] = text
     out |= said
     spread("entity.tilldeath.organist.", organist, out)
+    spread("entity.tilldeath.florist.", florist, out)
     for song, (title, fight, home, long_title) in songs.items():
         out[f"song.tilldeath.{song}"] = title
         if fight:
@@ -33,8 +36,9 @@ def language(names, about, said, organist, songs, advancements, books, disc, by)
             out[f"song.tilldeath.{song}.home"] = home
         if long_title:
             out[f"item.tilldeath.music_disc_{song}"] = disc
-            out[f"item.tilldeath.music_disc_{song}.desc"] = f"{by} - {long_title}"
-            out[f"jukebox_song.tilldeath.{song}"] = f"{by} - {long_title}"
+            who = by[song in FLORAL]
+            out[f"item.tilldeath.music_disc_{song}.desc"] = f"{who} - {long_title}"
+            out[f"jukebox_song.tilldeath.{song}"] = f"{who} - {long_title}"
     for name, (title, description) in advancements.items():
         out[f"advancements.tilldeath.{name}.title"] = title
         out[f"advancements.tilldeath.{name}.description"] = description
@@ -43,6 +47,10 @@ def language(names, about, said, organist, songs, advancements, books, disc, by)
         for i, page in enumerate(pages, 1):
             out[f"book.tilldeath.{book}.{i}"] = page
     return out
+
+
+# The same in every language. She would not answer to anything else either.
+ROSES = ("Beatrice", "Ophelia", "Agatha", "Mildred", "Prudence", "Cordelia", "Winifred", "Drusilla", "Hortensia", "Edith", "Philippa")
 
 
 # ---- English
@@ -67,6 +75,15 @@ BOOKS = {
         "10. Julius\nWas already dead. Nobody had noticed, least of all Julius.\n\n11. Konrad\nRan for it. The island ends sooner than one thinks.",
         "12.\n\n\nThe line is empty.\nThe ink is still wet.",
     ]),
+    "almanac": ("Gardening Journal", "The Wither Florist", [
+        "March\n\nThe soul sand here is excellent. It moans a little when one digs. One gets used to it.\n\nOrdered black iron and eleven crates of glass.",
+        "May\n\nAnother funeral for the Countess, the eleventh. Wither roses, as always. She pays late, but she does order often.",
+        "June\n\nMy four prize roses have settled in under the dome.\n\nAs long as they bloom, I hardly feel a scratch. They take it all upon themselves, the darlings.",
+        "July\n\nA visitor in diamond, head to toe. Stood still to admire the view.\n\nNobody should stand still on my soil. Things come up.",
+        "August\n\nNote to self: LOOK where you lunge.\n\nWent straight through Agatha today, because somebody had stood in line with her. Could not lift my shears for quite a while.",
+        "September\n\nAnother hero in netherite. They always believe that it helps.\n\nIt does not. Roses find the gaps.",
+        "October\n\nShould anybody ever get the better of me, I shall open a shop. The stall is packed already.\n\nIt only wants somebody to put it up.",
+    ]),
 }
 
 EN = language(
@@ -75,14 +92,19 @@ EN = language(
             "mourning_bricks": "Mourning Bricks", "mourning_brick_stairs": "Mourning Brick Stairs", "mourning_brick_slab": "Mourning Brick Slab", "mourning_brick_wall": "Mourning Brick Wall",
             "cracked_mourning_bricks": "Cracked Mourning Bricks", "chiseled_mourning_bricks": "Chiseled Mourning Bricks", "mourning_pillar": "Mourning Pillar", "mourning_tiles": "Mourning Tiles",
             "rose_glass": "Rose Glass", "vesper_glass": "Vesper Glass", "candelabra": "Candelabra", "organ": "Organ", "organ_pipe": "Organ Pipe", "mourning_altar": "Mourning Altar",
+            "wrought_iron": "Wrought Iron", "wrought_iron_stairs": "Wrought Iron Stairs", "wrought_iron_slab": "Wrought Iron Slab", "greenhouse_glass": "Greenhouse Glass",
+            "ghost_orchid": "Ghost Orchid", "bat_flower": "Bat Flower", "bleeding_heart": "Bleeding Heart", "spider_lily": "Spider Lily",
+            "potted_ghost_orchid": "Potted Ghost Orchid", "potted_bat_flower": "Potted Bat Flower", "potted_bleeding_heart": "Potted Bleeding Heart", "potted_spider_lily": "Potted Spider Lily",
+            "prize_rose": "Prize Rose", "creeping_rose": "Creeping Rose", "potting_table": "Potting Table", "flower_stall": "Flower Stall",
         },
         "item": {
             "widows_scythe": "Widow's Scythe", "lace_parasol": "Lace Parasol", "widows_ring": "Widow's Ring", "wedding_band": "Wedding Band", "funeral_invitation": "Funeral Invitation",
             "widow_spawn_egg": "Widow Spawn Egg", "organist_spawn_egg": "Organist Spawn Egg",
+            "florists_shears": "Florist's Shears", "wither_rose_crown": "Crown of Wither Roses", "letter_of_complaint": "Letter of Complaint", "florist_spawn_egg": "Wither Florist Spawn Egg",
         },
-        "entity": {"widow": "The Widow", "organist": "The Organist"},
-        "structure": {"cathedral": "Cathedral"},
-        "subtitles": {"music": "Organ plays", "choke": "Organ pipe chokes", "wake": "Every key is struck at once", "key": "Organ pipe sounds"},
+        "entity": {"widow": "The Widow", "organist": "The Organist", "florist": "The Wither Florist"},
+        "structure": {"cathedral": "Cathedral", "greenhouse": "Greenhouse"},
+        "subtitles": {"music": "Organ plays", "choke": "Organ pipe chokes", "wake": "Every key is struck at once", "key": "Organ pipe sounds", "florist_music": "Something tinkles between the flowers", "snip": "Shears snap shut", "bloom": "Rose opens"},
         "tag.item": {"organist_likes": "The Organist Likes These"},
     },
     about={
@@ -91,6 +113,9 @@ EN = language(
         "widows_ring": "Meant for the twelfth husband. The Organist might like it better.",
         "wedding_band": "Carry it, and death has to ask twice. Then it needs some rest.",
         "funeral_invitation": "Read it in the End to be shown the way. Lay it on her altar to begin.",
+        "florists_shears": "What they cut, withers. Use them to plant a ring of roses around you.",
+        "wither_rose_crown": "Wear it, and nothing withers you any more.",
+        "letter_of_complaint": "Read it in the Nether to be shown the way. She answers it at her potting table.",
     },
     said={
         "itemGroup.tilldeath": "Till Death",
@@ -106,7 +131,15 @@ EN = language(
         "item.tilldeath.funeral_invitation.here": "This is the place. Do wipe your feet.",
         "item.tilldeath.funeral_invitation.way": "The service is held %s blocks to the %s.",
         "item.tilldeath.wedding_band.holds": "You promised: till death. This does not count.",
-    } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"))},
+        "block.tilldeath.prize_rose.label": "%s, first prize. Do not touch.",
+        "block.tilldeath.prize_rose.cut": "%s has been cut back. Bone meal would cheer her up.",
+        "block.tilldeath.potting_table.taken": "She is still here. Complain to her face, if you dare.",
+        "block.tilldeath.potting_table.empty": "Seeds, string, unpaid bills. She would come back for a complaint.",
+        "block.tilldeath.potting_table.bare": "There are no prize roses close by. She would not come for this.",
+        "item.tilldeath.letter_of_complaint.nowhere": "The address must be in a soul sand valley in the Nether. Nothing near here fits it.",
+        "item.tilldeath.letter_of_complaint.here": "This is the place. Mind the roses.",
+        "item.tilldeath.letter_of_complaint.way": "The greenhouse is %s blocks to the %s.",
+    } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"))} | {f"block.tilldeath.prize_rose.name.{i}": rose for i, rose in enumerate(ROSES)},
     organist={
         "free": "“Quiet. I had forgotten what that sounds like. Thank you.”",
         "page": "“Hands off my pages, please. We hardly know each other.”",
@@ -158,6 +191,45 @@ EN = language(
         ],
         "hit": "“Do that again, and the next requiem is yours.”",
     },
+    florist={
+        "rises": {
+            "netherite": ["“Netherite. In my flower beds. How very heavy of you.”", "“Oh, look. Somebody is wearing scrap metal to a garden.”", "“Do take that armour off. Or do not. It makes no difference.”"],
+            "bare": "“No armour at all? Finally, somebody who knows what it is worth.”",
+            "plain": ["“There is a sign about the flower beds. You are standing on it.”", "“I do funerals. I take it you would like to order one?”", "“Do not mind the roses. They will mind you.”"],
+        },
+        "hands_off": "“Take your hands off %s!”",
+        "hint": "She lunges without looking. Get one of her prize roses in her way!",
+        "furious": "“Enough. You are going to make excellent fertiliser.”",
+        "cut": ["“%s! No! I raised her from a cutting!”", "“%s! She had only just won first prize!”", "“Look what you made me do! Poor %s!”", "“%s! Eleven years, and then one careless step!”"],
+        "beaten": ["“Stop. Stop! You will get blood on the orchids.”", "“Nobody has ever made me trim my own roses. I am almost impressed.”", "“Take this stall. Put it up at home, and we shall talk business.”"],
+        "opens": "“So this is it. It will do. I have seen worse soil.”",
+        "leaves": "“No stall, no florist. You know where I grow.”",
+        "hit": ["“Do that again, and I shall plant something in your boots.”", "“I do not fight customers. I overcharge them.”"],
+        "dandelion": "“One ingot of the brown stuff, one dandelion. We are even.”",
+        "busy": "“One after the other. I have two hands, and one of them is full.”",
+        "music": "“It only knows the one tune. So do I.”",
+        "quiet": "“Good. Some of the orchids had started to hum along.”",
+        "complaint": "“A complaint? Put it on the potting table. I shall be right with you.”",
+        "talk": [
+            "“I did the flowers for eleven funerals. Always the same widow.”",
+            "“Every prize rose has a name. No, you may not pet them.”",
+            "“Wither roses are easy. Soul sand, darkness, and no company.”",
+            "“Netherite? I use it to hold the door open.”",
+            "“Do talk to your plants. Not about the weather. It bores them.”",
+            "“The Countess never paid on time. There was always cake, though.”",
+            "“Crouch at the stall, and I shall wind up the music box.”",
+            "“I do not do weddings. Unless it is going to be a sad one.”",
+            "“You may look. You may buy. You may not touch the leaves.”",
+        ],
+        "netherite": ["“Still wearing that? It does bring out the grey in your face.”", "“Please do not lean on anything in that armour.”", "“I take netherite as well. At what I think it is worth.”"],
+        "crown": "“The crown suits you. Do not water it.”",
+        "organist": ["“The musician and I go back eleven funerals. She was the nice one.”", "“Your organist has taste. She wanted something in black, too.”"],
+        "nether": "“Home soil. One can smell the despair. Wonderful for the roots.”",
+        "end": "“Nothing grows here. I shall take that as a challenge.”",
+        "rain": "“Rain. At last, somebody else does the watering.”",
+        "sun": "“So much sun. I am going to need a bigger hat.”",
+        "welcome": ["“Are you buying, or just breathing on things?”", "“All of it fresh this morning. Most of it against its will.”", "“Ah. My favourite customer. Do not ask how many there are.”", "“Choose something. Nobody regrets flowers for long.”", "“Most of it is poisonous. Some of it is also pretty.”"],
+    },
     songs={
         # name: (title, what it does to a fight, what it does at home, what it says on the disc)
         "requiem": ("Requiem", "the Widow mends herself. Strike the glowing pipe!", "you feel strong enough to carry a coffin alone", "Requiem for Eleven"),
@@ -166,20 +238,27 @@ EN = language(
         "nocturne": ("Nocturne", "the lights go out. Strike the glowing pipe!", "the dark has nothing to hide from you", "Nocturne"),
         "vesper": ("Vesper", None, "whatever hurts, hurts less", "Vesper"),
         "wedding": ("Wedding March", None, None, "Wedding March"),
+        "deadheading": ("Deadheading", None, None, "Deadheading"),
+        "potpourri": ("Potpourri", None, None, "Potpourri"),
         "silence": ("Silence", None, None, None),
     },
     advancements={
-        "root": ("Till Death", "Enter the End. Far out on its islands, somebody plays the organ"),
+        "root": ("Till Death", "Enter the End or the Nether. Out in one of them somebody plays the organ, in the other one somebody grows roses"),
         "uninvited": ("Uninvited", "Walk in on a funeral"),
         "choke": ("Everyone's a Critic", "Strike the organ pipe that glows, in the middle of a song"),
         "widow": ("Widowmaker", "Lay the Widow to rest next to her husbands"),
         "courting": ("Not for the Deceased", "Give the Organist a present that she likes"),
         "married": ("I Do", "Win the Organist over with three different presents, then offer her the Widow's Ring"),
         "vow": ("In Sickness and in Death", "Have your Wedding Band talk death out of it"),
+        "trespassing": ("Please Keep Off the Flower Beds", "Walk into the black greenhouse in the soul sand valley"),
+        "pruned": ("Not Beatrice!", "Have the Wither Florist cut down one of her own prize roses"),
+        "florist": ("Nipped in the Bud", "Fight the Wither Florist until she has had enough"),
+        "unimpressed": ("How Quaint", "Sell the Wither Florist a netherite ingot, for what she thinks it is worth"),
+        "open_for_business": ("Open for Business", "Put up the Wither Florist's stall wherever you like"),
     },
     books=BOOKS,
     disc="Music Disc",
-    by="The Organist",
+    by=("The Organist", "The Wither Florist"),
 )
 
 
@@ -191,14 +270,19 @@ DE = language(
             "mourning_bricks": "Trauerziegel", "mourning_brick_stairs": "Trauerziegeltreppe", "mourning_brick_slab": "Trauerziegelstufe", "mourning_brick_wall": "Trauerziegelmauer",
             "cracked_mourning_bricks": "Rissige Trauerziegel", "chiseled_mourning_bricks": "Gemeißelte Trauerziegel", "mourning_pillar": "Trauersäule", "mourning_tiles": "Trauerfliesen",
             "rose_glass": "Rosenglas", "vesper_glass": "Vesperglas", "candelabra": "Kandelaber", "organ": "Orgel", "organ_pipe": "Orgelpfeife", "mourning_altar": "Traueraltar",
+            "wrought_iron": "Schmiedeeisen", "wrought_iron_stairs": "Schmiedeeisentreppe", "wrought_iron_slab": "Schmiedeeisenstufe", "greenhouse_glass": "Gewächshausglas",
+            "ghost_orchid": "Geisterorchidee", "bat_flower": "Fledermausblume", "bleeding_heart": "Tränendes Herz", "spider_lily": "Spinnenlilie",
+            "potted_ghost_orchid": "Eingetopfte Geisterorchidee", "potted_bat_flower": "Eingetopfte Fledermausblume", "potted_bleeding_heart": "Eingetopftes Tränendes Herz", "potted_spider_lily": "Eingetopfte Spinnenlilie",
+            "prize_rose": "Preisgekrönte Rose", "creeping_rose": "Kriechrose", "potting_table": "Pflanztisch", "flower_stall": "Blumenstand",
         },
         "item": {
             "widows_scythe": "Sense der Witwe", "lace_parasol": "Spitzenschirm", "widows_ring": "Ring der Witwe", "wedding_band": "Ehering", "funeral_invitation": "Einladung zur Trauerfeier",
             "widow_spawn_egg": "Witwen-Spawn-Ei", "organist_spawn_egg": "Organistinnen-Spawn-Ei",
+            "florists_shears": "Schere der Floristin", "wither_rose_crown": "Kranz aus Wither-Rosen", "letter_of_complaint": "Beschwerdebrief", "florist_spawn_egg": "Wither-Floristin-Spawn-Ei",
         },
-        "entity": {"widow": "Die Witwe", "organist": "Die Organistin"},
-        "structure": {"cathedral": "Kathedrale"},
-        "subtitles": {"music": "Orgel spielt", "choke": "Orgelpfeife verstummt", "wake": "Alle Tasten auf einmal", "key": "Orgelpfeife tönt"},
+        "entity": {"widow": "Die Witwe", "organist": "Die Organistin", "florist": "Die Wither-Floristin"},
+        "structure": {"cathedral": "Kathedrale", "greenhouse": "Gewächshaus"},
+        "subtitles": {"music": "Orgel spielt", "choke": "Orgelpfeife verstummt", "wake": "Alle Tasten auf einmal", "key": "Orgelpfeife tönt", "florist_music": "Zwischen den Blumen klimpert etwas", "snip": "Schere schnappt zu", "bloom": "Rose geht auf"},
         "tag.item": {"organist_likes": "Das mag die Organistin"},
     },
     about={
@@ -207,6 +291,9 @@ DE = language(
         "widows_ring": "Für den zwölften Mann gedacht. Der Organistin steht er besser.",
         "wedding_band": "Wer ihn bei sich hat, den muss der Tod zweimal fragen. Danach muss er ruhen.",
         "funeral_invitation": "Im End gelesen zeigt sie den Weg. Auf dem Altar ruft sie die Witwe zurück.",
+        "florists_shears": "Was sie schneidet, welkt. Benutzen, um einen Ring aus Rosen um sich zu pflanzen.",
+        "wither_rose_crown": "Wer ihn trägt, den lässt nichts mehr welken.",
+        "letter_of_complaint": "Im Nether gelesen zeigt er den Weg. Auf ihrem Pflanztisch beantwortet sie ihn.",
     },
     said={
         "itemGroup.tilldeath": "Till Death",
@@ -222,7 +309,15 @@ DE = language(
         "item.tilldeath.funeral_invitation.here": "Hier ist es. Bitte die Schuhe abtreten.",
         "item.tilldeath.funeral_invitation.way": "Die Trauerfeier findet %s Blöcke weiter im %s statt.",
         "item.tilldeath.wedding_band.holds": "Bis dass der Tod euch scheidet, hieß es. Das hier zählt nicht.",
-    } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten"))},
+        "block.tilldeath.prize_rose.label": "%s, erster Preis. Nicht berühren.",
+        "block.tilldeath.prize_rose.cut": "%s ist zurückgeschnitten. Knochenmehl würde sie aufmuntern.",
+        "block.tilldeath.potting_table.taken": "Sie ist noch da. Beschwer dich doch persönlich.",
+        "block.tilldeath.potting_table.empty": "Samen, Schnur, offene Rechnungen. Für eine Beschwerde käme sie zurück.",
+        "block.tilldeath.potting_table.bare": "Keine preisgekrönte Rose weit und breit. Dafür kommt sie nicht.",
+        "item.tilldeath.letter_of_complaint.nowhere": "Die Adresse muss in einem Seelensandtal im Nether liegen. Hier passt nichts dazu.",
+        "item.tilldeath.letter_of_complaint.here": "Hier ist es. Vorsicht mit den Rosen.",
+        "item.tilldeath.letter_of_complaint.way": "Das Gewächshaus steht %s Blöcke weiter im %s.",
+    } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten"))} | {f"block.tilldeath.prize_rose.name.{i}": rose for i, rose in enumerate(ROSES)},
     organist={
         "free": "„Stille. Ich hatte vergessen, wie die klingt. Danke.“",
         "page": "„Finger weg von meinen Noten, bitte. Wir kennen uns kaum.“",
@@ -274,6 +369,45 @@ DE = language(
         ],
         "hit": "„Mach das noch mal, und das nächste Requiem ist deins.“",
     },
+    florist={
+        "rises": {
+            "netherite": ["„Netherit. In meinen Blumenbeeten. Wie schwerfällig.“", "„Sieh an. Da geht jemand mit Altmetall in den Garten.“", "„Zieh die Rüstung ruhig aus. Oder lass es. Es macht keinen Unterschied.“"],
+            "bare": "„Gar keine Rüstung? Endlich jemand, der weiß, was die wert ist.“",
+            "plain": ["„Da war ein Schild wegen der Beete. Du stehst drauf.“", "„Ich mache Beerdigungen. Du möchtest sicher eine bestellen?“", "„Stör dich nicht an den Rosen. Die stören sich an dir.“"],
+        },
+        "hands_off": "„Finger weg von %s!“",
+        "hint": "Sie stürmt los, ohne hinzusehen. Bring eine ihrer Rosen in ihren Weg!",
+        "furious": "„Genug. Du wirst einen ausgezeichneten Dünger abgeben.“",
+        "cut": ["„%s! Nein! Ich habe sie aus einem Steckling gezogen!“", "„%s! Sie hatte gerade erst den ersten Preis gewonnen!“", "„Sieh, wozu du mich gebracht hast! Arme %s!“", "„%s! Elf Jahre, und dann ein unachtsamer Schritt!“"],
+        "beaten": ["„Halt. Halt! Du machst mir die Orchideen blutig.“", "„Meine eigenen Rosen musste ich noch nie stutzen. Ich bin fast beeindruckt.“", "„Nimm diesen Stand. Stell ihn bei dir auf, dann reden wir übers Geschäft.“"],
+        "opens": "„Hier also. Es wird gehen. Ich habe schon schlechteren Boden gesehen.“",
+        "leaves": "„Kein Stand, keine Floristin. Du weißt, wo ich wachse.“",
+        "hit": ["„Noch einmal, und ich pflanze dir etwas in die Stiefel.“", "„Mit Kundschaft kämpfe ich nicht. Die zahlt einfach mehr.“"],
+        "dandelion": "„Ein Barren von dem braunen Zeug, ein Löwenzahn. Wir sind quitt.“",
+        "busy": "„Immer der Reihe nach. Ich habe zwei Hände, und eine ist voll.“",
+        "music": "„Sie kann nur das eine Lied. Ich auch.“",
+        "quiet": "„Gut. Ein paar Orchideen haben schon mitgesummt.“",
+        "complaint": "„Eine Beschwerde? Leg sie auf den Pflanztisch. Ich komme sofort.“",
+        "talk": [
+            "„Ich habe die Blumen für elf Beerdigungen geliefert. Immer dieselbe Witwe.“",
+            "„Jede Rose mit Preis hat einen Namen. Nein, streicheln darfst du sie nicht.“",
+            "„Wither-Rosen sind einfach. Seelensand, Dunkelheit und keine Gesellschaft.“",
+            "„Netherit? Damit halte ich die Tür auf.“",
+            "„Sprich ruhig mit deinen Pflanzen. Nur nicht übers Wetter. Das langweilt sie.“",
+            "„Die Gräfin hat nie pünktlich bezahlt. Aber es gab immer Kuchen.“",
+            "„Duck dich am Stand, dann ziehe ich die Spieluhr auf.“",
+            "„Hochzeiten mache ich nicht. Außer, es wird eine traurige.“",
+            "„Ansehen ja. Kaufen ja. Blätter anfassen nein.“",
+        ],
+        "netherite": ["„Trägst du das immer noch? Es betont das Grau in deinem Gesicht.“", "„Lehn dich in dieser Rüstung bitte nirgends an.“", "„Ich nehme auch Netherit. Zu dem, was es mir wert ist.“"],
+        "crown": "„Der Kranz steht dir. Nicht gießen.“",
+        "organist": ["„Die Musikerin kenne ich von elf Beerdigungen. Sie war die Nette.“", "„Deine Organistin hat Geschmack. Sie wollte auch etwas in Schwarz.“"],
+        "nether": "„Heimische Erde. Man riecht die Verzweiflung. Wunderbar für die Wurzeln.“",
+        "end": "„Hier wächst nichts. Das nehme ich persönlich.“",
+        "rain": "„Regen. Endlich gießt mal jemand anders.“",
+        "sun": "„So viel Sonne. Ich werde einen größeren Hut brauchen.“",
+        "welcome": ["„Kaufst du etwas, oder atmest du nur darauf?“", "„Alles von heute früh. Das meiste gegen seinen Willen.“", "„Ah. Meine liebste Kundschaft. Frag nicht, wie viel ich davon habe.“", "„Such dir etwas aus. Blumen hat noch niemand lange bereut.“", "„Das meiste ist giftig. Manches davon ist auch hübsch.“"],
+    },
     songs={
         "requiem": ("Requiem", "Die Witwe heilt. Schlag auf die leuchtende Pfeife!", "Einen Sarg könntest du jetzt allein tragen", "Requiem für elf"),
         "dirge": ("Klagelied", "Deine Beine werden schwer. Schlag auf die leuchtende Pfeife!", "So leicht wirft dich nichts mehr um", "Klagelied"),
@@ -281,16 +415,23 @@ DE = language(
         "nocturne": ("Nocturne", "Die Lichter gehen aus. Schlag auf die leuchtende Pfeife!", "Das Dunkel hat nichts mehr vor dir zu verbergen", "Nocturne"),
         "vesper": ("Vesper", None, "Was wehtut, tut weniger weh", "Vesper"),
         "wedding": ("Hochzeitsmarsch", None, None, "Hochzeitsmarsch"),
+        "deadheading": ("Verblühtes", None, None, "Verblühtes"),
+        "potpourri": ("Potpourri", None, None, "Potpourri"),
         "silence": ("Stille", None, None, None),
     },
     advancements={
-        "root": ("Till Death", "Betritt das End. Weit draußen auf seinen Inseln spielt jemand Orgel"),
+        "root": ("Till Death", "Betritt das End oder den Nether. In dem einen spielt jemand Orgel, in dem anderen züchtet jemand Rosen"),
         "uninvited": ("Ungebeten", "Platze in eine Beerdigung"),
         "choke": ("Jeder ist ein Kritiker", "Schlage mitten im Stück auf die Orgelpfeife, die leuchtet"),
         "widow": ("Zur ewigen Ruhe", "Bette die Witwe neben ihre Männer"),
         "courting": ("Nicht für den Verstorbenen", "Schenke der Organistin etwas, das sie mag"),
         "married": ("Ja, ich will", "Gewinne die Organistin mit drei verschiedenen Geschenken und biete ihr dann den Ring der Witwe an"),
         "vow": ("In schlechten wie in toten Tagen", "Lass deinen Ehering dem Tod die Sache ausreden"),
+        "trespassing": ("Beete bitte nicht betreten", "Betritt das schwarze Gewächshaus im Seelensandtal"),
+        "pruned": ("Nicht Beatrice!", "Bring die Wither-Floristin dazu, eine ihrer eigenen preisgekrönten Rosen zu kappen"),
+        "florist": ("Im Keim erstickt", "Kämpfe gegen die Wither-Floristin, bis sie genug hat"),
+        "unimpressed": ("Wie drollig", "Verkaufe der Wither-Floristin einen Netheritbarren zu dem, was er ihr wert ist"),
+        "open_for_business": ("Geschäftseröffnung", "Stelle den Stand der Wither-Floristin auf, wo immer du magst"),
     },
     books={
         "diary": ("Tagebuch einer Organistin", "", [
@@ -311,9 +452,18 @@ DE = language(
             "10. Julius\nWar schon tot. Das war niemandem aufgefallen, ihm am wenigsten.\n\n11. Konrad\nIst davongelaufen. Die Insel endet früher, als man denkt.",
             "12.\n\n\nDie Zeile ist leer.\nDie Tinte ist noch feucht.",
         ]),
+        "almanac": ("Gartentagebuch", "", [
+            "März\n\nDer Seelensand hier ist ausgezeichnet. Beim Graben stöhnt er ein wenig. Man gewöhnt sich daran.\n\nSchwarzes Eisen und elf Kisten Glas bestellt.",
+            "Mai\n\nWieder eine Beerdigung für die Gräfin, die elfte. Wither-Rosen, wie immer. Sie zahlt spät, aber sie bestellt oft.",
+            "Juni\n\nMeine vier Preisrosen haben sich unter der Kuppel eingelebt.\n\nSolange sie blühen, spüre ich kaum einen Kratzer. Sie nehmen alles auf sich, die Lieben.",
+            "Juli\n\nBesuch in Diamant, von Kopf bis Fuß. Blieb stehen, um die Aussicht zu genießen.\n\nAuf meinem Boden bleibt man nicht stehen. Da kommt etwas hoch.",
+            "August\n\nMerke: HINSEHEN, bevor du losstürmst.\n\nHeute mitten durch Agatha gerannt, weil jemand genau in ihrer Linie stand. Konnte die Schere lange nicht mehr heben.",
+            "September\n\nWieder ein Held in Netherit. Sie glauben alle, dass es hilft.\n\nTut es nicht. Rosen finden die Ritzen.",
+            "Oktober\n\nSollte mich je einer bezwingen, mache ich einen Laden auf. Der Stand ist schon gepackt.\n\nEs muss ihn nur jemand aufstellen.",
+        ]),
     },
     disc="Schallplatte",
-    by="Die Organistin",
+    by=("Die Organistin", "Die Wither-Floristin"),
 )
 
 
@@ -325,14 +475,19 @@ NL = language(
             "mourning_bricks": "Rouwstenen", "mourning_brick_stairs": "Rouwstenen trap", "mourning_brick_slab": "Rouwstenen plaat", "mourning_brick_wall": "Rouwstenen muur",
             "cracked_mourning_bricks": "Gebarsten rouwstenen", "chiseled_mourning_bricks": "Gebeitelde rouwstenen", "mourning_pillar": "Rouwpilaar", "mourning_tiles": "Rouwtegels",
             "rose_glass": "Rozenglas", "vesper_glass": "Vesperglas", "candelabra": "Kandelaar", "organ": "Orgel", "organ_pipe": "Orgelpijp", "mourning_altar": "Rouwaltaar",
+            "wrought_iron": "Smeedijzer", "wrought_iron_stairs": "Smeedijzeren trap", "wrought_iron_slab": "Smeedijzeren plaat", "greenhouse_glass": "Kasglas",
+            "ghost_orchid": "Spookorchidee", "bat_flower": "Vleermuisbloem", "bleeding_heart": "Gebroken hartje", "spider_lily": "Spinlelie",
+            "potted_ghost_orchid": "Bloempot met spookorchidee", "potted_bat_flower": "Bloempot met vleermuisbloem", "potted_bleeding_heart": "Bloempot met gebroken hartje", "potted_spider_lily": "Bloempot met spinlelie",
+            "prize_rose": "Prijsroos", "creeping_rose": "Kruiproos", "potting_table": "Oppottafel", "flower_stall": "Bloemenkraam",
         },
         "item": {
             "widows_scythe": "Zeis van de Weduwe", "lace_parasol": "Kanten parasol", "widows_ring": "Ring van de Weduwe", "wedding_band": "Trouwring", "funeral_invitation": "Rouwkaart",
             "widow_spawn_egg": "Spawn-ei van de Weduwe", "organist_spawn_egg": "Spawn-ei van de Organiste",
+            "florists_shears": "Schaar van de Bloemiste", "wither_rose_crown": "Krans van witherrozen", "letter_of_complaint": "Klachtenbrief", "florist_spawn_egg": "Spawn-ei van de Witherbloemiste",
         },
-        "entity": {"widow": "De Weduwe", "organist": "De Organiste"},
-        "structure": {"cathedral": "Kathedraal"},
-        "subtitles": {"music": "Orgel speelt", "choke": "Orgelpijp stokt", "wake": "Alle toetsen tegelijk", "key": "Orgelpijp klinkt"},
+        "entity": {"widow": "De Weduwe", "organist": "De Organiste", "florist": "De Witherbloemiste"},
+        "structure": {"cathedral": "Kathedraal", "greenhouse": "Kas"},
+        "subtitles": {"music": "Orgel speelt", "choke": "Orgelpijp stokt", "wake": "Alle toetsen tegelijk", "key": "Orgelpijp klinkt", "florist_music": "Er tinkelt iets tussen de bloemen", "snip": "Schaar knipt dicht", "bloom": "Roos gaat open"},
         "tag.item": {"organist_likes": "Hier houdt de Organiste van"},
     },
     about={
@@ -341,6 +496,9 @@ NL = language(
         "widows_ring": "Bedoeld voor de twaalfde man. De Organiste staat hij beter.",
         "wedding_band": "Draag hem bij je, en de dood moet het twee keer vragen. Daarna rust hij uit.",
         "funeral_invitation": "Lees hem in de End en hij wijst de weg. Leg hem op haar altaar en ze komt terug.",
+        "florists_shears": "Wat ze knippen, verwelkt. Gebruik hem om een kring van rozen om je heen te planten.",
+        "wither_rose_crown": "Zet hem op, en niets laat je nog verwelken.",
+        "letter_of_complaint": "Lees hem in de Nether en hij wijst de weg. Op haar oppottafel krijg je antwoord.",
     },
     said={
         "itemGroup.tilldeath": "Till Death",
@@ -356,7 +514,15 @@ NL = language(
         "item.tilldeath.funeral_invitation.here": "Hier is het. Voeten vegen, graag.",
         "item.tilldeath.funeral_invitation.way": "De dienst is %s blokken naar het %s.",
         "item.tilldeath.wedding_band.holds": "Tot de dood ons scheidt, was de afspraak. Dit telt niet.",
-    } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten", "noorden", "noordoosten"))},
+        "block.tilldeath.prize_rose.label": "%s, eerste prijs. Niet aanraken.",
+        "block.tilldeath.prize_rose.cut": "%s is teruggesnoeid. Van beendermeel zou ze opknappen.",
+        "block.tilldeath.potting_table.taken": "Ze is er nog. Klaag maar recht in haar gezicht, als je durft.",
+        "block.tilldeath.potting_table.empty": "Zaadjes, touw, onbetaalde rekeningen. Voor een klacht zou ze terugkomen.",
+        "block.tilldeath.potting_table.bare": "Nergens een prijsroos te bekennen. Hier komt ze niet voor.",
+        "item.tilldeath.letter_of_complaint.nowhere": "Het adres moet in een zielenzandvallei in de Nether zijn. Hier past niets erbij.",
+        "item.tilldeath.letter_of_complaint.here": "Hier is het. Pas op voor de rozen.",
+        "item.tilldeath.letter_of_complaint.way": "De kas staat %s blokken naar het %s.",
+    } | {f"item.tilldeath.funeral_invitation.way.{i}": way for i, way in enumerate(("oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten", "noorden", "noordoosten"))} | {f"block.tilldeath.prize_rose.name.{i}": rose for i, rose in enumerate(ROSES)},
     organist={
         "free": "“Stilte. Ik was vergeten hoe dat klinkt. Dank je.”",
         "page": "“Handen van mijn bladmuziek, graag. We kennen elkaar amper.”",
@@ -408,6 +574,45 @@ NL = language(
         ],
         "hit": "“Doe dat nog eens, en het volgende requiem is voor jou.”",
     },
+    florist={
+        "rises": {
+            "netherite": ["“Netheriet. In mijn bloembedden. Wat zwaar op de hand.”", "“Kijk nou. Iemand draagt oud ijzer in een tuin.”", "“Trek dat harnas gerust uit. Of niet. Het maakt geen verschil.”"],
+            "bare": "“Helemaal geen harnas? Eindelijk iemand die weet wat het waard is.”",
+            "plain": ["“Er stond een bordje over de bloembedden. Je staat erop.”", "“Ik doe begrafenissen. Je wilt er zeker een bestellen?”", "“Let maar niet op de rozen. Zij letten wel op jou.”"],
+        },
+        "hands_off": "“Handen af van %s!”",
+        "hint": "Ze stormt op je af zonder te kijken. Zorg dat er een prijsroos in de weg staat!",
+        "furious": "“Genoeg. Jij wordt uitstekende mest.”",
+        "cut": ["“%s! Nee! Ik heb haar zelf gestekt!”", "“%s! Ze had net de eerste prijs gewonnen!”", "“Kijk wat je me laat doen! Arme %s!”", "“%s! Elf jaar, en dan één misstap!”"],
+        "beaten": ["“Stop. Stop! Straks komt er bloed op de orchideeën.”", "“Niemand liet me ooit mijn eigen rozen snoeien. Ik ben bijna onder de indruk.”", "“Neem deze kraam. Zet hem thuis neer, en dan praten we over zaken.”"],
+        "opens": "“Hier is het dus. Het gaat wel. Ik heb slechtere grond gezien.”",
+        "leaves": "“Geen kraam, geen bloemiste. Je weet waar ik groei.”",
+        "hit": ["“Nog één keer, en ik plant iets in je laarzen.”", "“Met klanten vecht ik niet. Die laat ik te veel betalen.”"],
+        "dandelion": "“Eén staaf van dat bruine spul, één paardenbloem. We staan quitte.”",
+        "busy": "“Eén voor één. Ik heb twee handen, en één ervan is vol.”",
+        "music": "“Hij kent maar één wijsje. Ik ook.”",
+        "quiet": "“Mooi. Een paar orchideeën begonnen al mee te neuriën.”",
+        "complaint": "“Een klacht? Leg maar op de oppottafel. Ik kom er zo aan.”",
+        "talk": [
+            "“Ik deed de bloemen voor elf begrafenissen. Steeds dezelfde weduwe.”",
+            "“Elke prijsroos heeft een naam. Nee, je mag ze niet aaien.”",
+            "“Witherrozen zijn makkelijk. Zielenzand, duisternis en geen gezelschap.”",
+            "“Netheriet? Daar houd ik de deur mee open.”",
+            "“Praat gerust tegen je planten. Niet over het weer. Dat verveelt ze.”",
+            "“De gravin betaalde nooit op tijd. Maar er was altijd taart.”",
+            "“Buk bij de kraam, dan wind ik het muziekdoosje op.”",
+            "“Bruiloften doe ik niet. Tenzij het een treurige wordt.”",
+            "“Kijken mag. Kopen mag. Aan de blaadjes zitten niet.”",
+        ],
+        "netherite": ["“Draag je dat nog steeds? Het haalt het grijs in je gezicht zo op.”", "“Leun in dat harnas alsjeblieft nergens tegenaan.”", "“Ik neem ook netheriet. Voor wat ik het waard vind.”"],
+        "crown": "“Die krans staat je. Geen water geven.”",
+        "organist": ["“De muzikante en ik kennen elkaar van elf begrafenissen. Zij was de aardige.”", "“Je organiste heeft smaak. Zij wilde ook iets in het zwart.”"],
+        "nether": "“Eigen grond. Je ruikt de wanhoop. Heerlijk voor de wortels.”",
+        "end": "“Hier groeit niets. Dat vat ik op als een uitdaging.”",
+        "rain": "“Regen. Eindelijk geeft iemand anders een keer water.”",
+        "sun": "“Zo veel zon. Ik heb een grotere hoed nodig.”",
+        "welcome": ["“Koop je iets, of adem je er alleen op?”", "“Alles vers van vanochtend. Het meeste onder protest.”", "“Ah. Mijn lievelingsklant. Vraag niet hoeveel ik er heb.”", "“Kies iets uit. Van bloemen heeft niemand lang spijt.”", "“Het meeste is giftig. Een deel daarvan is ook mooi.”"],
+    },
     songs={
         "requiem": ("Requiem", "de Weduwe geneest. Sla op de gloeiende pijp!", "je zou nu in je eentje een kist kunnen dragen", "Requiem voor elf"),
         "dirge": ("Klaagzang", "je benen worden van lood. Sla op de gloeiende pijp!", "zo makkelijk ga je niet meer om", "Klaagzang"),
@@ -415,16 +620,23 @@ NL = language(
         "nocturne": ("Nocturne", "de lichten gaan uit. Sla op de gloeiende pijp!", "het donker heeft niets meer voor je te verbergen", "Nocturne"),
         "vesper": ("Vesper", None, "wat pijn doet, doet minder pijn", "Vesper"),
         "wedding": ("Bruidsmars", None, None, "Bruidsmars"),
+        "deadheading": ("Uitgebloeid", None, None, "Uitgebloeid"),
+        "potpourri": ("Potpourri", None, None, "Potpourri"),
         "silence": ("Stilte", None, None, None),
     },
     advancements={
-        "root": ("Till Death", "Betreed de End. Ver weg op de eilanden speelt iemand orgel"),
+        "root": ("Till Death", "Betreed de End of de Nether. In de ene speelt iemand orgel, in de andere kweekt iemand rozen"),
         "uninvited": ("Onuitgenodigd", "Loop binnen bij een begrafenis"),
         "choke": ("Iedereen is criticus", "Sla midden in een stuk op de orgelpijp die gloeit"),
         "widow": ("Rust in vrede", "Leg de Weduwe te rusten naast haar mannen"),
         "courting": ("Niet voor de overledene", "Geef de Organiste een cadeau waar ze van houdt"),
         "married": ("Ja, ik wil", "Win de Organiste met drie verschillende cadeaus en bied haar dan de Ring van de Weduwe aan"),
         "vow": ("In goede en in dode dagen", "Laat je trouwring de dood op andere gedachten brengen"),
+        "trespassing": ("Verboden de bloembedden te betreden", "Loop de zwarte kas in de zielenzandvallei binnen"),
+        "pruned": ("Niet Beatrice!", "Laat de Witherbloemiste een van haar eigen prijsrozen afknippen"),
+        "florist": ("In de knop gebroken", "Vecht met de Witherbloemiste tot ze er genoeg van heeft"),
+        "unimpressed": ("Wat schattig", "Verkoop de Witherbloemiste een netherietstaaf voor wat zij hem waard vindt"),
+        "open_for_business": ("Open voor zaken", "Zet de kraam van de Witherbloemiste neer waar je maar wilt"),
     },
     books={
         "diary": ("Dagboek van een organiste", "", [
@@ -445,9 +657,18 @@ NL = language(
             "10. Julius\nWas al dood. Dat was niemand opgevallen, hem nog het minst.\n\n11. Konrad\nZette het op een lopen. Het eiland houdt eerder op dan je denkt.",
             "12.\n\n\nDe regel is leeg.\nDe inkt is nog nat.",
         ]),
+        "almanac": ("Tuindagboek", "", [
+            "Maart\n\nHet zielenzand is hier uitstekend. Het kreunt een beetje als je graaft. Het went.\n\nZwart ijzer en elf kisten glas besteld.",
+            "Mei\n\nWeer een begrafenis voor de gravin, de elfde. Witherrozen, zoals altijd. Ze betaalt laat, maar ze bestelt wel vaak.",
+            "Juni\n\nMijn vier prijsrozen zijn gewend onder de koepel.\n\nZolang ze bloeien, voel ik amper een schrammetje. Ze nemen alles op zich, de schatten.",
+            "Juli\n\nBezoek in diamant, van top tot teen. Bleef stilstaan voor het uitzicht.\n\nOp mijn grond moet niemand stilstaan. Er komt van alles op.",
+            "Augustus\n\nNiet vergeten: KIJKEN voor je uitvalt.\n\nVandaag dwars door Agatha gerend, omdat er iemand precies in haar lijn stond. Kon de schaar een hele tijd niet optillen.",
+            "September\n\nWeer een held in netheriet. Ze denken altijd dat het helpt.\n\nDat doet het niet. Rozen vinden de kieren.",
+            "Oktober\n\nAls iemand mij ooit de baas is, begin ik een winkel. De kraam is al ingepakt.\n\nEr moet hem alleen nog iemand neerzetten.",
+        ]),
     },
     disc="Muziekplaat",
-    by="De Organiste",
+    by=("De Organiste", "De Witherbloemiste"),
 )
 
 LANGUAGES = {"en_us": EN, "de_de": DE, "nl_nl": NL}

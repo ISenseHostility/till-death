@@ -1,0 +1,9 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"ingredients": [
+		"tilldeath:ghost_orchid"
+	],
+	"result": {
+		"id": "minecraft:cyan_dye"
+	}
+}

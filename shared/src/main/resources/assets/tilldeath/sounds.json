@@ -59,6 +59,26 @@
 			}
 		]
 	},
+	"music.deadheading": {
+		"subtitle": "subtitles.tilldeath.florist_music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/deadheading",
+				"stream": true,
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"music.potpourri": {
+		"subtitle": "subtitles.tilldeath.florist_music",
+		"sounds": [
+			{
+				"name": "tilldeath:music/potpourri",
+				"stream": true,
+				"attenuation_distance": 48
+			}
+		]
+	},
 	"disc.requiem": {
 		"sounds": [
 			{
@@ -107,6 +127,22 @@
 			}
 		]
 	},
+	"disc.deadheading": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/deadheading",
+				"stream": true
+			}
+		]
+	},
+	"disc.potpourri": {
+		"sounds": [
+			{
+				"name": "tilldeath:disc/potpourri",
+				"stream": true
+			}
+		]
+	},
 	"organ.choke": {
 		"subtitle": "subtitles.tilldeath.choke",
 		"sounds": [
@@ -132,6 +168,22 @@
 			"tilldeath:organ/key_2",
 			"tilldeath:organ/key_3",
 			"tilldeath:organ/key_4"
+		]
+	},
+	"shears.snip": {
+		"subtitle": "subtitles.tilldeath.snip",
+		"sounds": [
+			"tilldeath:florist/snip_1",
+			"tilldeath:florist/snip_2",
+			"tilldeath:florist/snip_3"
+		]
+	},
+	"rose.bloom": {
+		"subtitle": "subtitles.tilldeath.bloom",
+		"sounds": [
+			"tilldeath:florist/bloom_1",
+			"tilldeath:florist/bloom_2",
+			"tilldeath:florist/bloom_3"
 		]
 	}
 }

@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +33,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
@@ -55,7 +53,7 @@ import org.jspecify.annotations.Nullable;
  * only plays, and it makes all the difference. Once the Widow is gone she can go wherever she likes, and it may be that
  * she likes somebody.
  */
-public class Organist extends Beast implements Motion.Maker {
+public class Organist extends Beast implements Motion.Maker, Musician {
 	private static final EntityDataAccessor<Integer> SONG = SynchedEntityData.defineId(Organist.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> SEATED = SynchedEntityData.defineId(Organist.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> WED = SynchedEntityData.defineId(Organist.class, EntityDataSerializers.BOOLEAN);
@@ -65,9 +63,6 @@ public class Organist extends Beast implements Motion.Maker {
 	public static final int WON_OVER = 3;
 	private static final int DAY = 1200;
 	private static final double CHURCH = 40;
-	/** Told of each of these on the player's side, once a tick. That is where the music is made. */
-	public static Consumer<Organist> listener = organist -> {
-	};
 	/** Those who are walking after somebody right now. */
 	private static final Set<Organist> FOLLOWERS = new LinkedHashSet<>();
 
@@ -109,6 +104,7 @@ public class Organist extends Beast implements Motion.Maker {
 		facts.define(WED, false);
 	}
 
+	@Override
 	public Song song() {
 		return Song.of(this.entityData.get(SONG));
 	}
@@ -745,7 +741,7 @@ public class Organist extends Beast implements Motion.Maker {
 	public void aiStep() {
 		super.aiStep();
 		if (this.level().isClientSide()) {
-			listener.accept(this);
+			Audience.listener.accept(this);
 			if (this.isSeated() && this.song() != Song.SILENCE && this.random.nextInt(this.song() == Song.VESPER ? 9 : 4) == 0) {
 				this.level().addParticle(ParticleTypes.NOTE, this.getRandomX(1.2), this.getY() + 2 + this.random.nextFloat() * 0.6, this.getRandomZ(1.2), this.random.nextInt(25) / 24.0, 0, 0);
 			}

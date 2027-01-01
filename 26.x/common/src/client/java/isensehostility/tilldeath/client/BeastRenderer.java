@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.AABB;
 
 /** Draws any of our creatures. */
 public class BeastRenderer<T extends Beast & Motion.Maker> extends MobRenderer<T, BeastState, BeastModel> {
@@ -47,6 +48,12 @@ public class BeastRenderer<T extends Beast & Motion.Maker> extends MobRenderer<T
 		state.motion.headYaw = state.yRot;
 		state.motion.headPitch = state.xRot;
 		beast.move(state.motion, partialTick);
+	}
+
+	/** What they hold reaches further than they do, and can still be seen when the rest of them cannot. */
+	@Override
+	protected AABB getBoundingBoxForCulling(T beast, float partialTick) {
+		return super.getBoundingBoxForCulling(beast, partialTick).inflate(1.6, 0.8, 1.6);
 	}
 
 	/** Their church is a dark one. They are not supposed to vanish in it. */

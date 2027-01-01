@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/open_for_business",
+	"display": {
+		"icon": {
+			"item": "minecraft:dandelion"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.unimpressed.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.unimpressed.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

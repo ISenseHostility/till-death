@@ -1,0 +1,31 @@
+{
+	"type": "minecraft:block",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "tilldeath:wrought_iron_slab",
+					"modifier": [
+						{
+							"type": "minecraft:set_count",
+							"count": 2,
+							"condition": {
+								"type": "minecraft:match_block",
+								"blocks": "tilldeath:wrought_iron_slab",
+								"state": {
+									"type": "double"
+								}
+							}
+						},
+						{
+							"type": "minecraft:explosion_decay"
+						}
+					]
+				}
+			]
+		}
+	],
+	"random_sequence": "tilldeath:blocks/wrought_iron_slab"
+}

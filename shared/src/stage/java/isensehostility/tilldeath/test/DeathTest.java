@@ -2,6 +2,7 @@ package isensehostility.tilldeath.test;
 
 import isensehostility.tilldeath.land.CathedralPiece;
 import isensehostility.tilldeath.land.Frame;
+import isensehostility.tilldeath.land.GreenhousePiece;
 import isensehostility.tilldeath.land.Plot;
 import isensehostility.tilldeath.test.stage.Stage;
 import isensehostility.tilldeath.test.stage.StageWorld;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 public class DeathTest implements Stage.Script {
 	private static final String OVERWORLD = "minecraft:overworld";
 	private static final String END = "minecraft:the_end";
+	private static final String NETHER = "minecraft:the_nether";
 	/** From the front of a cathedral to its middle, as in Cathedral. */
 	private static final int MIDDLE = 14;
 
@@ -123,11 +125,16 @@ public class DeathTest implements Stage.Script {
 
 	/** Which world the player should be in. */
 	private ResourceKey<Level> dimension() {
-		return this.where.equals(END) ? Level.END : Level.OVERWORLD;
+		return this.where.equals(END) ? Level.END : this.where.equals(NETHER) ? Level.NETHER : Level.OVERWORLD;
 	}
 
 	void goTo(boolean end, Vec3 to) {
 		this.where = end ? END : OVERWORLD;
+		this.go(to);
+	}
+
+	void goToNether(Vec3 to) {
+		this.where = NETHER;
 		this.go(to);
 	}
 
@@ -184,8 +191,8 @@ public class DeathTest implements Stage.Script {
 		return this.ask(level -> {
 			for (int i = 0; i < 24; i++) {
 				BlockPos from = new BlockPos((int) (Math.cos(i * 0.9) * (1800 + i * 160)), 64, (int) (Math.sin(i * 0.9) * (1800 + i * 160)));
-				BlockPos found = Props.nearest(level, from, 20);
-				CathedralPiece piece = found == null ? null : Props.piece(level, found);
+				BlockPos found = Props.nearest(level, from, 20, "cathedral");
+				CathedralPiece piece = found == null ? null : Props.piece(level, found, CathedralPiece.class);
 				if (piece != null && ((Plot) peek(piece, "plot")).turn() % 2 == 0) {
 					return found;
 				}
@@ -197,20 +204,40 @@ public class DeathTest implements Stage.Script {
 	Frame cathedral(int around, BlockPos from) {
 		this.goTo(true, new Vec3(1600, 110, 300));
 		long start = System.nanoTime();
-		BlockPos found = this.ask(level -> Props.nearest(level, from, 40));
+		BlockPos found = this.ask(level -> Props.nearest(level, from, 40, "cathedral"));
 		report("cathedral at %s, found in %.1f s", found == null ? "nowhere" : found.toShortString(), (System.nanoTime() - start) / 1e9);
 		if (!check(found != null, "there is a cathedral")) {
 			return null;
 		}
 		this.go(new Vec3(found.getX(), 130, found.getZ()));
 		this.waitForLand(found, around);
-		CathedralPiece piece = this.ask(level -> Props.piece(level, found));
+		CathedralPiece piece = this.ask(level -> Props.piece(level, found, CathedralPiece.class));
 		if (!check(piece != null, "and it is where it was said to be")) {
 			return null;
 		}
 		Plot plot = (Plot) peek(piece, "plot");
 		report("middle %s, turn %d, box %s", plot.at().toShortString(), plot.turn(), piece.getBoundingBox());
 		return new Frame(null, plot.at().getX(), plot.at().getY(), plot.at().getZ(), plot.turn()).at(0, 0, -MIDDLE, 0);
+	}
+
+	/** Goes to the nearest greenhouse, and measures from its front door. Null if there is none. */
+	Frame greenhouse(int around, BlockPos from) {
+		this.goToNether(new Vec3(from.getX(), 140, from.getZ()));
+		long start = System.nanoTime();
+		BlockPos found = this.ask(level -> Props.nearest(level, from, 60, "greenhouse"));
+		report("greenhouse at %s, found in %.1f s", found == null ? "nowhere" : found.toShortString(), (System.nanoTime() - start) / 1e9);
+		if (!check(found != null, "there is a greenhouse")) {
+			return null;
+		}
+		this.go(new Vec3(found.getX(), 140, found.getZ()));
+		this.waitForLand(found, around);
+		GreenhousePiece piece = this.ask(level -> Props.piece(level, found, GreenhousePiece.class));
+		if (!check(piece != null, "and it is where it was said to be")) {
+			return null;
+		}
+		Plot plot = (Plot) peek(piece, "plot");
+		report("middle %s, turn %d, box %s", plot.at().toShortString(), plot.turn(), piece.getBoundingBox());
+		return new Frame(null, plot.at().getX(), plot.at().getY(), plot.at().getZ(), plot.turn()).at(0, 0, -Garden.MIDDLE, 0);
 	}
 
 	// ---- What our own classes keep to themselves

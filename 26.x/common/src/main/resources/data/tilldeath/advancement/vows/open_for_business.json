@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/florist",
+	"display": {
+		"icon": {
+			"id": "tilldeath:flower_stall"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.open_for_business.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.open_for_business.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

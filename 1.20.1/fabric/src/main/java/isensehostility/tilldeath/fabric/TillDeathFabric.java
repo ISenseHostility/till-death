@@ -12,6 +12,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public class TillDeathFabric implements ModInitializer, Registrar {
 	@Override
@@ -30,5 +33,10 @@ public class TillDeathFabric implements ModInitializer, Registrar {
 	@Override
 	public CreativeModeTab.Builder tab() {
 		return FabricItemGroup.builder();
+	}
+
+	@Override
+	public Block pot(String flowerName, Block flower, BlockBehaviour.Properties properties) {
+		return new FlowerPotBlock(flower, properties);
 	}
 }

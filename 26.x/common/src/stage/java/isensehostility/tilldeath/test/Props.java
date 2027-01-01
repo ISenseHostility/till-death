@@ -1,11 +1,12 @@
 package isensehostility.tilldeath.test;
 
 import com.mojang.datafixers.util.Pair;
-import isensehostility.tilldeath.land.CathedralPiece;
 import isensehostility.tilldeath.platform.Game;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -23,12 +24,15 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.phys.Vec3;
 
 /** What the tests ask of the game that its versions answer in different ways. */
@@ -39,19 +43,20 @@ final class Props {
 	/** The names of the rules for the time, the weather and the spawning of creatures. */
 	static final List<String> RULES = List.of("advance_time", "advance_weather", "spawn_mobs");
 
-	static BlockPos nearest(ServerLevel level, BlockPos from, int cells) {
-		ResourceKey<Structure> key = ResourceKey.create(Registries.STRUCTURE, Game.id("cathedral"));
+	static BlockPos nearest(ServerLevel level, BlockPos from, int cells, String name) {
+		ResourceKey<Structure> key = ResourceKey.create(Registries.STRUCTURE, Game.id(name));
 		Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
 		Holder<Structure> holder = registry.getOrThrow(key);
 		Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), from, cells, false);
 		return found == null ? null : found.getFirst();
 	}
 
-	/** The cathedral that starts in the chunk of that place. */
-	static CathedralPiece piece(ServerLevel level, BlockPos at) {
+	/** What starts in the chunk of that place. */
+	static <T extends StructurePiece> T piece(ServerLevel level, BlockPos at, Class<T> type) {
 		return level.getChunk(at.getX() >> 4, at.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values().stream().flatMap(start -> start.getPieces().stream())
-			.filter(piece -> piece instanceof CathedralPiece).map(piece -> (CathedralPiece) piece).findFirst().orElse(null);
+			.filter(type::isInstance).map(type::cast).findFirst().orElse(null);
 	}
+
 
 	static void select(ServerPlayer player, int slot) {
 		player.getInventory().setSelectedSlot(slot);
@@ -148,5 +153,20 @@ final class Props {
 			}
 		});
 		return all;
+	}
+
+	static Screen screen(Minecraft client) {
+		return client.gui.screen();
+	}
+
+	/** Takes out of a shop what has just been paid for, and the change as well. */
+	static void take(AbstractContainerMenu menu, int slot, ServerPlayer player) {
+		menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+		ItemStack got = menu.getCarried();
+		menu.setCarried(ItemStack.EMPTY);
+		player.getInventory().add(got);
+		for (int i = 0; i < slot; i++) {
+			player.getInventory().add(menu.getSlot(i).remove(64));
+		}
 	}
 }

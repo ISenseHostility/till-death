@@ -2,7 +2,8 @@ package isensehostility.tilldeath.test;
 
 import isensehostility.tilldeath.Content;
 import isensehostility.tilldeath.Song;
-import isensehostility.tilldeath.creature.Organist;
+import isensehostility.tilldeath.block.FlowerStall;
+import isensehostility.tilldeath.creature.Florist;
 import isensehostility.tilldeath.creature.Widow;
 import isensehostility.tilldeath.land.Frame;
 import java.util.List;
@@ -25,7 +26,7 @@ final class Pictures {
 	/** Those worth taking again after the figures have been drawn anew. */
 	private static final Set<String> AGAIN = Set.of(
 		"widow", "widow-face", "widow-behind", "widow-mourning", "widow-reeling", "widow-lunging", "widow-casting", "organist", "organist-face", "organist-side", "organist-behind", "bride", "bride-face", "bride-behind",
-		"seated-side-vesper", "both", "inside-nave", "inside-choir", "inside-vault", "outside-corner", "outside-front", "outside-rose", "outside-door", "items", "blocks", "walls", "held-widows_scythe", "held-lace_parasol"
+		"seated-side-vesper", "both", "inside-nave", "inside-choir", "inside-vault", "outside-corner", "outside-front", "outside-rose", "outside-door", "items", "blocks", "walls", "held-widows_scythe", "held-lace_parasol", "held-florists_shears"
 	);
 
 	private final DeathTest test;
@@ -50,6 +51,12 @@ final class Pictures {
 		}
 		if (which.equals("things")) {
 			return;
+		}
+		if (all || which.startsWith("garden")) {
+			this.garden(which);
+			if (!all) {
+				return;
+			}
 		}
 		this.church = which.equals("readme") ? this.test.cathedral(9, this.test.wellLit()) : this.test.cathedral(9);
 		if (this.church == null) {
@@ -215,6 +222,98 @@ final class Pictures {
 		this.clear();
 	}
 
+	/** Everything that belongs to the Florist. "garden-1", "garden-2" and so on go to another greenhouse each. */
+	private void garden(String which) {
+		int number = which.contains("-") && which.substring(which.indexOf('-') + 1).matches("\\d+") ? Integer.parseInt(which.substring(which.indexOf('-') + 1)) : 0;
+		this.church = this.test.greenhouse(9, new BlockPos(300 + number * 2600, 64, 300 - number * 1700));
+		if (this.church == null) {
+			return;
+		}
+		String name = "garden" + (number > 0 ? number : "") + "-";
+		this.shoot(name + "front", this.in(-1, 5, -17), this.in(0, 6, 8));
+		this.shoot(name + "corner", this.in(-21, 11, -9), this.in(0, 6, 16));
+		this.shoot(name + "side", this.in(27, 9, 21), this.in(0, 6, 21));
+		this.shoot(name + "back", this.in(14, 10, 55), this.in(0, 6, 28));
+		this.shoot(name + "door", this.in(-1.6, 1.6, -5.5), this.in(0.3, 3, 1));
+		if (number > 0) {
+			return;
+		}
+		this.shoot(name + "house", this.in(0, 2.9, 1.5), this.in(0, 3.5, 20));
+		this.shoot(name + "dome", this.in(-4, 4, 12.5), this.in(1, 4, 24));
+		this.shoot(name + "up", this.in(-3, 2.2, 15), this.in(0.5, 12, 22));
+		this.shoot(name + "high", this.in(7, 9, 15), this.in(-1, 1, 24));
+		this.shoot(name + "roses", this.in(-2.2, 2.7, 23.4), this.in(-5, 1.7, 26));
+		this.shoot(name + "workshop", this.in(0, 3.2, 31), this.in(0, 1.8, 40));
+		this.shoot(name + "table", this.in(1.6, 3, 37.5), this.in(-0.3, 1.5, 40));
+		this.shoot(name + "herself", this.in(1.2, 2.9, 20.8), this.in(3.2, 2, 24.2));
+		this.florist();
+	}
+
+	private void does(Florist.Doing doing) {
+		this.test.ask(level -> {
+			level.getEntitiesOfClass(Florist.class, DeathTest.player(level).getBoundingBox().inflate(60)).forEach(florist -> DeathTest.call(florist, "begin", doing));
+			return null;
+		});
+	}
+
+	private void moment(String name, Florist.Doing doing, int ticks, Vec3 from, Vec3 stands) {
+		this.does(Florist.Doing.STALKING);
+		this.test.go(from.add(0, -1.62, 0));
+		this.test.lookAt(stands.add(0, 1.15, 0));
+		this.test.stage.waitTicks(12);
+		this.does(doing);
+		this.test.stage.waitTicks(ticks);
+		this.test.stage.takeScreenshot(name, this.width, this.height);
+	}
+
+	private void florist() {
+		Vec3 stands = this.in(0, 1, 23);
+		Vec3 eye = this.in(0.6, 2.8, 20);
+		this.test.go(this.in(0, 5, 20));
+		this.clear();
+		this.summon("florist", stands, eye, "");
+		this.does(Florist.Doing.STALKING);
+		this.shoot("florist", eye, stands.add(0, 1.2, 0));
+		this.shoot("florist-face", this.in(0.35, 3, 21.5), stands.add(0, 1.8, 0));
+		this.shoot("florist-side", this.in(-2.9, 2.6, 22.4), stands.add(0, 1.1, 0));
+		this.shoot("florist-behind", this.in(-1.2, 3.1, 25.6), stands.add(0, 1.2, 0));
+		this.moment("florist-rising", Florist.Doing.RISING, 36, eye, stands);
+		this.moment("florist-snipping", Florist.Doing.SNIPPING, 11, this.in(2.4, 2.6, 20.6), stands);
+		this.moment("florist-aiming", Florist.Doing.LUNGING, 16, this.in(2.8, 2.6, 20.8), stands);
+		this.moment("florist-planting", Florist.Doing.PLANTING, 20, eye, stands);
+		this.moment("florist-twirling", Florist.Doing.TWIRLING, 24, eye, stands);
+		this.moment("florist-reeling", Florist.Doing.REELING, 20, eye, stands);
+		this.does(Florist.Doing.TENDING);
+		this.test.stage.waitTicks(20);
+		this.shoot("florist-tending", eye, stands.add(0, 1.2, 0));
+		this.does(Florist.Doing.KEEPING);
+		this.test.stage.waitTicks(20);
+		this.shoot("florist-keeping", eye, stands.add(0, 1.2, 0));
+		this.shoot("florist-keeping-face", this.in(-0.35, 3, 21.5), stands.add(0, 1.8, 0));
+		this.clear();
+
+		// Roses of every age, as if somebody had stood still
+		String[] ages = {"sprout", "bloom", "wilted", "bloom"};
+		for (int i = 0; i < 4; i++) {
+			BlockPos at = this.church.pos(i * 2 - 3, 1, 23);
+			this.test.command("setblock %d %d %d tilldeath:creeping_rose[age=%s,tame=%b]", at.getX(), at.getY(), at.getZ(), ages[i], i == 3);
+		}
+		this.shoot("creeping", this.in(0, 2.6, 19.2), this.in(0, 1.4, 23));
+		for (int i = 0; i < 4; i++) {
+			BlockPos at = this.church.pos(i * 2 - 3, 1, 23);
+			this.test.command("setblock %d %d %d minecraft:air", at.getX(), at.getY(), at.getZ());
+		}
+
+		// Her shop
+		BlockPos stall = this.church.pos(0, 1, 22);
+		this.test.command("setblock %d %d %d tilldeath:flower_stall[facing=%s]", stall.getX(), stall.getY(), stall.getZ(), new String[] {"north", "east", "south", "west"}[Math.floorMod(Math.round((this.church.yaw() - 180) / 90), 4)]);
+		this.test.ask(level -> Florist.hire(level, stall, level.getBlockState(stall).getValue(FlowerStall.FACING), null));
+		this.test.stage.waitTicks(40);
+		this.shoot("stall", this.in(0.9, 2.7, 18.6), this.in(0, 2.1, 22.4));
+		this.shoot("stall-side", this.in(3.2, 2.7, 20.4), this.in(0, 2, 22.4));
+		this.clear();
+	}
+
 	/** The church itself, from where all of it can be seen. */
 	private void cathedral() {
 		this.width = 1600;
@@ -306,7 +405,7 @@ final class Pictures {
 		this.shoot("blocks", new Vec3(x + 0.5, y + 3.6, z + 1.6), new Vec3(x + 0.5, y + 1, z - 4.5));
 
 		// How they look next to more of the same
-		String[] walls = {"mourning_bricks", "cracked_mourning_bricks", "chiseled_mourning_bricks", "mourning_pillar", "mourning_tiles", "rose_glass", "vesper_glass"};
+		String[] walls = {"mourning_bricks", "cracked_mourning_bricks", "chiseled_mourning_bricks", "mourning_pillar", "mourning_tiles", "rose_glass", "vesper_glass", "wrought_iron", "greenhouse_glass"};
 		for (int i = 0; i < walls.length; i++) {
 			int left = x - 16 + i * 5;
 			this.test.command("fill %d %d %d %d %d %d tilldeath:%s", left, y, z + 12, left + 3, y + 3, z + 12, walls[i]);
@@ -352,7 +451,7 @@ final class Pictures {
 			this.test.stage.takeScreenshot("items");
 		}
 		this.test.stage.setScreen(() -> null);
-		for (Item item : List.of(Content.SCYTHE, Content.PARASOL)) {
+		for (Item item : List.of(Content.SCYTHE, Content.PARASOL, Content.SHEARS, Content.ROSE_CROWN)) {
 			this.test.hold(new ItemStack(item));
 			this.test.stage.waitTicks(12);
 			this.test.stage.takeScreenshot("held-" + BuiltInRegistries.ITEM.getKey(item).getPath());

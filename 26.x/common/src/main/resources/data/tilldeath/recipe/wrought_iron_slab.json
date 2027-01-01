@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"#": "tilldeath:wrought_iron"
+	},
+	"pattern": [
+		"###"
+	],
+	"result": {
+		"id": "tilldeath:wrought_iron_slab",
+		"count": 6
+	}
+}

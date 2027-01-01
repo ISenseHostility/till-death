@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "tilldeath:block/greenhouse_glass_plain",
+				"weight": 5
+			},
+			{
+				"model": "tilldeath:block/greenhouse_glass"
+			}
+		]
+	}
+}

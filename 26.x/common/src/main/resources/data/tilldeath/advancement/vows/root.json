@@ -20,11 +20,18 @@
 			"conditions": {
 				"to": "minecraft:the_end"
 			}
+		},
+		"nether": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "minecraft:the_nether"
+			}
 		}
 	},
 	"requirements": [
 		[
-			"done"
+			"done",
+			"nether"
 		]
 	]
 }

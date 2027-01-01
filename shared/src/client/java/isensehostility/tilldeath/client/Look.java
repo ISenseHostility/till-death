@@ -3,6 +3,7 @@ package isensehostility.tilldeath.client;
 import isensehostility.tilldeath.Content;
 import isensehostility.tilldeath.creature.Motion;
 import isensehostility.tilldeath.platform.Beast;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -23,12 +24,16 @@ public record Look<T extends Beast & Motion.Maker>(
 ) {
 	public static final List<Look<?>> ALL = List.of(
 		new Look<>(() -> Content.WIDOW, "widow", Shapes::widow, Poses::widow, List.of("widow"), List.of("widow_eyes"), 0.6F),
-		new Look<>(() -> Content.ORGANIST, "organist", Shapes::organist, Poses::organist, List.of("organist", "organist_wed"), List.of("", ""), 0.45F)
+		new Look<>(() -> Content.ORGANIST, "organist", Shapes::organist, Poses::organist, List.of("organist", "organist_wed"), List.of("", ""), 0.45F),
+		new Look<>(() -> Content.FLORIST, "florist", Shapes::florist, Poses::florist, List.of("florist"), List.of("florist_eyes"), 0.5F)
 	);
 
 	/** Blocks one can see through in places. New versions of the game notice this by themselves. */
 	public static List<Block> withHoles() {
-		return List.of(Content.CANDELABRA, Content.ORGAN, Content.ORGAN_PIPE, Content.ALTAR);
+		List<Block> all = new ArrayList<>(List.of(Content.CANDELABRA, Content.ORGAN, Content.ORGAN_PIPE, Content.ALTAR, Content.GREENHOUSE_GLASS, Content.PRIZE_ROSE, Content.CREEPING_ROSE, Content.POTTING_TABLE, Content.FLOWER_STALL));
+		all.addAll(Content.FLOWERS);
+		all.addAll(Content.POTS);
+		return all;
 	}
 
 	/** Blocks that color whatever is behind them. */

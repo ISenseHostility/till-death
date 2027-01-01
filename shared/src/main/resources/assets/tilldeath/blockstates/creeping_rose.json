@@ -1,0 +1,22 @@
+{
+	"variants": {
+		"age=sprout,tame=false": {
+			"model": "tilldeath:block/creeping_rose_sprout"
+		},
+		"age=sprout,tame=true": {
+			"model": "tilldeath:block/creeping_rose_sprout"
+		},
+		"age=bloom,tame=false": {
+			"model": "tilldeath:block/creeping_rose_bloom"
+		},
+		"age=bloom,tame=true": {
+			"model": "tilldeath:block/creeping_rose_tame"
+		},
+		"age=wilted,tame=false": {
+			"model": "tilldeath:block/creeping_rose_wilted"
+		},
+		"age=wilted,tame=true": {
+			"model": "tilldeath:block/creeping_rose_wilted"
+		}
+	}
+}

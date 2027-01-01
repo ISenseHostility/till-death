@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"P": {
+			"item": "minecraft:flower_pot"
+		},
+		"D": {
+			"item": "minecraft:dark_oak_planks"
+		},
+		"I": {
+			"item": "tilldeath:wrought_iron"
+		}
+	},
+	"pattern": [
+		"P P",
+		"DDD",
+		"I I"
+	],
+	"result": {
+		"id": "tilldeath:potting_table"
+	}
+}

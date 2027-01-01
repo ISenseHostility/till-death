@@ -8,6 +8,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -45,6 +49,14 @@ public class TillDeathForge {
 			@Override
 			public CreativeModeTab.Builder tab() {
 				return CreativeModeTab.builder();
+			}
+
+			@Override
+			public Block pot(String flowerName, Block flower, BlockBehaviour.Properties properties) {
+				FlowerPotBlock empty = (FlowerPotBlock) Blocks.FLOWER_POT;
+				FlowerPotBlock pot = new FlowerPotBlock(() -> empty, () -> flower, properties);
+				empty.addPlant(Game.id(flowerName), () -> pot);
+				return pot;
 			}
 		});
 	}

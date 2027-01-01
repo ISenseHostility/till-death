@@ -1,0 +1,9 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"ingredients": [
+		"tilldeath:spider_lily"
+	],
+	"result": {
+		"id": "minecraft:red_dye"
+	}
+}

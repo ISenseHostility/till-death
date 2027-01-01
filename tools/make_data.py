@@ -21,7 +21,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 M = "tilldeath"
 SHARED = ROOT / f"shared/src/main/resources/assets/{M}"
 LINES = {"1.20.1": 20, "1.21.1": 21, "26.x": 26}
-BY_HAND = re.compile(r"(organ|organ_pipe_\w+|candelabra|mourning_altar)\.json")
+BY_HAND = re.compile(r"block/(organ|organ_pipe_\w+|candelabra|mourning_altar|prize_rose|prize_rose_cut|potting_table|flower_stall)\.json|item/wither_rose_crown\.json")
+FLOWERS = {"ghost_orchid": "cyan_dye", "bat_flower": "black_dye", "bleeding_heart": "pink_dye", "spider_lily": "red_dye"}
 V = 26  # the version being written right now
 OUT = ROOT
 
@@ -50,8 +51,8 @@ def item_file(name, model):
     asset(f"items/{name}", {"model": {"type": "minecraft:model", "model": model}})
 
 
-def flat(name, parent="minecraft:item/generated", **rest):
-    asset(f"models/item/{name}", {"parent": parent, "textures": {"layer0": ours(f"item/{name}")}, **rest})
+def flat(name, parent="minecraft:item/generated", folder="item", **rest):
+    asset(f"models/item/{name}", {"parent": parent, "textures": {"layer0": ours(f"{folder}/{name}")}, **rest})
     item_file(name, ours(f"item/{name}"))
 
 
@@ -119,11 +120,14 @@ def wall(name, of):
 def models():
     for folder in ("blockstates", "models", "items", "lang"):
         for path in sorted((SHARED / folder).rglob("*")):
-            if path.is_file() and not (path.parent.name == "block" and BY_HAND.fullmatch(path.name)):
+            if path.is_file() and not BY_HAND.fullmatch(f"{path.parent.name}/{path.name}"):
                 path.unlink()
-    for name in ("mourning_bricks", "cracked_mourning_bricks", "chiseled_mourning_bricks", "mourning_tiles", "rose_glass", "vesper_glass"):
+    for name in ("mourning_bricks", "cracked_mourning_bricks", "chiseled_mourning_bricks", "mourning_tiles", "rose_glass", "vesper_glass", "wrought_iron", "greenhouse_glass"):
         cube(name)
+    asset("models/block/greenhouse_glass_plain", {"parent": "minecraft:block/cube_all", "textures": {"all": ours("block/greenhouse_glass_plain")}})
+    asset("blockstates/greenhouse_glass", {"variants": {"": [{"model": ours("block/greenhouse_glass_plain"), "weight": 5}, {"model": ours("block/greenhouse_glass")}]}})
     stairs_and_slab("mourning_brick", "mourning_bricks")
+    stairs_and_slab("wrought_iron", "wrought_iron")
     wall("mourning_brick_wall", "mourning_bricks")
 
     pillar = {"end": ours("block/mourning_pillar_top"), "side": ours("block/mourning_pillar")}
@@ -135,8 +139,20 @@ def models():
 
     whole("candelabra")
     whole("mourning_altar")
-    asset("blockstates/organ", {"variants": {f"facing={way}": {"model": ours("block/organ")} | ({"y": y} if y else {}) for way, y in {"north": 0, "east": 90, "south": 180, "west": 270}.items()}})
-    block_item("organ")
+    for name in ("organ", "potting_table", "flower_stall"):
+        asset(f"blockstates/{name}", {"variants": {f"facing={way}": {"model": ours(f"block/{name}")} | ({"y": y} if y else {}) for way, y in {"north": 0, "east": 90, "south": 180, "west": 270}.items()}})
+        block_item(name)
+    asset("blockstates/prize_rose", {"variants": {"cut=false": {"model": ours("block/prize_rose")}, "cut=true": {"model": ours("block/prize_rose_cut")}}})
+    block_item("prize_rose")
+    for name in FLOWERS:
+        for model, parent, slot in ((name, "cross", "cross"), (f"potted_{name}", "flower_pot_cross", "plant")):
+            asset(f"models/block/{model}", {"parent": f"minecraft:block/{parent}", "render_type": "minecraft:cutout", "textures": {slot: ours(f"block/{name}")}})
+            asset(f"blockstates/{model}", {"variants": {"": {"model": ours(f"block/{model}")}}})
+        flat(name, folder="block")
+    for look in ("sprout", "bloom", "wilted", "tame"):
+        asset(f"models/block/creeping_rose_{look}", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout", "textures": {"cross": ours(f"block/creeping_rose_{look}")}})
+    asset("blockstates/creeping_rose", {"variants": {
+        f"age={age},tame={tame}": {"model": ours(f"block/creeping_rose_{'tame' if age == 'bloom' and tame == 'true' else age}")} for age in ("sprout", "bloom", "wilted") for tame in ("false", "true")}})
     parts = {(True, True): "single", (True, False): "foot", (False, False): "middle", (False, True): "top"}
     word = lambda is_so: "true" if is_so else "false"
     asset("blockstates/organ_pipe", {"variants": {
@@ -144,15 +160,17 @@ def models():
         for (foot, top), part in parts.items() for sounding in (False, True)}})
     block_item("organ_pipe", ours("block/organ_pipe_single"))
 
-    for name in ("widows_ring", "wedding_band", "funeral_invitation", "widow_spawn_egg", "organist_spawn_egg", *(f"music_disc_{song}" for song in SONGS)):
+    for name in ("widows_ring", "wedding_band", "funeral_invitation", "letter_of_complaint", "widow_spawn_egg", "organist_spawn_egg", "florist_spawn_egg", *(f"music_disc_{song}" for song in SONGS)):
         flat(name)
     flat("lace_parasol", "minecraft:item/handheld")
     # Taller than whoever carries it
     held = {"rotation": [0, -90, 55], "translation": [0, 6.5, 0.5], "scale": [1.4, 1.4, 0.85]}
     seen = {"rotation": [0, -90, 25], "translation": [1.13, 4.2, 1.13], "scale": [0.95, 0.95, 0.68]}
     mirrored = lambda one: one | {"rotation": [0, 90, -one["rotation"][2]]}
-    flat("widows_scythe", "minecraft:item/handheld", display={
-        "thirdperson_righthand": held, "thirdperson_lefthand": mirrored(held), "firstperson_righthand": seen, "firstperson_lefthand": mirrored(seen)})
+    for name in ("widows_scythe", "florists_shears"):
+        flat(name, "minecraft:item/handheld", display={
+            "thirdperson_righthand": held, "thirdperson_lefthand": mirrored(held), "firstperson_righthand": seen, "firstperson_lefthand": mirrored(seen)})
+    item_file("wither_rose_crown", ours("item/wither_rose_crown"))
 
     for code, texts in LANGUAGES.items():
         asset(f"lang/{code}", texts)
@@ -243,14 +261,21 @@ def more():
 
 
 ROCKS = ("mourning_bricks", "cracked_mourning_bricks", "chiseled_mourning_bricks", "mourning_pillar", "mourning_tiles", "mourning_brick_stairs", "mourning_brick_wall")
-GLASS = ("rose_glass", "vesper_glass")
+IRON = ("wrought_iron", "wrought_iron_stairs")
+GLASS = ("rose_glass", "vesper_glass", "greenhouse_glass")
 
 
 def block_loot():
     # Glass as well: whoever paid for a rose window may move it.
-    for name in (*ROCKS, *GLASS, "candelabra", "organ", "organ_pipe", "mourning_altar"):
+    for name in (*ROCKS, *IRON, *GLASS, *FLOWERS, "candelabra", "organ", "organ_pipe", "mourning_altar", "prize_rose", "potting_table", "flower_stall"):
         loot(f"blocks/{name}", "block", pool(item(ours(name)), terms=[when("survives_explosion")]))
-    slab = "mourning_brick_slab"
+    for name in FLOWERS:
+        loot(f"blocks/potted_{name}", "block", *(pool(item(one), terms=[when("survives_explosion")]) for one in ("flower_pot", ours(name))))
+    for slab in ("mourning_brick_slab", "wrought_iron_slab"):
+        slab_loot(slab)
+
+
+def slab_loot(slab):
     double = when("match_block", blocks=ours(slab), state={"type": "double"}) if V == 26 else when("block_state_property", block=ours(slab), properties={"type": "double"})
     loot(f"blocks/{slab}", "block", pool(item(ours(slab), steps=[conditions(does("set_count", count=2), [double]), does("explosion_decay")])))
 
@@ -261,6 +286,12 @@ def creature_loot():
          pool(disc("requiem"), disc("dirge"), disc("toccata"), disc("nocturne")),
          pool(item("gold_ingot", 4, 9, 4), item("diamond", 2, 4, 2), item("ender_pearl", 2, 5, 3), rolls=2))
     loot("entities/organist", "entity")
+    loot("entities/florist", "entity")
+    # She does not die of it, so this is what she leaves lying around when she has had enough.
+    loot("gameplay/florist_yields", "chest",
+         pool(item(ours("florists_shears"))), pool(item("wither_rose", 4, 8)), pool(disc("deadheading", 2), disc("potpourri")),
+         pool(*(item(ours(name), 2, 5) for name in FLOWERS), rolls=2),
+         pool(item("emerald", 4, 9, 4), item("diamond", 2, 4, 2), item("gold_ingot", 4, 9, 3), rolls=2))
 
 
 def chests():
@@ -283,6 +314,18 @@ def chests():
         item("echo_shard", 1, 2, 3), item("netherite_scrap", weight=2), item("totem_of_undying"), item("bone", 2, 9, 6), item("wither_rose", 1, 3, 4), rolls=(5, 8)),
         pool(item("book", steps=[enchanted((25, 39))]), item("diamond_sword", steps=[enchanted((20, 39))]), item("diamond_helmet", steps=[enchanted((20, 39))])),
         pool(disc("requiem"), disc("toccata"), nothing(2)))
+    complaint = ours("letter_of_complaint")
+    # What one needs for work
+    loot("chests/greenhouse_workshop", "chest", pool(
+        item("bone_meal", 4, 12, 9), item("soul_sand", 3, 8, 7), item("wither_rose", 1, 3, 6), *(item(ours(name), 1, 3, 4) for name in FLOWERS), item("flower_pot", 1, 4, 5), item("string", 2, 6, 5),
+        item("clay_ball", 3, 9, 4), item("moss_block", 2, 6, 4), item("torchflower_seeds", 1, 2, 3), item("pitcher_pod", 1, 2, 3), item(ours("wrought_iron"), 3, 9, 6), item(ours("greenhouse_glass"), 4, 12, 6),
+        item("iron_ingot", 2, 6, 6), item("soul_lantern", 1, 3, 4), item("shears", weight=3, steps=[worn(0.3, 0.9)]), rolls=(5, 8)),
+        pool(item("spore_blossom"), item(ours("prize_rose")), nothing(1)))
+    # What one keeps to oneself. The journal says what she is afraid of.
+    loot("chests/greenhouse_desk", "chest", pool(book("almanac")), pool(
+        item("emerald", 2, 6, 8), item("gold_ingot", 2, 7, 7), item("paper", 2, 7, 6), item("ink_sac", 1, 4, 5), item("honey_bottle", 1, 2, 4), item("glow_berries", 3, 9, 5), item("experience_bottle", 2, 6, 5),
+        item("diamond", 1, 3, 4), item("amethyst_shard", 2, 6, 4), item("golden_apple", 1, 2, 2), item("netherite_scrap", weight=2), rolls=(4, 7)),
+        pool(item(complaint), nothing(1)), pool(item("book", steps=[enchanted((20, 35))]), nothing(1)), pool(disc("potpourri"), nothing(3)))
     # Once a day, from somebody who has never been able to give anybody anything
     loot("gameplay/organist_present", "chest", pool(
         item("cookie", 3, 8, 10), item("cake", weight=6), item("bread", 2, 5, 7), item("golden_carrot", 2, 5, 7), item("honey_bottle", 1, 2, 6), item("glow_berries", 3, 9, 6), item("candle", 1, 4, 6),
@@ -337,9 +380,9 @@ def smelted(name, from_, makes, experience, category):
     recipe(name, {"type": "minecraft:smelting", "category": category, "cookingtime": 200, "experience": experience, "ingredient": ingredient(from_), "result": makes if V == 20 else {"id": makes}}, from_)
 
 
-def cut(makes, count=1):
-    value = {"type": "minecraft:stonecutting", "ingredient": ingredient(ours("mourning_bricks"))}
-    recipe(f"{makes}_from_stonecutting", value | ({"result": ours(makes), "count": count} if V == 20 else {"result": {"id": ours(makes), "count": count}}), ours("mourning_bricks"))
+def cut(makes, count=1, of="mourning_bricks"):
+    value = {"type": "minecraft:stonecutting", "ingredient": ingredient(ours(of))}
+    recipe(f"{makes}_from_stonecutting", value | ({"result": ours(makes), "count": count} if V == 20 else {"result": {"id": ours(makes), "count": count}}), ours(of))
 
 
 def recipes():
@@ -365,6 +408,20 @@ def recipes():
     shaped("lace_parasol", ["SWS", "WMW", " T "], {"S": "string", "W": "black_wool", "M": "phantom_membrane", "T": "stick"}, "M", category="equipment")
     shapeless("funeral_invitation", ["paper", "wither_rose", "ender_pearl", "ink_sac"], "wither_rose")
 
+    iron = {"#": ours("wrought_iron")}
+    shaped("wrought_iron", ["IBI", "B B", "IBI"], {"I": "iron_ingot", "B": "polished_blackstone"}, "B", count=8, category="building")
+    shaped("wrought_iron_stairs", ["#  ", "## ", "###"], iron, "#", count=4, category="building")
+    shaped("wrought_iron_slab", ["###"], iron, "#", count=6, category="building")
+    cut("wrought_iron_stairs", of="wrought_iron")
+    cut("wrought_iron_slab", 2, of="wrought_iron")
+    shaped("greenhouse_glass", ["###", "#I#", "###"], {"#": "glass", "I": ours("wrought_iron")}, "I", count=8, category="building")
+    shaped("potting_table", ["P P", "DDD", "I I"], {"P": "flower_pot", "D": "dark_oak_planks", "I": ours("wrought_iron")}, "I")
+    shaped("prize_rose", ["RRR", "IBI", "III"], {"R": "wither_rose", "B": "bone_block", "I": ours("wrought_iron")}, "R")
+    # Anybody can complain. It takes no more than a flower, and what sticks to one's boots down there.
+    shapeless("letter_of_complaint", ["paper", "ink_sac", "poppy", "soul_sand"], "soul_sand")
+    for name, dye in FLOWERS.items():
+        recipe(f"{dye}_from_{name}", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [ingredient(ours(name))], "result": result(dye)}, ours(name))
+
 
 # ---- Advancements. The code hands out all but the first, see Game.award.
 
@@ -380,13 +437,13 @@ def advancement(name, parent, icon, frame="task", hidden=False):
     if hidden:
         show["hidden"] = True
     out = {}
-    criterion = {"trigger": "minecraft:impossible"}
+    criteria = {"done": {"trigger": "minecraft:impossible"}}
     if parent is None:
         show |= {"background": ours("block/mourning_bricks") if V == 26 else ours("textures/block/mourning_bricks.png"), "announce_to_chat": False, "show_toast": False}
-        criterion = {"trigger": "minecraft:changed_dimension", "conditions": {"to": "minecraft:the_end"}}
+        criteria = {name: {"trigger": "minecraft:changed_dimension", "conditions": {"to": mc(where)}} for name, where in {"done": "the_end", "nether": "the_nether"}.items()}
     else:
         out["parent"] = ours(f"vows/{parent}")
-    write(OUT / f"data/{M}/{'advancements' if V == 20 else 'advancement'}/vows/{name}.json", out | {"display": show, "criteria": {"done": criterion}, "requirements": [["done"]]})
+    write(OUT / f"data/{M}/{'advancements' if V == 20 else 'advancement'}/vows/{name}.json", out | {"display": show, "criteria": criteria, "requirements": [list(criteria)]})
 
 
 def advancements():
@@ -397,6 +454,11 @@ def advancements():
     advancement("courting", "widow", "wither_rose")
     advancement("married", "courting", ours("widows_ring"), "goal")
     advancement("vow", "married", ours("wedding_band"), "challenge", hidden=True)
+    advancement("trespassing", "root", ours("letter_of_complaint"))
+    advancement("pruned", "trespassing", ours("prize_rose"))
+    advancement("florist", "trespassing", ours("florists_shears"), "goal")
+    advancement("open_for_business", "florist", ours("flower_stall"))
+    advancement("unimpressed", "open_for_business", "dandelion")
 
 
 # ---- Tags
@@ -413,18 +475,20 @@ def tags():
         tag("block", path, *values, **rest)
         tag("item", path, *values, **rest)
 
-    both("stairs", "mourning_brick_stairs")
-    both("slabs", "mourning_brick_slab")
+    both("stairs", "mourning_brick_stairs", "wrought_iron_stairs")
+    both("slabs", "mourning_brick_slab", "wrought_iron_slab")
+    both("small_flowers", *FLOWERS)
+    tag("block", "flower_pots", *(f"potted_{name}" for name in FLOWERS))
     both("walls", "mourning_brick_wall")
-    tag("block", "mineable/pickaxe", *ROCKS, "mourning_brick_slab", "candelabra", "organ_pipe", "mourning_altar")
-    tag("block", "mineable/axe", "organ")
+    tag("block", "mineable/pickaxe", *ROCKS, *IRON, "mourning_brick_slab", "wrought_iron_slab", "candelabra", "organ_pipe", "mourning_altar", "prize_rose")
+    tag("block", "mineable/axe", "organ", "potting_table", "flower_stall")
     tag("block", "needs_stone_tool", "organ_pipe")
     tag("block", "impermeable", *GLASS)
     if V == 26:
         # Where rain stops, and where things may stand. Stairs, slabs and walls are in it already.
-        tag("block", "blocks_motion_no_leaves", *(name for name in ROCKS if not name.endswith(("stairs", "wall"))), *GLASS, "candelabra", "organ", "organ_pipe", "mourning_altar")
+        tag("block", "blocks_motion_no_leaves", *(name for name in ROCKS if not name.endswith(("stairs", "wall"))), *GLASS, "wrought_iron", "candelabra", "organ", "organ_pipe", "mourning_altar", "prize_rose", "potting_table", "flower_stall")
 
-    tag("item", "swords", "widows_scythe")
+    tag("item", "swords", "widows_scythe", "florists_shears")
     if V > 20:
         tag("item", "enchantable/durability", "lace_parasol")
     discs = [f"music_disc_{song}" for song in SONGS]
@@ -433,9 +497,11 @@ def tags():
     everyones = ["#minecraft:music_discs"] if V == 20 else ["#minecraft:creeper_drop_music_discs", *discs, {"id": "#c:music_discs", "required": False}]
     tag("item", "organist_likes", *map(mc, (
         "wither_rose", "poppy", "rose_bush", "torchflower", "cake", "cookie", "pumpkin_pie", "honey_bottle", "glow_berries", "chorus_fruit", "golden_apple", "amethyst_shard", "amethyst_cluster", "echo_shard",
-        "book", "writable_book", "enchanted_book")), "#minecraft:candles", "candelabra", *everyones, space=M)
+        "book", "writable_book", "enchanted_book")), "#minecraft:candles", "candelabra", *FLOWERS, *everyones, space=M)
     tag("worldgen/biome", "has_cathedral", "minecraft:end_highlands", "minecraft:end_midlands", space=M)
     tag("worldgen/structure", "invited_to", "cathedral", space=M)
+    tag("worldgen/biome", "has_greenhouse", "minecraft:soul_sand_valley", space=M)
+    tag("worldgen/structure", "complained_about", "greenhouse", space=M)
 
 
 # ---- The land, and what is played there
@@ -449,6 +515,12 @@ def land():
     write(OUT / f"data/{M}/worldgen/structure_set/cathedrals.json", {
         "placement": {"type": "minecraft:random_spread", "salt": 1311198204, "spacing": 26, "separation": 12, "exclusion_zone": {"other_set": "minecraft:end_cities", "chunk_count": 6}},
         "structures": [{"structure": ours("cathedral"), "weight": 1}]})
+    # Last of all, so that nothing else grows through the roof. The ground makes room for it by itself.
+    write(OUT / f"data/{M}/worldgen/structure/greenhouse.json", {
+        "type": ours("greenhouse"), "biomes": "#" + ours("has_greenhouse"), "spawn_overrides": alone, "step": "top_layer_modification", "terrain_adaptation": "beard_box"})
+    write(OUT / f"data/{M}/worldgen/structure_set/greenhouses.json", {
+        "placement": {"type": "minecraft:random_spread", "salt": 920417733, "spacing": 12, "separation": 5, "exclusion_zone": {"other_set": "minecraft:nether_complexes", "chunk_count": 6}},
+        "structures": [{"structure": ours("greenhouse"), "weight": 1}]})
 
 
 def seconds(path):
@@ -509,7 +581,10 @@ def check():
     bad, waiting = [], set()
     java = {path.stem: path.read_text() for path in (ROOT / "shared/src/main/java").rglob("*.java")}
     content = java["Content"]
-    blocks = set(re.findall(r'\bblock\("(\w+)"', content))
+    flowers = set(re.findall(r'\bflower\(to, "(\w+)"', content))
+    # Nobody can carry these around.
+    bare = set(re.findall(r'BARE\.put\("(\w+)", \w+\)', content)) | {f"potted_{name}" for name in flowers}
+    blocks = set(re.findall(r'\bblock\("(\w+)"', content)) | flowers
     songs_known = [s.lower() for s in re.findall(r"^\t([A-Z]+)\(0x", java["Song"], re.M) if s != "SILENCE"]
     items = blocks | set(re.findall(r'\bitem\("(\w+)"', content)) | set(re.findall(r'Make\.egg\("(\w+)"', content)) | {f"music_disc_{s}" for s in songs_known}
     games = {line: Game(line) for line in LINES}
@@ -538,7 +613,7 @@ def check():
         space, _, path = name.rpartition(":")
         if space == M:
             if not (SHARED / f"models/{path}.json").exists():
-                (waiting.add(f"models/{path}.json") if BY_HAND.fullmatch(path.split("/")[-1] + ".json") else bad.append(f"{whence}: no model {name}"))
+                (waiting.add(f"models/{path}.json") if BY_HAND.fullmatch("/".join(path.split("/")[-2:]) + ".json") else bad.append(f"{whence}: no model {name}"))
         else:
             for line, game in games.items():
                 if game and not game.has(f"assets/minecraft/models/{path}.json"):
@@ -557,7 +632,7 @@ def check():
                 texture = texture.get("sprite", "") if isinstance(texture, dict) else texture
                 if texture.startswith(M + ":") and not (SHARED / f"textures/{texture.split(':')[1]}.png").exists():
                     waiting.add(f"textures/{texture.split(':')[1]}.png")
-    for name in blocks:
+    for name in blocks | bare:
         if not (SHARED / f"blockstates/{name}.json").exists():
             bad.append(f"no blockstate for {name}")
     for name in items:
@@ -566,20 +641,29 @@ def check():
                 bad.append(f"no {path}")
 
     # What people read
-    keys = {f"block.{M}.{name}" for name in blocks} | {f"item.{M}.{name}" for name in items - blocks} | {f"entity.{M}.widow", f"entity.{M}.organist", f"itemGroup.{M}"}
+    keys = {f"block.{M}.{name}" for name in blocks | bare} | {f"item.{M}.{name}" for name in items - blocks} | {f"entity.{M}.widow", f"entity.{M}.organist", f"entity.{M}.florist", f"itemGroup.{M}"}
     for file, code in java.items():
         keys |= {key for key in re.findall(r'"([\w.]+\.tilldeath\.[\w.]*\w)"', code)}
-        if re.search(r"extends (Gadget|Blade|Keepsake)\b", code) and file != "Keepsake":
+        if re.search(r"extends (Gadget|Blade|Keepsake|Finery)\b", code) and file != "Keepsake":
             for name in re.findall(rf'item\("(\w+)", p -> new {file}\b', content):
                 keys.add(f"item.{M}.{name}.about")
     keys |= {f"item.{M}.{name}.about" for name in re.findall(r'item\("(\w+)", p -> new Keepsake\b', content)}
-    keys |= {f"song.{M}.{s}" for s in (*SONGS, "silence")} | {f"subtitles.{M}.{s}" for s in ("music", "choke", "wake", "key")}
+    keys |= {f"song.{M}.{s}" for s in (*SONGS, "silence")} | {f"subtitles.{M}.{s}" for s in ("music", "choke", "wake", "key", "florist_music", "snip", "bloom")}
     keys |= {f"song.{M}.{s.strip().lower()}.fight" for s in re.search(r"BATTLE = List\.of\((.*?)\)", java["Song"])[1].split(",")}
     keys |= {f"song.{M}.{s.strip().lower()}.home" for s in re.search(r"HOME = List\.of\((.*?)\)", java["Song"])[1].split(",")}
     keys |= {f"jukebox_song.{M}.{s}" for s in SONGS} | {f"item.{M}.music_disc_{s}.desc" for s in SONGS}
     keys |= {f"entity.{M}.widow.rises.{i}" for i in range(int(re.search(r'widow\.rises\." \+ this\.random\.nextInt\((\d)\)', java["Widow"])[1]))}
     keys |= {f"block.{M}.mourning_altar.{what}" for what in re.findall(r'\btell\(player, "(\w+)"\)', java["AltarBlock"])}
+    keys |= {f"block.{M}.potting_table.{what}" for what in re.findall(r'\bnote\(player, "(\w+)"\)', java["PottingTable"])}
+    keys |= {f"block.{M}.prize_rose.name.{i}" for i in range(int(re.search(r"NAMES = (\d+)", java["PrizeRose"])[1]))} | {f"block.{M}.prize_rose.{what}" for what in ("label", "cut")}
     keys |= {f"item.{M}.funeral_invitation.way.{i}" for i in range(8)}
+    keys |= {f"item.{M}.{name}.{what}" for name in re.findall(r'item\("(\w+)", p -> new Invitation\b', content) for what in ("nowhere", "here", "way")}
+    said = [(what, int(count)) for what, count in re.findall(r'this\.say\(\w+, "(\w+)", (\d)\)', java["Florist"])]
+    said += [(what, 0) for pair in re.findall(r'\? "(\w+)" : "(\w+)", 0\)', java["Florist"]) for what in pair]
+    said += [(what, 0) for what in re.findall(r'\bline\("([\w.]+)"[,)]', java["Florist"])]
+    said += [(what, int(count)) for what, count in re.findall(r'\bline\("(\w+)\." \+ this\.random\.nextInt\((\d)\)', java["Florist"])]
+    said += [(f"rises.{what}", int(count)) for what, count in re.findall(r'"(\w+)\." \+ this\.random\.nextInt\((\d)\);', java["Florist"])] + [("rises.bare", 0)]
+    keys |= {f"entity.{M}.florist.{what}{end}" for what, count in said for end in ([f".{i}" for i in range(count)] if count else [""])}
     for whole_call, count in re.findall(r"this\.say\(\w+, (.*), (\d)\);", java["Organist"]):
         for what in re.findall(r'"([\w.]+)"', whole_call):
             for name in [f"{what}{i}" for i in (1, 2, 3)] if what.endswith("_") else [what]:
@@ -599,7 +683,7 @@ def check():
             if re.match(rf"book\.{M}\.\w+\.\d", key):
                 if lines_of(text) > 14:
                     bad.append(f"{code}: {key} does not fit on a page ({lines_of(text)} lines)")
-            elif text.startswith(("“", "„")) or key.endswith((".about", ".holds", ".choked", ".way", ".here", ".nowhere", ".taken", ".empty", ".silent")):
+            elif text.startswith(("“", "„")) or key.endswith((".hint", ".label", ".cut", ".bare", ".about", ".holds", ".choked", ".way", ".here", ".nowhere", ".taken", ".empty", ".silent")):
                 if wide(text) > 440:
                     bad.append(f"{code}: {key} is too long for one line ({wide(text)})")
             elif key.endswith((".fight", ".home")) and wide(text) + wide(texts[key.rsplit(".", 1)[0]]) > 420:
@@ -625,7 +709,7 @@ def check():
                 if not here and not optional and game and not game.has(*(f"data/{space}/tags/{kind}/{path}.json" for kind in kinds_of_tag)):
                     bad.append(f"{line} {whence}: no tag {name}")
             elif space == M:
-                if path not in items:
+                if path not in items and not (path in bare and "tags" in whence):
                     bad.append(f"{line} {whence}: no item {name}")
             elif game and not game.has(*(f"assets/minecraft/{folder}/{path}.json" for folder in ("items", "models/item", "blockstates"))):
                 bad.append(f"{line} {whence}: no item {name}")
@@ -668,7 +752,7 @@ def check():
                     bad.append(f"{line} {whence}: the game has no such tag")
             elif kind == "jukebox_song" and value["sound_event"] != ours(f"disc.{path.stem}"):
                 bad.append(f"{line} {whence}: wrong sound")
-        for table in [f"blocks/{b}" for b in blocks] + ["entities/widow"] + re.findall(r'"(gameplay/\w+)"', java["Organist"]) + [f"chests/{t}" for t in re.findall(r'this\.chest\(.*"(\w+)"\)', java["Cathedral"])]:
+        for table in [f"blocks/{b}" for b in blocks | bare - {"creeping_rose"}] + ["entities/widow"] + re.findall(r'"(gameplay/\w+)"', java["Organist"] + java["Florist"]) + [f"chests/{t}" for t in re.findall(r'this\.chest\(.*"(\w+)"\)', java["Cathedral"] + java["Greenhouse"])]:
             if not (data / M / kinds["loot"] / f"{table}.json").exists():
                 bad.append(f"{line}: no loot table {table}")
         for name in re.findall(r'Game\.award\(\w+, "(\w+)"\)', "".join(java.values())):

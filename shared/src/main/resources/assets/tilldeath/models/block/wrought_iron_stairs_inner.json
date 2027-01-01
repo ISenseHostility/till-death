@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/inner_stairs",
+	"textures": {
+		"bottom": "tilldeath:block/wrought_iron",
+		"top": "tilldeath:block/wrought_iron",
+		"side": "tilldeath:block/wrought_iron"
+	}
+}

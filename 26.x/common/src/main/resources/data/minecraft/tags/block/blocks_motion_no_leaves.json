@@ -7,9 +7,14 @@
 		"tilldeath:mourning_tiles",
 		"tilldeath:rose_glass",
 		"tilldeath:vesper_glass",
+		"tilldeath:greenhouse_glass",
+		"tilldeath:wrought_iron",
 		"tilldeath:candelabra",
 		"tilldeath:organ",
 		"tilldeath:organ_pipe",
-		"tilldeath:mourning_altar"
+		"tilldeath:mourning_altar",
+		"tilldeath:prize_rose",
+		"tilldeath:potting_table",
+		"tilldeath:flower_stall"
 	]
 }

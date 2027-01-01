@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/trespassing",
+	"display": {
+		"icon": {
+			"item": "tilldeath:prize_rose"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.pruned.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.pruned.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

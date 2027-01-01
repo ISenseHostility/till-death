@@ -1,0 +1,9 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"ingredients": [
+		"tilldeath:bleeding_heart"
+	],
+	"result": {
+		"id": "minecraft:pink_dye"
+	}
+}

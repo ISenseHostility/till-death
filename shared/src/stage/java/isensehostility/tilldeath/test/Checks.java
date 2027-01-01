@@ -75,6 +75,12 @@ final class Checks {
 		if (all || part.equals("fight")) {
 			this.fight();
 		}
+		if (all || part.equals("garden")) {
+			new Garden(this.test).run();
+		}
+		if (all || part.equals("way")) {
+			new Garden(this.test).way();
+		}
 	}
 
 	private static boolean check(boolean good, String what, Object... values) {
@@ -99,7 +105,7 @@ final class Checks {
 			Props.blocks().forEach(block -> all.add(block.getDescriptionId()));
 			Props.creatures().forEach(type -> all.add(type.getDescriptionId()));
 			Props.titles(level.getServer()).forEach(title -> all.add(key(title)));
-			for (Item item : List.of(Content.SCYTHE, Content.PARASOL, Content.WIDOWS_RING, Content.WEDDING_BAND, Content.INVITATION)) {
+			for (Item item : List.of(Content.SCYTHE, Content.PARASOL, Content.WIDOWS_RING, Content.WEDDING_BAND, Content.INVITATION, Content.SHEARS, Content.ROSE_CROWN, Content.COMPLAINT)) {
 				all.add(item.getDescriptionId() + ".about");
 			}
 			for (Song song : Song.values()) {
@@ -115,7 +121,27 @@ final class Checks {
 			}
 			for (String one : List.of("nowhere", "here", "way")) {
 				all.add("item.tilldeath.funeral_invitation." + one);
+				all.add("item.tilldeath.letter_of_complaint." + one);
 			}
+			for (String one : List.of("taken", "empty", "bare")) {
+				all.add("block.tilldeath.potting_table." + one);
+			}
+			for (String one : List.of("label", "cut")) {
+				all.add("block.tilldeath.prize_rose." + one);
+			}
+			for (int i = 0; i < 11; i++) {
+				all.add("block.tilldeath.prize_rose.name." + i);
+			}
+			for (String one : List.of(
+				"rises.bare", "hands_off", "hint", "furious", "opens", "leaves", "dandelion", "busy", "music", "quiet", "complaint", "crown", "nether", "end", "rain", "sun"
+			)) {
+				all.add("entity.tilldeath.florist." + one);
+			}
+			Map.of("rises.netherite", 3, "rises.plain", 3, "cut", 4, "beaten", 3, "hit", 2, "talk", 9, "netherite", 3, "organist", 2, "welcome", 5).forEach((what, count) -> {
+				for (int i = 0; i < count; i++) {
+					all.add("entity.tilldeath.florist." + what + "." + i);
+				}
+			});
 			for (int i = 0; i < 8; i++) {
 				all.add("item.tilldeath.funeral_invitation.way." + i);
 			}
@@ -144,11 +170,11 @@ final class Checks {
 			int recipes = (int) Props.recipes(server).stream().filter(name -> name.startsWith("tilldeath:")).count();
 			check(recipes == Props.recipeFiles(server) && recipes > 5, "%d recipes of %d", recipes, Props.recipeFiles(server));
 			check(Props.advancements(server) == Props.advancementFiles(server), "%d advancements of %d", Props.advancements(server), Props.advancementFiles(server));
-			for (String name : List.of("uninvited", "choke", "widow", "courting", "married", "vow")) {
+			for (String name : List.of("uninvited", "choke", "widow", "courting", "married", "vow", "trespassing", "pruned", "florist", "open_for_business", "unimpressed")) {
 				check(Props.advancement(server, DeathTest.player(level), "vows/" + name) > 0, "advancement vows/%s exists", name);
 			}
 			List<String> tables = Props.tables(server);
-			for (String name : List.of("entities/widow", "chests/cathedral_crypt", "chests/cathedral_study", "chests/cathedral_vestry", "gameplay/organist_present")) {
+			for (String name : List.of("entities/widow", "chests/cathedral_crypt", "chests/cathedral_study", "chests/cathedral_vestry", "gameplay/organist_present", "gameplay/florist_yields", "chests/greenhouse_workshop", "chests/greenhouse_desk")) {
 				check(tables.contains(name), "loot table %s exists", name);
 			}
 			for (String table : tables) {
@@ -1279,7 +1305,7 @@ final class Checks {
 		this.test.goTo(true, new Vec3(1600, 110, 300));
 		this.test.hold(new ItemStack(Content.INVITATION));
 		this.test.stage.waitTicks(70);
-		BlockPos there = this.test.ask(level -> Props.nearest(level, DeathTest.player(level).blockPosition(), 60));
+		BlockPos there = this.test.ask(level -> Props.nearest(level, DeathTest.player(level).blockPosition(), 60, "cathedral"));
 		this.test.command("gamemode creative @a");
 		said = this.test.heard(this::use);
 		this.test.command("gamemode spectator @a");

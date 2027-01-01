@@ -3,8 +3,8 @@
 
 Usage: python3 tools/make_textures.py            (from anywhere; needs Pillow)
 
-Paint and geometry of the organ, its pipes, the candelabra and the altar are written in the same place here, so that a
-box that is moved takes its paint with it. The same seeds always give the same pictures.
+Paint and geometry of whatever is more than a cube are written in the same place here, so that a box that is moved takes
+its paint with it. The same seeds always give the same pictures.
 """
 import json
 import math
@@ -322,8 +322,8 @@ class Pixel:
 class Model:
     """Boxes, each with its own painter, that share one sheet of paint."""
 
-    def __init__(self, name, size, particle, fill):
-        self.name, self.size, self.particle = name, size, particle
+    def __init__(self, name, size, particle, fill, folder="block"):
+        self.name, self.size, self.particle, self.folder = name, size, particle, folder
         self.sheet = Image.new("RGBA", (size, size), fill)
         self.elements, self.known = [], {}
         self.noise = Noise(name)
@@ -372,8 +372,8 @@ class Model:
 
     def write(self, **more):
         self._pack()
-        save(self.sheet, f"block/{self.name}")
-        write_model(self.name, {"particle": self.particle, "paint": f"tilldeath:block/{self.name}"}, self.elements, **more)
+        save(self.sheet, f"{self.folder}/{self.name}")
+        write_model(self.name, {"particle": self.particle, "paint": f"tilldeath:{self.folder}/{self.name}"}, self.elements, folder=self.folder, **more)
 
 
 def element(a, b, faces, tilt=None, shine=0, shaded=True):
@@ -389,14 +389,14 @@ def element(a, b, faces, tilt=None, shine=0, shaded=True):
     return made
 
 
-def write_model(name, textures, elements, display=None, occluded=True):
+def write_model(name, textures, elements, display=None, occluded=True, folder="block"):
     model = {"parent": "minecraft:block/block", "render_type": "minecraft:cutout"}
     if not occluded:
         model["ambientocclusion"] = False
     model |= {"textures": textures, "elements": elements}
     if display:
         model["display"] = display
-    to = ASSETS / f"models/block/{name}.json"
+    to = ASSETS / f"models/{folder}/{name}.json"
     to.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(model, indent="\t")
     to.write_text(flat(text) + "\n")
@@ -1114,6 +1114,830 @@ def items():
     })
 
 
+# ---- The greenhouse
+
+IRON = ramp("15161b", "1a1c22", "20232a", "272b33", "2f343d")
+IRON_EDGE = rgb("5b6570")
+IRON_DEEP = rgb("0d0e12")
+
+
+def hammered(x, y, noise, dice, by=0):
+    return shade(IRON(0.14 + 0.36 * noise(x, y, 4) + 0.2 * noise(x, y, 8) + 0.14 * dice.random()), by)
+
+
+def greenhouse():
+    def plate(x, y, noise, dice):
+        """A seam goes through the middle, so that half of it looks as whole as all of it."""
+        color = hammered(x, y, noise, dice, 4)
+        if (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+            return shade(IRON_EDGE, 14)
+        if (x, y) in ((3, 3), (14, 3), (3, 14), (14, 14)):
+            return IRON_DEEP
+        if y in (0, 8):
+            return blend(color, IRON_EDGE, 0.3 if y else 0.5)
+        if y in (7, 15):
+            return blend(color, IRON_DEEP, 0.6 if y == 7 else 1)
+        if x in (0, 15):
+            return blend(color, IRON_DEEP, 0.9) if x else blend(color, IRON_EDGE, 0.34)
+        return color
+
+    block("wrought_iron", plate)
+
+    bar, lit, pale, faint = rgb("1b1e24"), rgb("343a44"), rgb("a9dccf"), rgb("7fbfb1")
+
+    def pane(x, y, noise, dice, shines=True):
+        if x in (0, 15) or y in (0, 15):
+            return lit if y == 0 or x == 0 and y < 15 else bar
+        side = min(x, 15 - x)
+        # Two bars that come up from the sides, lean in and meet in a point
+        arch = {1: (8, 9), 2: (6, 7), 3: (5,), 4: (4,), 5: (4,), 6: (3,), 7: (1, 2)}[side]
+        if y in arch:
+            return lit if x < 8 else bar
+        if shines and (x + y == 17 and 4 <= x <= 7 or x + y == 20 and 8 <= x <= 9):
+            return pale if x + y == 17 else faint
+        return NONE
+
+    block("greenhouse_glass", pane)
+    # Most of them. A whole wall of light would be too much.
+    block("greenhouse_glass_plain", lambda x, y, noise, dice: pane(x, y, noise, dice, False))
+
+
+# ---- What the Florist grows
+
+# Black iron, bottle green, bone, and the blue green of soul fire
+SOUL = {"d": rgb("1f6f6a"), "m": rgb("4fb8a8"), "l": rgb("9fd8c4"), "w": rgb("e6fff5")}
+LEAF = {"k": rgb("15231f"), "d": rgb("21392f"), "m": rgb("33584a"), "l": rgb("4f8068")}
+BONE = {"d": rgb("8d8878"), "m": rgb("c3bca4"), "l": rgb("e5dec8"), "w": rgb("f8f4e6")}
+# Petals of a wither rose. Black all through, but for the light on them.
+PETAL = {"k": rgb("0d0a11"), "d": rgb("1b1622"), "m": rgb("2c2438"), "l": rgb("463b57"), "w": rgb("6e6087")}
+
+GHOST_ORCHID = """
+.......p........
+.......W........
+...pp..W..pp....
+....WWpWpWW.....
+.....pWCWp......
+......WWW....p..
+.....pWWWp..pWp.
+.....W.w.W..wCw.
+....Wp.g.pW..w..
+...p...g...p.g..
+...p...G...pg..p
+...p...g...g.pp.
+....p..G..gp....
+.......G.g......
+.....g.GG..g....
+......gGggg.....
+"""
+
+BAT_FLOWER = """
+..n.........n...
+.nln.......nln..
+.nbln.....nlbn..
+.nbbln.n.nlbbn..
+..nbblnlnlbbn...
+..w.nbpPpbn.w...
+.w.w.pykyp.w.w..
+.w..w.pPp.w..w..
+w...w.w.w.w...w.
+w..w..wgw..w..w.
+w..w...g...w..w.
+.w..w..G..w..w..
+....g..g..gg....
+...gGg.G.gGGg...
+....gGGgGGgg....
+......gggg......
+"""
+
+BLEEDING_HEART = """
+.....gGGGg......
+...gGg...GGg....
+..gG..g....gGg..
+..G.hR.Rr...g.g.
+.gG.RhRRr..R.rR.
+.G..RRRRr..hRrr.
+.G...RRr...RRr..
+.gG...r.....r...
+..G..wWw....w...
+..gG..w.....w...
+...G.....ll.....
+.ll.G..lGGg.....
+lGGl.GgGGg......
+.gGGlGGg...lGl..
+...gGGGgGlGGg...
+......gGGgg.....
+"""
+
+SPIDER_LILY = """
+..y...y..y...y..
+...r..r..r..r...
+.y..r..rr..r..y.
+..r.rR.Rr.Rr.r..
+...rRhrRRrhRr...
+.R.rrRhrrhRrr.R.
+.R..RrRhhRrR..R.
+.rRRRRrRRrRRRRr.
+..rr.r.gg.r.rr..
+.r..r..Gg..r..r.
+.r.r...Gg...r.r.
+..r....Gg....r..
+.......gG.......
+.......gG.......
+.......gG.......
+.......gG.......
+"""
+
+CREEPING_SPROUT = """
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+.......gGg......
+......gG.wm.....
+..m...Gk..g..m..
+.wG..mGg....gw..
+..gG..gGm..kG...
+.kggGggGkggGgk..
+"""
+
+CREEPING_BLOOM = """
+......lww.......
+....lwmmmlw.....
+...lmmdllmdw....
+...wmdlkkdmm....
+...mmdlkcldm....
+...dlmddllmd....
+....ddlmmmd.....
+.....gdddg......
+..gg...G....gg..
+.g..g.tGt..g..g.
+.g.g..tg..g.g.g.
+.g...t.Gt.g...g.
+..gt..gG..tg.g..
+t.gg.tgGt.gg..t.
+..tgg.Ggggg.t...
+....ggGGgg......
+"""
+
+CREEPING_WILTED = """
+................
+................
+................
+................
+......GGg.......
+.....G..gG......
+....g....G......
+...lwm...g......
+..lmdml..G......
+..mdkdm..g...gg.
+..ldmkd..Gt.g..g
+...mdd..tg..g...
+.d...m..G..g.t..
+.g.....tGt.g....
+.tg..t.gG.gg....
+d..gggGGggg..m..
+"""
+
+GREEN = {"g": LEAF["d"], "G": LEAF["m"], "l": LEAF["l"]}
+THORNS = {"g": LEAF["d"], "G": LEAF["m"], "k": rgb("15121a"), "t": rgb("8d8499")}
+FLOWERS = {
+    "ghost_orchid": (GHOST_ORCHID, GREEN | {"p": SOUL["l"], "w": rgb("c9f0e2"), "W": rgb("f2fffa"), "C": SOUL["m"]}),
+    "bat_flower": (BAT_FLOWER, GREEN | {
+        "n": rgb("4b3a5e"), "l": rgb("6c5785"), "b": rgb("221a2b"), "w": rgb("857397"), "p": rgb("33233f"), "P": rgb("9a7fb0"), "y": rgb("c9a7d6"), "k": rgb("120c17"),
+    }),
+    "bleeding_heart": (BLEEDING_HEART, GREEN | {"h": rgb("ffc2d1"), "R": rgb("e5527c"), "r": rgb("b02a57"), "w": rgb("d9c9cf"), "W": rgb("fff4f4")}),
+    "spider_lily": (SPIDER_LILY, GREEN | {"y": rgb("f4cf8e"), "r": rgb("a5162c"), "R": rgb("d8283c"), "h": rgb("ff7566")}),
+    "creeping_rose_sprout": (CREEPING_SPROUT, THORNS | SOUL | {"g": LEAF["d"]}),
+    "creeping_rose_bloom": (CREEPING_BLOOM, THORNS | PETAL | {"c": PETAL["k"]}),
+    "creeping_rose_tame": (CREEPING_BLOOM, THORNS | PETAL | {"k": SOUL["l"], "c": SOUL["w"]}),
+    "creeping_rose_wilted": (CREEPING_WILTED, {
+        "g": rgb("3d342a"), "G": rgb("5b4e3e"), "k": rgb("2a231e"), "t": rgb("4a4034"), "d": rgb("3a322e"), "m": rgb("554a42"), "l": rgb("75675a"), "w": rgb("94836f"),
+    }),
+}
+
+
+def flowers():
+    for name, (picture, colors) in FLOWERS.items():
+        draw(name, picture, colors, "block")
+
+
+def pictured(picture, colors, left=0, top=0):
+    """A painter that copies a drawing, or as much of it as there is room for."""
+    rows = picture.strip("\n").split("\n")
+
+    def drawing(p):
+        sign = rows[p.v + top][p.u + left]
+        return NONE if sign == "." else colors[sign]
+
+    return drawing
+
+
+def wrought(p):
+    """Black iron. Its edges are worn, and catch the light."""
+    color = IRON(0.2 + 0.5 * p.dice.random())
+    if p.v == 0 or p.u == 0 and p.high > 2:
+        return blend(color, IRON_EDGE, 0.55 if p.v == 0 else 0.3)
+    if p.v == p.high - 1 and p.high > 2:
+        return blend(color, IRON_DEEP, 0.6)
+    return shade(color, 6 if p.side == "up" else 0)
+
+
+GLAZING = """
+############
+#....##....#
+#..##ss##..#
+#.#ssmmss#.#
+#.#smmsdd#.#
+#.#mmsddd#.#
+############
+"""
+
+
+def casing(p):
+    """Iron around a window like those of the house"""
+    if p.side in ("up", "down"):
+        return wrought(p)
+    sign = GLAZING.strip("\n").split("\n")[p.v][p.u]
+    if sign in "#.":
+        return blend(IRON(0.9), IRON_EDGE, 0.5) if sign == "#" else shade(IRON(0.1 + 0.3 * p.dice.random()), -4)
+    return {"s": rgb("24494b"), "m": rgb("3a7571"), "d": rgb("1a3337")}[sign]
+
+
+def soil(p):
+    color = blend(rgb("2b211d"), rgb("4a3a31"), 0.9 * p.noise(p.x * 2 % 16, p.z * 2 % 16, 8))
+    return shade(color, 16 if p.dice.random() > 0.86 else 0)
+
+
+LEAVES = """
+.dmd..dd
+dmlmd.dm
+mlmdk.ml
+.dd.kmlm
+dd..dmmd
+mmd.k.dd
+lmmd..k.
+mmd.dmld
+""".strip("\n").split("\n")
+
+
+def leaves(p):
+    sign = LEAVES[(p.v + (p.u // 8) * 3) % 8][(p.u + (p.v // 8) * 3) % 8]
+    return NONE if sign == "." else shade(LEAF[sign], 8 - 2 * p.v if p.side != "up" else 8)
+
+
+def thicket(p):
+    """What is behind the leaves: more leaves, out of the light."""
+    return shade(blend(LEAF["k"], LEAF["d"], p.dice.random()), -6)
+
+
+def petals(p):
+    """From outside. Each of them has a light rim, and lies over the next one."""
+    if p.v == 0:
+        return PETAL["w" if p.u == 1 else "l" if p.u < p.wide - 1 else "m"]
+    if p.v == p.high - 1:
+        return PETAL["k" if p.u % 3 == 0 else "d"]
+    return PETAL["m" if p.u % 3 == 0 else "d"]
+
+
+def opened(p):
+    """From above"""
+    if p.side != "up":
+        return petals(p)
+    if p.rim == 0:
+        return PETAL["w" if p.u + p.v in (1, 2) else "l" if p.u + p.v < p.wide + p.high - 4 else "m"]
+    return PETAL["d"]
+
+
+def heart(p):
+    return SOUL["w"] if p.side == "up" else SOUL["l"]
+
+
+def inner(p):
+    """It glows a little way up the innermost petals."""
+    return SOUL["d"] if p.side == "up" and 1 in (p.u, p.v) else opened(p)
+
+
+def calyx(p):
+    return LEAF["l" if p.u == 0 else "m"]
+
+
+def rose(m, x, y, z, tilt=None, size=1):
+    """A wither rose in the round, five wide and four high, standing on a point."""
+    at = lambda p: tuple(round(c + d * size, 3) for c, d in zip((x, y, z), p))
+    box = lambda a, b, paint, **more: m.box(at(a), at(b), paint, tilt=tilt and (*tilt, (x, y, z)), **more)
+    box((-1, 0, -1), (1, 1, 1), calyx, sides="north south west east down")
+    box((-2.5, 1, -1.5), (2.5, 3, 1.5), opened)
+    box((-1.5, 0.8, -2.5), (1.5, 2.7, 2.5), opened)
+    box((-1.4, 2.5, -1.4), (1.4, 4, 1.4), inner, sides="north south west east up")
+    box((-0.5, 4, -0.5), (0.5, 4.5, 0.5), heart, sides="north south west east up", shine=12, shaded=False)
+
+
+ROSETTE = """
+.rRr.
+rWWWr
+RWgWR
+rWWWr
+.rRr.
+"""
+
+RIBBONS = """
+R.R
+r.R
+r.r
+"""
+
+
+def stood(high, *gui):
+    """The same for what is nearly two blocks high"""
+    sunk = 8 - high / 2
+    near = [0, round(sunk * 0.3, 2), 0]
+    return shown(*gui) | {
+        "fixed": view([0, 0, 0], [0, round(sunk * 0.45, 2), 0], 0.45), "thirdperson_righthand": view([75, 45, 0], [0, 2.5, 0], 0.3),
+        "firstperson_righthand": view([0, 45, 0], near, 0.3), "firstperson_lefthand": view([0, 225, 0], near, 0.3),
+    }
+
+
+def planter(m):
+    for x in (1.5, 12.5):
+        for z in (1.5, 12.5):
+            m.box((x, 0, z), (x + 2, 8, z + 2), wrought, "north south west east down")
+    m.box((2, 1, 2), (14, 8, 14), casing, "north south west east down")
+    for z in (1, 13):
+        m.box((1, 8, z), (15, 10, z + 2), wrought)
+    for x in (1, 13):
+        m.box((x, 8, 3), (x + 2, 10, 13), wrought, "west east up down")
+    m.box((3, 8, 3), (13, 9, 13), soil, "up")
+
+    def plate(p):
+        if p.side == "north" and p.v == 1:
+            return GOLD["ldmddm"[p.u]]
+        return GOLD["l" if p.v == 0 else "m" if p.side == "north" else "d"]
+
+    m.box((6.5, 3, 1.5), (12.5, 6, 2), plate, "north west east up down")
+    ribbon = {"R": rgb("c2264f"), "r": rgb("8c1a3a"), "W": BONE["w"], "g": GOLD["m"]}
+    m.box((3, 1.5, 1.2), (6, 4.5, 1.2), pictured(RIBBONS, ribbon), "north south")
+    m.box((2, 4, 0.8), (7, 9, 1), pictured(ROSETTE, ribbon), "north south")
+
+
+def prize_roses():
+    m = Model("prize_rose", 64, "tilldeath:block/wrought_iron", rgb("20232a"))
+    planter(m)
+    for x, z in ((5, 5.5), (10, 5), (5.5, 10), (10, 10.3), (7.5, 7.5)):
+        m.box((x, 9, z), (x + 1, 14, z + 1), calyx, "north south west east")
+    m.box((4.5, 12.5, 4.5), (11.5, 19, 11.5), thicket, "north south west east up down")
+    m.box((3.5, 12, 3.5), (12.5, 20, 12.5), leaves)
+    for turn in (-45, 45):
+        m.box((0, 11, 8), (16, 21, 8), leaves, "north south", tilt=("y", turn, (8, 8, 8)))
+    m.box((6, 20, 6), (10, 23, 10), leaves)
+    m.box((7.5, 20, 7.5), (8.5, 24, 8.5), calyx, "north south west east")
+    rose(m, 8, 23.5, 8)
+    for x, y, z, axis, way in (
+            (7.5, 14.5, 2.5, "x", -1), (13.5, 15.5, 7.5, "z", -1), (8.5, 14, 13.5, "x", 1), (2.5, 15, 8.5, "z", 1),
+            (12, 19.5, 4, "z", -1), (12, 18.5, 12, "x", 1), (4, 19.5, 12, "z", 1), (4, 18.5, 4, "x", -1)):
+        rose(m, x, y, z, (axis, 22.5 * way))
+    m.write(display=stood(28, 0, -1.6, 0.5), occluded=False)
+
+    def stump(p):
+        if p.side == "up":
+            return rgb("b9c9a0")
+        return LEAF["l" if p.v == 0 else "m" if p.u == 0 else "d"]
+
+    m = Model("prize_rose_cut", 64, "tilldeath:block/wrought_iron", rgb("20232a"))
+    planter(m)
+    for x, z, high, axis, lean in ((5, 5.5, 3.5, "z", 22.5), (10, 5, 4.5, "x", -22.5), (5.5, 10, 4, "x", 22.5), (10, 10.5, 3, "z", -22.5), (7.5, 7.5, 5, "z", 0), (4.5, 8, 2, "z", 0), (8.5, 11.5, 2.5, "z", 0)):
+        m.box((x, 8.5, z), (x + 1, 9 + high, z + 1), stump, "north south west east up", tilt=lean and (axis, lean, (x + 0.5, 9, z + 0.5)) or None)
+    # One of them was left behind.
+    m.box((6, 9.05, 4), (7.5, 9.3, 5.5), petals, "north south west east up")
+    m.box((9.5, 9.05, 8), (10.5, 9.3, 9), petals, "north south west east up")
+    m.write(display=shown(0, 1.35, 0.68), occluded=False)
+
+
+# ---- The Florist's furniture
+
+CLAY = ramp("694236", "784c3f", "88594a", "976757")
+STEEL = {"d": rgb("4d565f"), "m": rgb("7f8a93"), "l": rgb("b9c4c8")}
+
+
+def clay(p):
+    if p.side == "up" and p.rim > 0:
+        return soil(p)
+    return shade(CLAY(0.3 + 0.35 * p.dice.random()), 18 if p.v == 0 else -14 if p.v == p.high - 1 and p.high > 1 else 0)
+
+
+def boards(p):
+    """Wood in planks of four, lying or standing."""
+    across = (p.v if p.wide >= p.high else p.u) % 4
+    return grain(p, -24 if across == 3 else 8 if across == 0 else 0)
+
+
+def zinc(p):
+    if p.side == "up" and p.rim > 0:
+        return rgb("16201f")
+    color = blend(STEEL["d"], STEEL["m"], 0.2 + 0.5 * (p.u == 1) + 0.15 * p.dice.random())
+    return shade(color, 22 if p.v == 0 else -16 if p.v == p.high - 1 else -4)
+
+
+def pot(m, x, y, z, half=1.5, high=3):
+    m.box((x - half, y, z - half), (x + half, y + high - 1, z + half), clay, "north south west east down")
+    m.box((x - half - 0.5, y + high - 1, z - half - 0.5), (x + half + 0.5, y + high, z + half + 0.5), clay)
+
+
+def crossed(m, x, y, z, wide, high, paint):
+    """Two pictures through each other, as the game shows its flowers."""
+    for turn in (-45, 45):
+        m.box((x - wide / 2, y, z), (x + wide / 2, y + high, z), paint, "north south", tilt=("y", turn, (x, y, z)), shaded=False)
+
+
+SEEDS = """
+WWW
+WrW
+rRr
+WgW
+WWW
+"""
+
+LETTER = """
+wwwww
+WwwwW
+wWtWw
+wwwww
+"""
+
+
+def potting_table():
+    m = Model("potting_table", 64, "tilldeath:block/wrought_iron", rgb("20232a"))
+    for x in (1, 13):
+        for z in (1, 13):
+            m.box((x, 0, z), (x + 2, 13, z + 2), wrought, "north south west east down")
+    m.box((1.5, 3, 1.5), (14.5, 4, 14.5), boards)
+    m.box((0, 13, 0), (16, 15, 16), boards)
+    for z in (1.5, 13.5):
+        m.box((3, 11, z), (13, 13, z + 1), wrought, "north south down")
+    for x in (1.5, 13.5):
+        m.box((x, 11, 3), (x + 1, 13, 13), wrought, "west east down")
+    # Below: what is not needed today
+    pot(m, 5, 4, 6, 2, 4)
+    pot(m, 5, 7, 6, 2, 4)
+    pot(m, 10.5, 4, 9, 2, 4)
+    # A shelf at the back, on two posts
+    for x in (0.5, 14.5):
+        m.box((x, 15, 14.5), (x + 1, 23, 15.5), wrought, "north south west east up")
+    m.box((0.2, 21, 12.5), (15.8, 22, 15.8), boards)
+    pot(m, 4, 22, 14, 1, 3)
+    pot(m, 7.5, 22, 14, 1, 3)
+    m.box((11, 22, 13), (13, 24, 15), pictured("slsl\nmdmd", SOUL | {"s": SOUL["l"]}), "north south west east")
+    m.box((11, 24, 13), (13, 24.5, 15), wrought, "north south west east up")
+    m.box((11.5, 24.5, 13.5), (12.5, 25.5, 14.5), carved, "north south west east up")
+    # On the table: a seedling, tools, seeds, and the mail
+    pot(m, 12.5, 15, 10.5, 1.5, 4)
+    crossed(m, 12.5, 18.5, 10.5, 8, 4, pictured(CREEPING_SPROUT, FLOWERS["creeping_rose_sprout"][1], 4, 10))
+
+    def blades(p):
+        if p.side != "up":
+            return STEEL["d"]
+        return STEEL["l" if p.u == 0 else "m"] if p.v < 4 else GOLD["l"] if p.v == 4 else SOUL["d"] if p.v > 6 else rgb("1a1c22")
+
+    for lean in (-22.5, 22.5):
+        m.box((11, 15, 1), (12, 15.4 + (lean > 0) * 0.1, 9), blades, "north south west east up", tilt=("y", lean, (11.5, 15, 5.5)))
+
+    def steel(p):
+        return STEEL["l" if p.u == 0 else "m"] if p.side == "up" else STEEL["d"]
+
+    def handle(p):
+        return SOUL["d"] if p.v == p.high - 1 and p.side == "up" else shade(SOUL["m"], -10 * p.v if p.side == "up" else -40)
+
+    turn = ("y", -22.5, (5, 15, 5))
+    m.box((4, 15, 1.8), (6, 15.5, 4.5), steel, "north south west east up", tilt=turn)
+    m.box((4.5, 15, 1), (5.5, 15.5, 1.8), steel, "north west east up", tilt=turn)
+    m.box((4.5, 15, 4.5), (5.5, 16, 8), handle, "north south west east up", tilt=turn)
+    m.box((8, 15, 13), (11, 20, 13.5), pictured(SEEDS, {"W": BONE["l"], "r": rgb("a5162c"), "R": rgb("ff7566"), "g": LEAF["m"]}), "north south", tilt=("x", 22.5, (8, 15, 13)))
+    m.box((1, 15, 8.5), (7, 16, 13.5), wrought)
+    paper = pictured(LETTER, {"W": BONE["d"], "w": BONE["l"], "t": SOUL["d"]})
+
+    def letters(p):
+        return paper(p) if p.side == "up" else shade(BONE["m"], -20 if p.v % 2 else 0)
+
+    m.box((1.5, 16, 9), (6.5, 16.5, 13), letters, "north south west east up")
+    m.box((1.5, 16.5, 9), (6.5, 17, 13), letters, "north south west east up", tilt=("y", 22.5, (4, 16, 11)))
+    m.write(display=stood(25, 0, -1.85, 0.49), occluded=False)
+
+
+# Seven wide, for a bucket
+BUNCHES = {"spider_lily": """
+y.r.r.y
+.r.R.r.
+rRrhrRr
+.rRrRr.
+r.rgr.r
+r.gGg.r
+...G...
+""", "bat_flower": """
+n.....n
+ln...nl
+nbn.nbn
+.nbPbn.
+w.pyp.w
+w.wGw.w
+..gGg..
+""", "ghost_orchid": """
+..p....
+.pWp...
+pWCWpp.
+.wWw.pW
+p.gp.WC
+..gG.p.
+...Gg..
+""", "bleeding_heart": """
+..gGGg.
+hR.R..G
+RRRr.hR
+.Rr..Rr
+g.w...w
+.gG.Gg.
+..gGg..
+""", "creeping_rose_bloom": """
+.......
+.......
+..g.l..
+.gGgG..
+lGgGgG.
+.gGGgl.
+..gGg..
+"""}
+
+SIGN = """
+WWWkkkWWW
+WWgkskgWW
+WGGkkkGGW
+WWWWgWWWW
+"""
+
+
+def flower_stall():
+    m = Model("flower_stall", 64, "tilldeath:block/wrought_iron", rgb("20232a"))
+    # A step with buckets, and the counter behind it
+    m.box((0.5, 0, 0.5), (15.5, 5, 5), boards, "north west east down")
+    m.box((0, 5, 0), (16, 6, 5), wrought)
+    m.box((3.5, 1, 0.2), (12.5, 5, 0.5), pictured(SIGN, GREEN | {"W": BONE["l"], "k": PETAL["m"], "s": SOUL["m"]}), "north")
+    m.box((0.5, 0, 5.2), (15.5, 13, 15.5), panel, "north south west east down")
+    for x in (0, 15):
+        for z in (5, 15):
+            m.box((x, 0, z), (x + 1, 13, z + 1), wrought, "north south west east down")
+    m.box((0, 13, 4.5), (16, 14, 16), wrought)
+    m.box((0, 14, 4.5), (16, 15, 16), boards, "north south west east up")
+    # Not flush with the block, or the next block would take a side off them
+    for x in (0.2, 14.8):
+        m.box((x, 15, 5), (x + 1, 31.5, 6), wrought, "north south west east")
+        m.box((x + 0.2, 26, 5.2), (x + 0.8, 31.5, 5.8), wrought, "north south west east", tilt=("x", -45, (8, 26, 5.5)))
+
+    def bucket(x, y, z, name, high=4):
+        m.box((x - 1.5, y, z - 1.5), (x + 1.5, y + 1, z + 1.5), zinc, "north south west east down")
+        m.box((x - 2, y + 1, z - 2), (x + 2, y + high, z + 2), zinc)
+        crossed(m, x, y + high, z, 7, 7, pictured(BUNCHES[name], FLOWERS[name][1]))
+
+    bucket(13.2, 6, 2.5, "bat_flower")
+    bucket(8, 6, 2.5, "ghost_orchid")
+    bucket(2.8, 6, 2.5, "spider_lily")
+    bucket(13, 15, 10, "creeping_rose_bloom", 3)
+    rose(m, 13, 20.5, 8.5, ("x", -22.5))
+    rose(m, 13, 19.5, 12, ("x", 22.5))
+    bucket(3, 15, 10, "bleeding_heart", 3)
+
+    # The awning: a flat part, a part that slopes, and a hem all around
+    dark, light = rgb("1d1b24"), blend(SOUL["m"], SOUL["d"], 0.2)
+
+    def cloth(p):
+        color = light if p.u // 4 % 2 else dark
+        return shade(color, -40 if p.side == "down" else 9 if p.v == 0 else -7 if p.u % 4 == 3 else 4 if p.u % 4 == 1 else 0)
+
+    def hem(p):
+        across = p.u % 4
+        lit = p.side in ("north", "south") and p.u // 4 % 2
+        if p.v == 2:
+            return NONE if across in (0, 3) else SOUL["l"] if lit else SOUL["d"]
+        if p.v == 1 and across in (0, 3):
+            return SOUL["l"] if lit else SOUL["d"]
+        return light if lit else dark
+
+    m.box((-2, 31.5, 0.6), (18, 32, 8.6), cloth)
+    m.box((-2, 31.5, -4.4), (18, 32, 0.6), cloth, tilt=("x", -22.5, (8, 32, 0.6)))
+    m.box((-2, 27.9, -3.9), (18, 30, -3.9), hem, "north south")
+    for x in (-2, 18):
+        m.box((x, 29.1, 0.6), (x, 31.5, 8.6), hem, "west east")
+    m.box((-2, 29.1, 8.6), (18, 31.5, 8.6), hem, "north south")
+
+    # And a light, for when she works late
+    def lantern(p):
+        if p.side in ("up", "down") or p.v in (0, 3):
+            return wrought(p)
+        return SOUL["w" if p.u == 1 and p.v == 2 else "l" if p.u == 1 or p.v == 2 else "m"]
+
+    m.box((12.7, 28.5, 1.7), (13.3, 31.7, 2.3), wrought, "north south west east")
+    m.box((12, 27.5, 1), (14, 28.5, 3), wrought, "north south west east up")
+    m.box((11.5, 23.5, 0.5), (14.5, 27.5, 3.5), lantern, shine=14, shaded=False)
+    m.write(display=stood(32, -0.9, -2.6, 0.42), occluded=False)
+
+
+# ---- What she carries
+
+COMPLAINT = """
+................
+...kkkkkkkkk....
+..kWWWWWWWWsk...
+..kWwwwwwwssWk..
+..kWiiwiiisWwk..
+..kswwwwwswwk...
+...kWiisiiwwk...
+..kWwwswwwwwsk..
+..kWiiiwiiwwsk..
+..krrrrrrrwwsk..
+..kWwrrrrrrrk...
+...kswwwwwmTk...
+..kWiiwiwmTttk..
+..kWwwwswtttdk..
+...kkkkkkkddk...
+..........kk....
+"""
+
+FLORIST_EGG = """
+......kkkk......
+.....knhhhk.....
+.....khhhhk.....
+....kTtTTtTk....
+..nnnnnnnpPRnn..
+..kkkkkkkrPpkk..
+...wbffffffbw...
+...wffffffffw...
+..bwfkkffkkfwb..
+..bwfeEffEefwb..
+..bwfffddfffwb..
+..tbfffLLfffbt..
+..ttbdffffdbtt..
+...Ttbggggbtt...
+....TgGGGGgT....
+......gggg......
+"""
+
+DEADHEADING = """
+................
+................
+................
+.....kkkkkk.....
+...kkbgbbbbkk...
+..kbgbbbbbTbbk..
+..kgbbtLltbbbk..
+.kbbbtLkkttbbbk.
+.kbTbtlttttbbbk.
+..kbbbtttdbbTk..
+..kbbbTbbbbgbk..
+...kkbbbbgbkk...
+.....kkkkkk.....
+................
+................
+................
+"""
+
+POTPOURRI = """
+................
+................
+................
+.....kkkkkk.....
+...kkbgbPbbkk...
+..kbgbbbbbbTbk..
+..kTbbwpwwbbbk..
+.kbbbwWkkwtbbbk.
+.kbbbtwwwwwbbPk.
+..kbbbwwtwbbgk..
+..kbPbbbbbbgbk..
+...kkbbTbgbkk...
+.....kkkkkk.....
+................
+................
+................
+"""
+
+
+def shears():
+    """Two blades, two handles, a bolt. Not quite closed: she is about to use them."""
+    size = 32
+    image = Image.new("RGBA", (size, size))
+    root = math.sqrt(0.5)
+    bolt, ink = 19.5, rgb("0b0c10")
+    for y in range(size):
+        for x in range(size):
+            # Along them, from the grips to the tips, and to the side
+            along = ((x + 0.5) + (size - 0.5 - y)) * root
+            aside = ((x + 0.5) - (size - 0.5 - y)) * root
+            side, out = (1 if aside > 0 else -1), abs(aside)
+            color = None
+            if bolt <= along <= 41:
+                t = (along - bolt) / 21.5
+                inner = 0.5 + 2.1 * t ** 2
+                outer = inner + 6.4 * (1 - t) ** 0.6 * (0.62 + 0.9 * t)
+                if out < inner < 1.2:
+                    color = ink
+                elif inner <= out <= outer:
+                    if out < inner + 1:
+                        color = SOUL["w" if 0.6 < t < 0.8 else "l"]
+                    elif out < inner + 1.9:
+                        color = SOUL["d"]
+                    elif out > outer - 1:
+                        color = rgb("69747f") if side < 0 else rgb("2c313a")
+                    else:
+                        color = rgb("2f343d") if side < 0 else rgb("1e2128")
+            elif 6.5 < along < bolt:
+                t = (bolt - along) / 13
+                middle = 1 + 5 * math.sin(min(1, t * 1.2) * math.pi / 2) - 0.8 * t * t
+                if abs(out - middle) < 1.4:
+                    lit = out < middle if side > 0 else out > middle
+                    if t > 0.5:
+                        # Wound with cord
+                        color = SOUL["d"] if int(along) % 3 == 0 else rgb("3f7f78") if lit else rgb("16403f")
+                    else:
+                        color = rgb("4a525d") if lit else rgb("20232a")
+            if color:
+                image.putpixel((x, y), color)
+    middle = bolt * root
+    for dx, dy, tone in ((0, 0, "w"), (1, 0, "l"), (0, 1, "l"), (1, 1, "d"), (-1, 0, "m"), (0, -1, "m"), (2, 1, "d"), (1, 2, "d")):
+        image.putpixel((int(middle) + dx, int(size - middle) + dy), GOLD[tone])
+    outline(image, ink)
+    save(image, "item/florists_shears")
+
+
+def crown():
+    """Made to be worn: a head is 12.8 wide in here and has its face to the north. The hat of a skin adds 0.8 on every side."""
+    m = Model("wither_rose_crown", 64, "tilldeath:item/wither_rose_crown", rgb("20232a"), "item")
+
+    def twig(p):
+        if p.dice.random() < 0.14:
+            return LEAF["l"]
+        return shade(rgb("2b2a2c"), (22 if p.v == 0 else -10 if p.v == p.high - 1 else 0) + 14 * p.dice.random())
+
+    def thorn(p):
+        return rgb("8d8499") if p.v == 0 else rgb("3b3344")
+
+    def point(p):
+        return rgb("cfc8d8")
+
+    def leaf(p):
+        return LEAF["k" if p.side == "down" else "l" if p.u in (0, 1, p.wide - 2) else "m"]
+
+    # Two twigs around the head, over and under each other
+    for i, at in enumerate((-0.4, 5.2, 10.8)):
+        for deep, way in ((0, 1), (0.5, -1)):
+            lean = 22.5 * way * (-1) ** i
+            for z in (-0.9 + deep + i * 0.05, 15.9 - deep + i * 0.05):
+                m.box((at, 7.5, z), (at + 6, 8.5, z + 1), twig, tilt=("z", lean, (at + 3, 8, z + 0.5)))
+            for x in (-0.9 + deep + i * 0.05, 15.9 - deep + i * 0.05):
+                m.box((x, 7.5, at), (x + 1, 8.5, at + 6), twig, tilt=("x", lean, (x + 0.5, 8, at + 3)))
+
+    # Thorns, where others have jewels
+    def spike(x, z, high, tilt):
+        for half, a, b, paint in ((0.5, 0, high - 1.2, thorn), (0.25, high - 1.2, high, point)):
+            m.box((x - half, 8 + a, z - half), (x + half, 8 + b, z + half), paint, "north south west east up", tilt=tilt and (*tilt, (x, 8, z)))
+
+    for at, high, lean in ((3.6, 4.6, 22.5), (5.2, 3.2, 0), (10.8, 3.6, 0), (12.4, 4.4, -22.5)):
+        for z in (-0.1, 16.1):
+            spike(at, z, high, lean and ("z", lean) or None)
+        for x in (-0.1, 16.1):
+            spike(x, at, high, lean and ("x", -lean) or None)
+
+    def bloom(x, z, axis, lean):
+        rose(m, x, 7.8, z, (axis, lean), 0.84)
+        a, b = (2.9, 0.8) if axis == "x" else (0.8, 2.9)
+        m.box((x - a, 8.2, z - b), (x + a, 8.5, z + b), leaf, tilt=(axis, lean, (x, 7.8, z)))
+
+    for x in (1, 8, 15):
+        bloom(x, 0, "x", -45)
+        bloom(x, 16, "x", 45)
+    bloom(0, 8, "z", 45)
+    bloom(16, 8, "z", -45)
+    m.write(display=shown(0, 0, 0) | {
+        "gui": view([30, 180, 0], [0, -0.7, 0], 0.7), "ground": view([0, 0, 0], [0, 3, 0], 0.4), "fixed": view([-30, 0, 0], [0, -0.7, 0], 0.65), "head": view([10, 0, 0], [0, 3, 0], 1),
+    }, occluded=False)
+
+
+def belongings():
+    shears()
+    draw("letter_of_complaint", COMPLAINT, {
+        "k": rgb("1c1624"), "W": BONE["w"], "w": BONE["l"], "s": rgb("b3a78f"), "i": rgb("6d6478"), "r": rgb("d01f3c"),
+        "m": SOUL["l"], "T": SOUL["m"], "t": rgb("2f8f86"), "d": SOUL["d"],
+    })
+    draw("florist_spawn_egg", FLORIST_EGG, {
+        "k": rgb("101114"), "h": rgb("22252b"), "n": rgb("3a4047"), "T": rgb("3cc9b6"), "t": rgb("1f8d82"), "p": rgb("45404f"), "P": rgb("6f6a7e"), "R": rgb("9c96ab"), "r": rgb("25232d"),
+        "w": rgb("f4efe4"), "b": rgb("c2b8a8"), "f": rgb("a66b47"), "d": rgb("80502f"), "e": rgb("45b8ab"), "E": rgb("a8f5e8"), "L": rgb("1f8d82"), "g": rgb("0e1514"), "G": rgb("18533f"),
+    })
+    vinyl = {"k": rgb("16111c"), "b": rgb("2c2536"), "g": rgb("4f5f68")}
+    draw("music_disc_deadheading", DEADHEADING, vinyl | {"T": SOUL["m"], "t": rgb("2b877f"), "l": SOUL["m"], "L": SOUL["l"], "d": SOUL["d"]})
+    draw("music_disc_potpourri", POTPOURRI, vinyl | {"P": rgb("e9b7c0"), "p": rgb("e9b7c0"), "T": SOUL["l"], "t": SOUL["l"], "w": BONE["l"], "W": rgb("fffdf4")})
+
+
 if __name__ == "__main__":
     stones()
     glass()
@@ -1122,3 +1946,10 @@ if __name__ == "__main__":
     candelabra()
     altar()
     items()
+    greenhouse()
+    flowers()
+    prize_roses()
+    potting_table()
+    flower_stall()
+    crown()
+    belongings()

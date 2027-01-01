@@ -1,0 +1,8 @@
+{
+	"type": "minecraft:stonecutting",
+	"ingredient": "tilldeath:wrought_iron",
+	"result": {
+		"id": "tilldeath:wrought_iron_stairs",
+		"count": 1
+	}
+}

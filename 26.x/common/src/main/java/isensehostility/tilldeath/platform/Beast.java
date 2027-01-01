@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 /** What every creature of ours is built on. It hides what this version of the game does in its own way. */
 public abstract class Beast extends PathfinderMob {
@@ -57,6 +59,16 @@ public abstract class Beast extends PathfinderMob {
 	/** Whether nothing can carry it off: no boat, no cart and no portal. */
 	protected boolean isRooted() {
 		return false;
+	}
+
+	/** Whether one of the game's effects, by its name, does nothing to it. */
+	protected boolean shrugsOff(String effect) {
+		return false;
+	}
+
+	@Override
+	public boolean addEffect(MobEffectInstance effect, @Nullable Entity from) {
+		return effect.getEffect().unwrapKey().stream().noneMatch(key -> this.shrugsOff(key.identifier().getPath())) && super.addEffect(effect, from);
 	}
 
 	@Override

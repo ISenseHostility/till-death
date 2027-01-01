@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"R": {
+			"item": "minecraft:wither_rose"
+		},
+		"B": {
+			"item": "minecraft:bone_block"
+		},
+		"I": {
+			"item": "tilldeath:wrought_iron"
+		}
+	},
+	"pattern": [
+		"RRR",
+		"IBI",
+		"III"
+	],
+	"result": {
+		"id": "tilldeath:prize_rose"
+	}
+}

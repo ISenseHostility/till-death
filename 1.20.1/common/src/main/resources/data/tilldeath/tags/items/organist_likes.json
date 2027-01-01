@@ -19,6 +19,10 @@
 		"minecraft:enchanted_book",
 		"#minecraft:candles",
 		"tilldeath:candelabra",
+		"tilldeath:ghost_orchid",
+		"tilldeath:bat_flower",
+		"tilldeath:bleeding_heart",
+		"tilldeath:spider_lily",
 		"#minecraft:music_discs"
 	]
 }

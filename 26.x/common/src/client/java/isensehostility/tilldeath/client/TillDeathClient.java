@@ -1,7 +1,7 @@
 package isensehostility.tilldeath.client;
 
 import isensehostility.tilldeath.creature.Motion;
-import isensehostility.tilldeath.creature.Organist;
+import isensehostility.tilldeath.creature.Musician;
 import isensehostility.tilldeath.platform.Beast;
 import isensehostility.tilldeath.platform.Game;
 import java.util.function.BiConsumer;
@@ -31,7 +31,7 @@ public final class TillDeathClient {
 	}
 
 	public static void renderers(Renderers to) {
-		Organist.listener = OrganMusic::hear;
+		Musician.Audience.listener = HouseMusic::hear;
 		Look.ALL.forEach(look -> add(to, look));
 	}
 

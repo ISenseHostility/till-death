@@ -4,11 +4,12 @@
 <img src="branding/banner.gif" width="100%" alt="Till Death. A cathedral with a glowing rose window under the night sky of the End. On the left the Widow with her veil and scythe, on the right the Organist at her pipes, a rose in her hand.">
 
 **Somebody in the outer End is playing the organ. She would like to stop.**<br>
-Walk in on a funeral, choke the music, bury the Widow, and marry the Organist.
+Walk in on a funeral, choke the music, bury the Widow, and marry the Organist.<br>
+Down in the Nether, somebody else would like you to get off her flower beds.
 
 [![Build](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8a57d8?labelColor=1a0f2e)](LICENSE)
-[![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-ea4b7c?labelColor=1a0f2e)](CHANGELOG.md)
+[![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-ea4b7c?labelColor=1a0f2e)](CHANGELOG.md)
 ![Client and server](https://img.shields.io/badge/needed_on-client_%26_server-a35384?labelColor=1a0f2e)
 
 ![Minecraft 26.x LTS](https://img.shields.io/badge/Minecraft-26.x_LTS-634867?labelColor=1a0f2e)
@@ -31,6 +32,8 @@ Walk in on a funeral, choke the music, bury the Widow, and marry the Organist.
 
 The Widow has buried eleven husbands, and the same organist has had to play at every one of the funerals. Till Death puts their cathedral on the islands of the outer End. One of the two will try to kill you. The other never lifts a hand against you, but whatever she plays happens, and she cannot stop by herself.
 
+Every one of those funerals needed flowers, too. The Wither Florist grows them in a black-iron greenhouse, in the soul sand valleys of the Nether. She breeds prize roses, she does not care for visitors, and your netherite does not impress her. Win the argument, and she opens a flower shop at your home.
+
 <h2 align="center" id="features"><img src="branding/headings/features.gif" alt="What awaits you"></h2>
 
 <p align="center"><img src="branding/shots/both.png" width="100%" alt="The Widow and the Organist side by side in front of the altar, with the organ behind them"></p>
@@ -47,6 +50,10 @@ The Widow has buried eleven husbands, and the same organist has had to play at e
 <tr>
 <td align="center" width="50%"><img src="branding/shots/playing.png" alt="The Organist on her bench, playing the organ"><br><b>Music</b>, written for this mod</td>
 <td align="center" width="50%"><img src="branding/shots/bride.png" alt="The Organist in a white dress, with a veil and a crown of roses"><br><b>A wedding</b>, if she says yes</td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="branding/shots/greenhouse.png" alt="A greenhouse of black iron and glass, with a dome, in a soul sand valley in the Nether"><br><b>A greenhouse</b>, where nothing should grow at all</td>
+<td align="center" width="50%"><img src="branding/shots/florist.png" alt="The Wither Florist under her dome, a pair of very large shears in her hand"><br><b>The Wither Florist</b>, who has seen better armour</td>
 </tr>
 </table>
 
@@ -126,6 +133,65 @@ Nothing can hurt her, so you do not have to look after her in a fight. She takes
 - **Mourning bricks** in every shape, tiles, pillars, candelabras, and rose and vesper glass that shines in the dark, so you can build a church of your own.
 - **Organ pipes.** Stack them: the longer the pipe, the deeper the note.
 
+<h3 align="center"><img src="branding/headings/greenhouse.gif" alt="The greenhouse"></h3>
+
+<p align="center"><img src="branding/shots/dome.png" width="100%" alt="Under the dome of the greenhouse, with flower beds, lanterns and four prize roses"></p>
+
+- **Black iron and glass**, standing in the soul sand valleys of the Nether, with a dome in the middle.
+- **Four prize roses** under the dome. Each of them has a name, and a plate that says so.
+- **Flowers that grow nowhere else**: ghost orchids, bat flowers, bleeding hearts and spider lilies.
+- **A workshop** at the back, with her potting table, two chests and her gardening journal. Read it before you argue with her.
+
+<h3 align="center"><img src="branding/headings/florist.gif" alt="The Wither Florist"></h3>
+
+She tends her roses and does not notice you until you come close, until you hit her, or until you touch one of them.
+
+- **Her shears** go through netherite like through anything else. Armour does not help, so do not stand in front of them. They always cut twice.
+- **Wither roses** come up wherever somebody stands still. They sprout for a second before they bloom. Use that second.
+- **Rings of roses** grow around her when she twirls. Every ring has a gap.
+- **Her lunge** is the one thing she does without looking. Blue flames on the floor show where she is about to be.
+- **Her prize roses protect her.** As long as all four of them stand, every blow does half of its damage. She will not let you touch them. So get one of them in the way of her lunge, and she cuts it down herself.
+- **Below half of her health** she rests less, and leaves roses behind wherever she lunges.
+
+You cannot kill her. She gives in when she has had enough, lays down her shears, and hands you the papers for a flower stall. If everybody leaves or dies first, she goes back to her roses, with all of her health.
+
+<details>
+<summary><b>Show the numbers</b></summary>
+
+Damage is for normal difficulty. Armour does nothing against her, but Protection does.
+
+| | |
+|:--|:--|
+| Health | 220, with 4 armour |
+| Shears, lunge, twirl | 7 for each of two cuts, 9, 4 |
+| A creeping rose | Sprouts for 1 second, blooms for 10, and withers whoever touches it |
+| A prize rose | Takes 12.5% of every blow for her, and bone meal brings it back |
+| Cutting one herself | Costs her 20. She mourns for 4.5 seconds, and takes 60% more damage |
+| Limits | No single blow does more than 30 to her, and arrows do 70% of their damage |
+| Leaves behind | Her shears, a record, wither roses, flowers, and a flower stall for everybody who was there |
+
+</details>
+
+<h3 align="center"><img src="branding/headings/shop.gif" alt="The flower shop"></h3>
+
+<p align="center"><img src="branding/shots/stall.png" width="100%" alt="The Wither Florist behind her flower stall, under a striped awning"></p>
+
+Put up the **flower stall** wherever you like, and she comes and stands behind it. This is strictly business: she respects you now, and that is all there is to it.
+
+- **She sells** wither roses, every flower she grows, three others that change each day, prize roses, greenhouse glass, a record, and the **Crown of Wither Roses**.
+- **She buys** bone meal, soul sand and wither skeleton skulls. She also takes netherite, at what she thinks it is worth.
+- **Her music box** plays once you sneak and use the stall, and stops when you do it again.
+- **She likes to talk**, if you sneak and use her. About your armour, for example.
+- **Take the stall down** and she leaves. Put it up again and she is back.
+
+What you can get from her, or make once you have been there:
+
+- **Florist's Shears.** As good as netherite, and what they cut, withers. Use them to plant a ring of roses around you. They know their friends.
+- **Crown of Wither Roses.** Wear it, and nothing withers you any more.
+- **Letter of Complaint.** Read it in the Nether, and it tells you how far away the nearest greenhouse is, and in which direction. Laid on a potting table, it calls her back for another argument.
+- **Two records**, Deadheading and Potpourri. Both were written for this mod.
+- **Wrought iron and greenhouse glass**, to build a greenhouse of your own.
+
 <p align="center"><img src="branding/divider.gif" alt=""></p>
 
 <h2 align="center" id="versions"><img src="branding/headings/versions.gif" alt="Versions"></h2>
@@ -161,6 +227,13 @@ In multiplayer, the mod goes on the server and on every client.
 5. Walk up the aisle. When the song changes, look for the light.
 6. Afterwards, pick up the **ring**, and talk to the Organist. She drops hints.
 
+The Florist can be visited before any of that. All you need is a way into the Nether:
+
+1. Make a **letter of complaint** and read it there. It shows you the way to a soul sand valley with a greenhouse in it.
+2. Stay near the walls at first. Her **journal** is in the workshop at the back.
+3. Bring milk, food and a good sword. The best armour is no use, so leave it at home and save her a remark.
+4. Keep moving, and let her lunge at you with one of her **prize roses** behind you.
+
 <h2 align="center" id="recipes"><img src="branding/headings/recipes.gif" alt="Recipes"></h2>
 
 <details>
@@ -176,10 +249,14 @@ In multiplayer, the mod goes on the server and on every client.
 | Organ | 3 organ pipes | quartz, note block, quartz | 3 dark oak planks |
 | Mourning altar | candle, gold ingot, candle | 3 mourning bricks | 3 mourning bricks |
 | Lace parasol | string, black wool, string | black wool, phantom membrane, black wool | –, stick, – |
+| Wrought iron (8) | iron ingot, polished blackstone, iron ingot | polished blackstone, –, polished blackstone | iron ingot, polished blackstone, iron ingot |
+| Greenhouse glass (8) | 3 glass | glass, wrought iron, glass | 3 glass |
+| Potting table | flower pot, –, flower pot | 3 dark oak planks | wrought iron, –, wrought iron |
+| Prize rose | 3 wither roses | wrought iron, bone block, wrought iron | 3 wrought iron |
 
-In any order: paper, a wither rose, an ender pearl and an ink sac make a **funeral invitation**.
+In any order: paper, a wither rose, an ender pearl and an ink sac make a **funeral invitation**. Paper, an ink sac, a poppy and soul sand make a **letter of complaint**.
 
-Mourning bricks make stairs, slabs, walls, tiles, pillars and chiseled bricks, at a crafting table or a stonecutter. In a furnace they crack. Everything else has to be found, or taken from the Widow.
+Mourning bricks make stairs, slabs, walls, tiles, pillars and chiseled bricks, at a crafting table or a stonecutter. In a furnace they crack. Wrought iron makes stairs and slabs. Everything else has to be found, bought from the Florist, or taken from the Widow.
 
 </details>
 
@@ -190,25 +267,33 @@ The mod adds no commands of its own. These need cheats, or operator rights on a 
 | Command | What it does |
 |:--|:--|
 | `/locate structure tilldeath:cathedral` | Finds the nearest cathedral. Only works in the End |
+| `/locate structure tilldeath:greenhouse` | Finds the nearest greenhouse. Only works in the Nether |
 | `/summon tilldeath:widow` | Has the Widow mourn where you stand. She brings no organ |
 | `/summon tilldeath:organist` | An Organist who is free already |
+| `/summon tilldeath:florist` | Has the Florist tend roses where you stand. Put some prize roses around her first |
 
 <h2 align="center" id="questions"><img src="branding/headings/questions.gif" alt="Questions"></h2>
 
 **Does it work in a world I already have?**
-Yes. Cathedrals appear in parts of the outer End nobody has visited yet. What you have already explored stays as it is.
+Yes. Cathedrals appear in parts of the outer End nobody has visited yet, and greenhouses in parts of the Nether. What you have already explored stays as it is.
 
-**Does it change anything outside the End?**
+**Does it change anything in the Overworld?**
 No. There are a few new recipes, and that is all.
 
 **Do I have to marry her?**
 No. She is free either way, and will not hold it against you.
+
+**Can I marry the Florist?**
+No. She sells flowers.
 
 **There are several of us. Can only one get married?**
 Everybody can. Each Organist marries one player. Lay an invitation on the altar and win again: if there is nobody unmarried left to play, a new Organist takes the bench.
 
 **Can I fight the Widow somewhere else?**
 Yes. Build an altar, put an organ within 24 blocks of it, add some pipes, and use a funeral invitation on the altar.
+
+**And the Florist?**
+Her too. Put a potting table down, with prize roses not too far from it, and use a letter of complaint on the table. Without roses she is not interested, and with four of them it is a fair fight.
 
 **She has stopped following me.**
 Sneak and use her again: that switches between coming along and waiting.
@@ -247,13 +332,13 @@ If Gradle cannot find one of Forge's own files, try again some hours later: now 
 
 | Script in `tools` | What it makes |
 |:--|:--|
-| `make_music.py` | Every note the organ plays, from the score to the sound of the pipes |
-| `make_creatures.py`, `make_textures.py` | The skins of the Widow and the Organist, blocks, items and models |
+| `make_music.py` | Every note of the organ and the music box, from the score to the sound |
+| `make_creatures.py`, `make_textures.py` | The skins of the Widow, the Organist and the Florist, blocks, items and models |
 | `make_data.py`, `texts.py` | Recipes, loot, world generation and advancements, and every word the game shows |
 | `make_branding.py` | The pictures on this page |
 | `publish_curseforge.py` | Nothing. It uploads releases |
 
-The mod can also play itself: `-Ppart=<name>` starts a real game that tests one part of it and prints what it found. The parts are `data`, `fight`, `court` and `items`, or `all` of them, and `pictures` takes photographs. On Forge for 1.21.1 and 26.x, starting the game this way also needs a Java 8 on your computer, which Forge's own launcher asks for. Building does not.
+The mod can also play itself: `-Ppart=<name>` starts a real game that tests one part of it and prints what it found. The parts are `data`, `fight`, `court`, `items` and `garden`, or `all` of them, and `pictures` takes photographs. On Forge for 1.21.1 and 26.x, starting the game this way also needs a Java 8 on your computer, which Forge's own launcher asks for. Building does not.
 
 ```bash
 ./gradlew :1.21.1:fabric:runClient -Ptargets=1.21.1-fabric -Ppart=fight

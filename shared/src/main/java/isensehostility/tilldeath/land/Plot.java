@@ -3,7 +3,7 @@ package isensehostility.tilldeath.land;
 import net.minecraft.core.BlockPos;
 
 /**
- * Where a cathedral stands.
+ * Where something stands.
  *
  * @param at the middle of it, level with its floor
  * @param turn which way it faces, in quarters of a circle

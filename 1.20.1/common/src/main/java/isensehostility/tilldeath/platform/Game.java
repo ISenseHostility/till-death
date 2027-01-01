@@ -7,7 +7,6 @@ import java.util.function.Consumer;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -49,7 +48,7 @@ public final class Game {
 		return new ResourceLocation(TillDeath.ID, path);
 	}
 
-	private static ResourceLocation own(String path) {
+	static ResourceLocation own(String path) {
 		return new ResourceLocation(path);
 	}
 
@@ -134,8 +133,16 @@ public final class Game {
 		}
 	}
 
-	public static ServerBossEvent bossBar(LivingEntity boss) {
-		ServerBossEvent bar = new ServerBossEvent(boss.getType().getDescription(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+	/** Takes one of the game's own effects away again. */
+	public static void cure(LivingEntity target, String effect) {
+		MobEffect found = BuiltInRegistries.MOB_EFFECT.get(own(effect));
+		if (found != null) {
+			target.removeEffect(found);
+		}
+	}
+
+	public static ServerBossEvent bossBar(LivingEntity boss, BossEvent.BossBarColor color) {
+		ServerBossEvent bar = new ServerBossEvent(boss.getType().getDescription(), color, BossEvent.BossBarOverlay.NOTCHED_10);
 		bar.setDarkenScreen(true);
 		return bar;
 	}

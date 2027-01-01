@@ -51,7 +51,7 @@ public final class Game {
 		return Identifier.fromNamespaceAndPath(TillDeath.ID, path);
 	}
 
-	private static Identifier own(String path) {
+	static Identifier own(String path) {
 		return Identifier.withDefaultNamespace(path);
 	}
 
@@ -133,8 +133,13 @@ public final class Game {
 		BuiltInRegistries.MOB_EFFECT.get(own(effect)).ifPresent(found -> target.addEffect(new MobEffectInstance(found, ticks, level, true, false, true)));
 	}
 
-	public static ServerBossEvent bossBar(LivingEntity boss) {
-		ServerBossEvent bar = new ServerBossEvent(Mth.createInsecureUUID(boss.getRandom()), boss.getType().getDescription(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+	/** Takes one of the game's own effects away again. */
+	public static void cure(LivingEntity target, String effect) {
+		BuiltInRegistries.MOB_EFFECT.get(own(effect)).ifPresent(target::removeEffect);
+	}
+
+	public static ServerBossEvent bossBar(LivingEntity boss, BossEvent.BossBarColor color) {
+		ServerBossEvent bar = new ServerBossEvent(Mth.createInsecureUUID(boss.getRandom()), boss.getType().getDescription(), color, BossEvent.BossBarOverlay.NOTCHED_10);
 		bar.setDarkenScreen(true);
 		return bar;
 	}

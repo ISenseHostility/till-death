@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/root",
+	"display": {
+		"icon": {
+			"id": "tilldeath:letter_of_complaint"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.trespassing.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.trespassing.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

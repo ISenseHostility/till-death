@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -30,6 +32,26 @@ public abstract class PlainBlock extends Block {
 	}
 
 	protected void clicked(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+	}
+
+	/** Each tick that something is in it. */
+	protected void touched(ServerLevel level, BlockPos pos, BlockState state, Entity by) {
+	}
+
+	/** The time it has asked for has passed. */
+	protected void due(ServerLevel level, BlockPos pos, BlockState state) {
+	}
+
+	@Override
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity by) {
+		if (level instanceof ServerLevel server) {
+			this.touched(server, pos, state, by);
+		}
+	}
+
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		this.due(level, pos, state);
 	}
 
 	@Override

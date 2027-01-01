@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"cut=false": {
+			"model": "tilldeath:block/prize_rose"
+		},
+		"cut=true": {
+			"model": "tilldeath:block/prize_rose_cut"
+		}
+	}
+}

@@ -6,7 +6,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
-/** What the two of them are made of. tools/make_creatures.py reads the boxes from this file, so that the paint always fits. */
+/** What the three of them are made of. tools/make_creatures.py reads the boxes from this file, so that the paint always fits. */
 final class Shapes {
 	static final int BATS = 8;
 
@@ -130,6 +130,77 @@ final class Shapes {
 		part(rightLeg, "right_shin", 0, 6, -1.5, box(86, 36, -1.52, 0, 0.03, 3, 6, 3), box(32, 30, -1.5, 4, -1, 3, 2, 1));
 		PartDefinition leftLeg = part(root, "left_leg", 1.7, 12, 0, mirror(74, 36, -1.5, 0, -1.5, 3, 6, 3));
 		part(leftLeg, "left_shin", 0, 6, -1.5, mirror(86, 36, -1.48, 0, 0.03, 3, 6, 3), mirror(32, 30, -1.5, 4, -1, 3, 2, 1));
+		return LayerDefinition.create(mesh, 128, 128);
+	}
+
+	static LayerDefinition florist() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		// All of her hangs on this, so that she can turn on her heel without being told to look elsewhere.
+		PartDefinition figure = part(root, "figure", 0, 0, 0);
+
+		PartDefinition body = part(figure, "body", 0, 9.5, 0, box(50, 26, -4, -9, -2, 8, 4, 4), box(0, 48, -3, -5, -1.5, 6, 2, 3), box(50, 34, -2.5, -3, -1.5, 5, 4, 3), box(52, 47, -2, -10.95, -2, 4, 2, 4));
+		part(body, "bust", 0, -8.3, -1.7, box(88, 33, -3.5, 0, -0.5, 7, 4, 3));
+
+		PartDefinition head = part(body, "head", 0, -10.8, 0, box(62, 0, -4, -8, -4, 8, 8, 8), box(0, 0, -4.5, -8.05, -4.5, 9, 8, 9));
+		part(head, "lids", 0, 0, -4.03, box(64, 59, -4, -5, 0, 8, 2, 0));
+		part(head, "tears", 0, 0, -4.05, box(98, 56, -4, -3, 0, 8, 3, 0));
+		part(head, "back_hair", 0, -3, 3.9, box(108, 33, -4, 0, -0.6, 8, 5, 2));
+		part(head, "right_lock", -4.5, -7.1, -4.3, box(116, 0, -1, 0, -0.5, 2, 12, 1));
+		part(head, "left_lock", 4.5, -7.1, -4.3, mirror(116, 0, -1, 0, -0.5, 2, 12, 1));
+
+		// The brim is round, or as round as it gets: one wide strip, and narrower ones in front of it and behind it.
+		PartDefinition hat = part(head, "hat", 0, -8.1, 0, box(0, 35, -8, -0.7, -3, 16, 1, 6), box(94, 13, -4, -3.6, -4, 8, 3, 8));
+		part(hat, "brim_front", 0, -0.7, 0, box(66, 53, -7, 0, -5, 14, 1, 2), box(16, 57, -6, 0, -6, 12, 1, 1), box(42, 57, -5, 0, -7, 10, 1, 1), box(80, 59, -3, 0, -8, 6, 1, 1));
+		part(hat, "brim_back", 0, -0.7, 0, box(66, 56, -7, 0, 3, 14, 1, 2), box(16, 59, -6, 0, 5, 12, 1, 1), box(42, 59, -5, 0, 6, 10, 1, 1), box(94, 59, -3, 0, 7, 6, 1, 1));
+		panel(hat, "hat_rose", -2.2, -2.3, -4.4, 0.1, 0.25, -0.3, box(88, 40, -2, -2, -1.5, 4, 4, 3));
+		panel(hat, "hat_rose2", -4.9, -2, -2, 0, 0.95, 0.2, box(116, 40, -1.5, -1.5, -1.5, 3, 3, 3));
+		panel(hat, "hat_bud", 0.9, -1.6, -4.5, 0, -0.1, 0.35, box(104, 47, -1, -1, -1, 2, 2, 2));
+		panel(hat, "hat_leaf", -4, -2, -3.7, -0.35, 0.7, 0, box(104, 52, -4, -2.5, 0, 9, 4, 0));
+		// Its ends lie on the brim, and hang down behind it.
+		PartDefinition ribbon = part(hat, "ribbon", 1.5, -0.8, 4.1, box(30, 42, -3, -2, 0, 6, 3, 1), box(114, 56, -2, 0.05, 1, 4, 0, 3));
+		part(ribbon, "tails", 0, 0.05, 4, box(22, 27, -2, 0, 0, 4, 8, 0));
+
+		// Falls from the nape of her neck. Hung on her body and not on her head, because a braid this heavy does not care where she looks.
+		PartDefinition braid = part(body, "braid", 0, -12.5, 4.5, box(74, 33, -2, 0, -1.5, 4, 5, 3));
+		PartDefinition braid2 = part(braid, "braid2", 0, 4.2, 0, box(102, 40, -1.98, 0, -1.48, 4, 4, 3));
+		PartDefinition braid3 = part(braid2, "braid3", 0, 3.8, 0, box(84, 47, -1.5, 0, -1, 3, 4, 2));
+		part(braid3, "braid_end", 0, 3.8, 0, box(18, 48, -1, 0, -1.02, 2, 1, 2), box(94, 47, -1.5, 0.8, -1, 3, 4, 2));
+
+		PartDefinition rightArm = part(body, "right_arm", -4.9, -7.4, 0, box(106, 24, -1.5, -1.4, -1.5, 3, 6, 3), box(62, 16, -2.9, -2.4, -2.5, 5, 5, 5));
+		part(rightArm, "right_forearm", 0, 4.6, 1.5, box(30, 26, -1.52, 0, -3, 3, 6, 3), box(68, 47, -2, 0.5, -3.5, 4, 2, 4));
+		PartDefinition leftArm = part(body, "left_arm", 4.9, -7.4, 0, mirror(106, 24, -1.5, -1.4, -1.5, 3, 6, 3), mirror(62, 16, -2.1, -2.4, -2.5, 5, 5, 5));
+		part(leftArm, "left_forearm", 0, 4.6, 1.5, mirror(30, 26, -1.48, 0, -3, 3, 6, 3), mirror(68, 47, -2, 0.5, -3.5, 4, 2, 4));
+
+		// Straight down to the knees, and only then does it remember that it is a gown.
+		PartDefinition skirt = part(figure, "skirt", 0, 9.5, 0, box(30, 47, -3.5, -0.8, -2, 7, 2, 4), box(30, 17, -4, 0.7, -2.5, 8, 4, 5), box(52, 53, -3, -0.6, 2.6, 6, 3, 1), box(66, 34, -2, 2, 3, 4, 5, 0));
+		panel(skirt, "apron", 0, -0.4, -2.1, 0.01, 0, 0, box(16, 17, -3, 0, -1, 6, 9, 1));
+		PartDefinition knees = part(skirt, "knees", 0, 4.3, 0, box(0, 27, -3.5, 0, -2, 7, 4, 4));
+		PartDefinition flare = part(knees, "flare", 0, 2.7, 0);
+		panel(flare, "flare_front", 0, 0, -2.2, -0.5, 0, 0, box(44, 41, -7, 0, 0, 14, 5, 1));
+		panel(flare, "flare_back", 0, 0, 2.2, 0.5, 0, 0, box(0, 42, -7, 0, -1, 14, 5, 1));
+		panel(flare, "flare_right", -3.7, 0, 0, 0, 0, 0.5, box(36, 0, 0, 0, -6, 1, 5, 12));
+		panel(flare, "flare_left", 3.7, 0, 0, 0, 0, -0.5, mirror(36, 0, -1, 0, -6, 1, 5, 12));
+		PartDefinition frill = part(flare, "frill", 0, 2.6, 0);
+		panel(frill, "frill_front", 0, 0, -3.2, -0.3, 0, 0, box(0, 53, -6, 0, 0, 12, 3, 1));
+		panel(frill, "frill_back", 0, 0, 3.2, 0.3, 0, 0, box(26, 53, -6, 0, -1, 12, 3, 1));
+		panel(frill, "frill_right", -4.7, 0, 0, 0, 0, 0.3, box(94, 0, 0, 0, -5, 1, 3, 10));
+		panel(frill, "frill_left", 4.7, 0, 0, 0, 0, -0.3, mirror(94, 0, -1, 0, -5, 1, 3, 10));
+		part(figure, "right_leg", -1.7, 16.5, 0, box(82, 16, -1.5, 2.5, -1.5, 3, 5, 3), box(0, 57, -1.5, 5.5, -2.5, 3, 2, 1));
+		part(figure, "left_leg", 1.7, 16.5, 0, mirror(82, 16, -1.5, 2.5, -1.5, 3, 5, 3), mirror(0, 57, -1.5, 5.5, -2.5, 3, 2, 1));
+
+		// Two halves of a pair, one on top of the other, and a bolt through both. Each has its blade on one side and its handle on the other.
+		PartDefinition shears = part(body, "shears", 0, -4, -7, box(74, 41, -1, -1, -2, 2, 2, 4));
+		part(shears, "right_half", 0, 0, 0, box(122, 5, -0.5, -3, -1, 2, 3, 1), box(118, 24, -0.5, -11, -1, 4, 8, 1), box(74, 26, -0.5, -16, -1, 3, 5, 1), box(122, 0, -0.5, -20, -1, 2, 4, 1), box(56, 17, -0.5, -22, -1, 1, 2, 1), box(122, 9, -2.5, 0, -1, 2, 3, 1), box(42, 26, -3.5, 2.6, -1.5, 2, 7, 2), box(8, 57, -2.5, 1.6, -1.5, 2, 1, 2));
+		part(shears, "left_half", 0, 0, 0, mirror(122, 5, -1.5, -3, 0, 2, 3, 1), mirror(118, 24, -3.5, -11, 0, 4, 8, 1), mirror(74, 26, -2.5, -16, 0, 3, 5, 1), mirror(122, 0, -1.5, -20, 0, 2, 4, 1), mirror(56, 17, -0.5, -22, 0, 1, 2, 1), mirror(122, 9, 0.5, 0, 0, 2, 3, 1), mirror(42, 26, 1.5, 2.6, -0.5, 2, 7, 2), mirror(8, 57, 0.5, 1.6, -0.5, 2, 1, 2));
+
+		PartDefinition bouquet = part(body, "bouquet", 2, -4, -5.5, box(0, 17, -2, -2, -2, 4, 6, 4), box(82, 24, -3, -4, -3, 6, 3, 6));
+		panel(bouquet, "bloom", 0.2, -5.2, -1.9, 0.3, 0.1, 0.1, box(88, 40, -2, -2, -1.5, 4, 4, 3));
+		panel(bouquet, "bloom2", 2.9, -4.5, -1.6, 0.25, -0.4, 0.45, box(116, 46, -1.5, -1.5, -1.5, 3, 3, 3));
+		panel(bouquet, "bloom3", 1.7, -6.1, 1.2, 0.1, 0.5, 0.2, box(116, 40, -1.5, -1.5, -1.5, 3, 3, 3));
+		panel(bouquet, "bloom4", -2.5, -4.6, -1, 0.1, 0.35, -0.4, box(116, 46, -1.5, -1.5, -1.5, 3, 3, 3));
+		panel(bouquet, "bloom5", -1.2, -6, 1.3, -0.2, 0.3, -0.3, box(104, 47, -1, -1, -1, 2, 2, 2));
+		panel(bouquet, "greens", 0, -4.6, 0.2, 0, -0.3, 0, box(104, 52, -4.5, -2.5, 0, 9, 4, 0));
 		return LayerDefinition.create(mesh, 128, 128);
 	}
 }

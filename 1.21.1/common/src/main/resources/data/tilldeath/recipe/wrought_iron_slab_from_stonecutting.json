@@ -1,0 +1,10 @@
+{
+	"type": "minecraft:stonecutting",
+	"ingredient": {
+		"item": "tilldeath:wrought_iron"
+	},
+	"result": {
+		"id": "tilldeath:wrought_iron_slab",
+		"count": 2
+	}
+}

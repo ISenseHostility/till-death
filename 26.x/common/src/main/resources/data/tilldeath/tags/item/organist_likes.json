@@ -19,6 +19,10 @@
 		"minecraft:enchanted_book",
 		"#minecraft:candles",
 		"tilldeath:candelabra",
+		"tilldeath:ghost_orchid",
+		"tilldeath:bat_flower",
+		"tilldeath:bleeding_heart",
+		"tilldeath:spider_lily",
 		"#minecraft:creeper_drop_music_discs",
 		"tilldeath:music_disc_requiem",
 		"tilldeath:music_disc_dirge",
@@ -26,6 +30,8 @@
 		"tilldeath:music_disc_nocturne",
 		"tilldeath:music_disc_vesper",
 		"tilldeath:music_disc_wedding",
+		"tilldeath:music_disc_deadheading",
+		"tilldeath:music_disc_potpourri",
 		{
 			"id": "#c:music_discs",
 			"required": false

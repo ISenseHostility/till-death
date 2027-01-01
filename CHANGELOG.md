@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+**The Wither Florist.** For the same versions and loaders as before. She is in parts of the Nether nobody has visited yet, so there is no need for a new world.
+
+- **The greenhouse.** Black iron, glass and a dome, in the soul sand valleys of the Nether. With flower beds, a workshop and a gardening journal.
+- **The Wither Florist.** A boss who cuts through netherite as through anything else and grows wither roses wherever you stand still. Her four prize roses protect her, until she cuts them down herself.
+- **The flower shop.** Once she has had enough of fighting, she gives you a stall. Put it up at home, and she sells flowers there. Strictly business.
+- **Things to find, buy and make.** Florist's Shears, the Crown of Wither Roses, the Letter of Complaint, prize roses, four new flowers with their pots, a potting table, wrought iron and greenhouse glass.
+- **Music.** Two new pieces, for music box and strings, in the world and on records.
+- Five more advancements, and all of it in English, German and Dutch.
+
 ## 1.0.0
 
 **The first release.** For Minecraft 1.20.1, 1.21.1 and 26.x, each on Fabric, NeoForge and Forge. All three are LTS lines and get the same content.

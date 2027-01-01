@@ -1,0 +1,25 @@
+{
+	"parent": "tilldeath:vows/trespassing",
+	"display": {
+		"icon": {
+			"item": "tilldeath:florists_shears"
+		},
+		"title": {
+			"translate": "advancements.tilldeath.florist.title"
+		},
+		"description": {
+			"translate": "advancements.tilldeath.florist.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:impossible"
+		}
+	},
+	"requirements": [
+		[
+			"done"
+		]
+	]
+}

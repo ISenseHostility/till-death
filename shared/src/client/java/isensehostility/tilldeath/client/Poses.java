@@ -6,7 +6,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
 /**
- * How the two of them move. Each of these takes hold of a model once, and from then on bends it to one moment after
+ * How the three of them move. Each of these takes hold of a model once, and from then on bends it to one moment after
  * another. Whatever is changed here is set every time: not every version of the game puts a model back by itself.
  */
 final class Poses {
@@ -258,6 +258,222 @@ final class Poses {
 			turn(drape, hair.xRot + 0.06F + 0.03F * stride, 0, 0.03F * step);
 			turn(rightLock, clamp(down, -0.6F, 0.2F) + 0.14F, 0, 0.04F);
 			turn(leftLock, clamp(down, -0.6F, 0.2F) + 0.14F, 0, -0.04F);
+		};
+	}
+
+	/** Where a spot on a part ends up, in the eyes of whatever the part hangs on. */
+	private static float[] spot(ModelPart part, float x, float y, float z) {
+		float down = y * Mth.cos(part.xRot) - z * Mth.sin(part.xRot);
+		float back = y * Mth.sin(part.xRot) + z * Mth.cos(part.xRot);
+		float side = x * Mth.cos(part.yRot) + back * Mth.sin(part.yRot);
+		return new float[] {
+			part.x + side * Mth.cos(part.zRot) - down * Mth.sin(part.zRot),
+			part.y + side * Mth.sin(part.zRot) + down * Mth.cos(part.zRot),
+			part.z + back * Mth.cos(part.yRot) - x * Mth.sin(part.yRot)
+		};
+	}
+
+	/** Puts a fist where it is wanted, and bends the elbow to suit. roll lifts the elbow away from her side. */
+	private static void reach(ModelPart arm, ModelPart hand, float[] to, float roll) {
+		float x = to[0] - arm.x;
+		float y = to[1] - arm.y;
+		float z = to[2] - arm.z;
+		float far = (float) Math.sqrt(x * x + y * y + z * z);
+		// The elbow is 4.6 below the shoulder and 1.5 behind it, the fist 5 below the elbow and 1.5 in front of it.
+		float bend = (float) Math.acos(clamp((far * far - 50.66F) / 50.52F, -1, 0.82F)) - 0.607F;
+		float down = 4.6F + 5 * Mth.cos(bend) - 1.5F * Mth.sin(bend);
+		float ahead = 5 * Mth.sin(bend) + 1.5F * Mth.cos(bend) - 1.5F;
+		float side = x * Mth.cos(roll) + y * Mth.sin(roll);
+		float below = y * Mth.cos(roll) - x * Mth.sin(roll);
+		turn(arm, (float) (Math.atan2(ahead, down) - Math.acos(clamp(below / far, -1, 1))), (float) Math.atan2(-side, -z), roll);
+		turn(hand, -bend, 0, 0);
+	}
+
+	private static void move(ModelPart part, float by, float x, float y, float z) {
+		place(part, mix(by, part.x, x), mix(by, part.y, y), mix(by, part.z, z));
+	}
+
+	private static void draw(float[] hand, float by, float... to) {
+		for (int i = 0; i < 3; i++) {
+			hand[i] = mix(by, hand[i], to[i]);
+		}
+	}
+
+	/** How far the four sides of a ruffle stand out. */
+	private static void spread(ModelPart ruffle, String name, float by) {
+		ruffle.getChild(name + "front").xRot = -by;
+		ruffle.getChild(name + "back").xRot = by;
+		ruffle.getChild(name + "right").zRot = by;
+		ruffle.getChild(name + "left").zRot = -by;
+	}
+
+	static Consumer<Motion> florist(ModelPart root) {
+		ModelPart figure = root.getChild("figure");
+		ModelPart body = figure.getChild("body");
+		ModelPart bust = body.getChild("bust");
+		ModelPart head = body.getChild("head");
+		ModelPart lids = head.getChild("lids");
+		ModelPart tears = head.getChild("tears");
+		ModelPart hair = head.getChild("back_hair");
+		ModelPart hat = head.getChild("hat");
+		ModelPart tails = hat.getChild("ribbon").getChild("tails");
+		ModelPart rightLock = head.getChild("right_lock");
+		ModelPart leftLock = head.getChild("left_lock");
+		ModelPart braid = body.getChild("braid");
+		ModelPart braid2 = braid.getChild("braid2");
+		ModelPart braid3 = braid2.getChild("braid3");
+		ModelPart braidEnd = braid3.getChild("braid_end");
+		ModelPart rightArm = body.getChild("right_arm");
+		ModelPart rightHand = rightArm.getChild("right_forearm");
+		ModelPart leftArm = body.getChild("left_arm");
+		ModelPart leftHand = leftArm.getChild("left_forearm");
+		ModelPart shears = body.getChild("shears");
+		ModelPart rightHalf = shears.getChild("right_half");
+		ModelPart leftHalf = shears.getChild("left_half");
+		ModelPart bouquet = body.getChild("bouquet");
+		ModelPart skirt = figure.getChild("skirt");
+		ModelPart knees = skirt.getChild("knees");
+		ModelPart flare = knees.getChild("flare");
+		ModelPart frill = flare.getChild("frill");
+		ModelPart rightLeg = figure.getChild("right_leg");
+		ModelPart leftLeg = figure.getChild("left_leg");
+		return m -> {
+			bust.xRot = -0.44F;
+			shears.visible = !m.on;
+			bouquet.visible = m.on;
+
+			float stride = Math.min(1, m.stride);
+			float breath = Mth.sin(m.age * 0.065F);
+			float sway = Mth.sin(m.age * 0.04F);
+			float step = Mth.cos(m.walk * 0.6662F) * stride;
+			float late = Mth.cos(m.walk * 0.6662F - 0.8F) * stride;
+
+			float twirl = m.a * Math.max(m.d, clamp(m.f, 0, 1));
+			float plant = m.a - twirl;
+			// Before a lunge she draws them back, and only then does she let them go. Nobody gets that much notice of a snip.
+			float ahead = clamp(m.c * 3.5F, 0, 1);
+			float aim = ahead * clamp(1 - Math.abs(m.b - 0.45F) / 0.45F, 0, 1);
+			float thrust = mix(ahead, m.b, clamp((m.b - 0.45F) / 0.55F, 0, 1));
+			float tend = m.on ? 0 : m.e;
+			float keep = m.on ? 1 : 0;
+			float grief = m.c * (1 - clamp(m.b * 2, 0, 1)) * (1 - m.a);
+			float rush = m.c * thrust;
+
+			// Towards her left, so that what she has in her right hand arrives first.
+			turn(figure, 0, -m.f, 0);
+			turn(body, 0.05F * stride, -0.16F + 0.06F * step, 0.03F);
+			turn(head, m.headPitch * DEGREE, m.headYaw * DEGREE, -0.03F);
+
+			// Across her body, ready for whoever comes too close to something
+			place(shears, -0.5F, -3.8F + 0.1F * breath, -6.8F);
+			turn(shears, 0.15F, 0.1F, 0.95F + 0.03F * breath + 0.05F * step);
+
+			// Levelled at somebody, both elbows back
+			lean(body, aim, 0.16F, 0, 0);
+			move(shears, aim, 0, -2.2F, -6);
+			lean(shears, aim, 1.5F, 0, 0);
+			lean(body, thrust, 0.36F + 0.5F * rush, 0, 0);
+			move(shears, thrust, 0, -5.5F, -13.5F);
+			lean(shears, thrust, 1.25F - 0.5F * rush, 0, 0);
+
+			// Into the ground with them, again and again
+			float push = Mth.sin(m.age * 0.7F);
+			lean(body, plant, 0.3F + 0.05F * push, 0, 0);
+			move(shears, plant, 0, -1 + 1.2F * push, -11);
+			lean(shears, plant, 2.65F, 0, 0);
+
+			// Held out at arm's length, and around she goes
+			lean(body, twirl, -0.1F, 0, -0.08F);
+			move(shears, twirl, -13.5F, -9.5F, -1);
+			lean(shears, twirl, 1.57F, 1.57F, 0.08F);
+
+			// Held low, with the other hand free for better things
+			lean(body, tend, 0.14F + 0.01F * sway, 0.1F, 0);
+			move(shears, tend, -6, -1, -3.6F);
+			lean(shears, tend, 2.1F, 0.6F, 0);
+
+			// A little bored
+			lean(body, keep, 0.02F, 0.05F * sway, 0.035F * sway);
+
+			// She has let go of them, and they stand where they fell.
+			lean(body, grief, 0.1F + 0.012F * sway, -0.12F, 0.05F);
+			move(shears, grief, -10.5F, -1, -5);
+			lean(shears, grief, 2.95F, 0.2F, 0.1F);
+
+			float open = 0.61F * m.d;
+			turn(rightHalf, 0, 0, open);
+			turn(leftHalf, 0, 0, -open);
+			float[] right = spot(rightHalf, -2.5F, 6.5F, -0.5F);
+			float[] left = spot(leftHalf, 2.5F, 6.5F, 0.5F);
+			draw(right, Math.max(tend, twirl), 0, 2.2F, 0);
+			right = spot(shears, right[0], right[1], right[2]);
+			left = spot(shears, left[0], left[1], left[2]);
+
+			// Her arm goes around the front of her, and not through her.
+			draw(left, twirl, 13, -10 + 0.4F * breath, -24 * (1 - twirl));
+			draw(left, tend, 6, -7.6F + 0.25F * sway, -8.6F);
+			place(bouquet, 4, -2.5F, -5);
+			turn(bouquet, 0.1F, 0.2F, 0.5F + 0.02F * sway);
+			draw(left, keep, spot(bouquet, 0, 1, -2.4F));
+			// Every now and then she has a look at her gloves. There is never anything on them.
+			float look = keep * (1 - m.c) * clamp(4 * Mth.sin(m.age * 0.0125F) - 2.6F, 0, 1);
+			draw(right, keep, -4.9F, -0.2F, -0.9F);
+			draw(right, look, -6.5F, -7.5F, -7);
+			// Her knuckles at her lips, and the other arm around herself
+			draw(left, grief * (1 - keep), 1.3F, -10.4F + 0.1F * sway, -6.8F);
+			draw(right, grief, 1, -1.5F, -4.2F);
+			float rightRoll = mix(keep * (1 - grief), 0.25F, 0.95F - 0.6F * look);
+			reach(rightArm, rightHand, right, rightRoll);
+			reach(leftArm, leftHand, left, -0.25F);
+
+			// Whatever she does with the rest of her, she keeps an eye on people.
+			head.xRot -= body.xRot * (0.8F * m.b + 0.4F * plant);
+			head.yRot -= body.yRot;
+			lean(head, grief, 0.2F + 0.02F * sway, -0.5F, 0.08F);
+			head.zRot += keep * 0.05F * Mth.sin(m.age * 0.04F - 0.9F);
+			lean(head, 0.7F * look, 0.25F, 0.55F, 0.08F);
+			lean(head, 0.6F * tend, 0.22F, -0.12F, -0.06F);
+
+			lids.visible = m.age % 90 < 3 || grief > 0.7F;
+			tears.visible = grief > 0.7F;
+			tears.y = m.age * 0.05F % 1 * 2;
+			turn(hat, -0.03F, 0, 0.13F);
+
+			float down = -(head.xRot + body.xRot);
+			turn(tails, clamp(down, -0.3F, 0.8F) + 0.06F + 0.25F * stride + 0.9F * twirl + 0.03F * breath, 0, -0.12F + 0.05F * late);
+			turn(hair, clamp(down * 0.6F, -0.3F, 0.3F) + 0.04F + 0.1F * stride, 0, 0.02F * step);
+			turn(rightLock, clamp(down, -0.7F, 0.2F) + 0.15F, 0, 0.02F + 0.4F * twirl);
+			turn(leftLock, clamp(down, -0.7F, 0.2F) + 0.15F - 0.4F * grief * (1 - keep), 0, -0.02F - 0.4F * twirl);
+
+			if (m.on) {
+				// Over her shoulder, where customers can see it
+				place(braid, -3.5F, -10.9F, -2.5F);
+				turn(braid, -0.42F - body.xRot, 0, 0.05F);
+				turn(braid2, 0.36F, 0, -0.04F + 0.03F * sway);
+				turn(braid3, 0.06F, 0, 0.04F * sway);
+				turn(braidEnd, 0.03F, 0, 0.04F * sway);
+			} else {
+				float[] nape = spot(head, 0, -1.8F, 4.6F);
+				place(braid, nape[0], nape[1], nape[2]);
+				turn(braid, 0.1F - Math.min(0, body.xRot) + 0.12F * stride + 0.9F * twirl, 0.3F * twirl, 0.04F * step);
+				turn(braid2, 0.06F * stride - 0.1F * body.xRot, 0, 0.05F * late - 0.15F * twirl);
+				turn(braid3, 0.06F * stride - 0.4F * body.xRot, 0, 0.06F * late - 0.2F * twirl);
+				turn(braidEnd, 0.06F * stride - 0.4F * body.xRot, 0, 0.06F * late - 0.2F * twirl);
+			}
+
+			float sunk = 1.2F * grief + 1.5F * m.c * m.b;
+			body.y = 9.5F + sunk;
+			body.z = -4 * rush;
+			skirt.y = 9.5F + sunk;
+			skirt.z = -4 * rush;
+			turn(skirt, 0.02F * stride + 0.3F * rush, 0.05F * step - 0.4F * body.yRot * tend, 0.03F * sway * keep);
+			turn(knees, 0.03F * stride, 0, 0.03F * step);
+			turn(flare, 0.04F * stride, 0.25F * twirl, 0.05F * late);
+			turn(frill, 0, 0.2F * twirl, 0.04F * late);
+			spread(flare, "flare_", 0.5F + 0.02F * breath + 0.25F * twirl);
+			spread(frill, "frill_", 0.3F + 0.02F * breath + 0.3F * twirl);
+			turn(rightLeg, 0.3F * step * (1 - rush) - 0.4F * rush, 0, 0);
+			turn(leftLeg, -0.3F * step * (1 - rush) + 0.5F * rush, 0, 0);
 		};
 	}
 }

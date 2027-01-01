@@ -2,6 +2,7 @@ package isensehostility.tilldeath.platform;
 
 import isensehostility.tilldeath.TillDeath;
 import isensehostility.tilldeath.land.CathedralStructure;
+import isensehostility.tilldeath.land.GreenhouseStructure;
 import java.util.Collection;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GlassBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 
 /** Puts new things together the way this version of the game wants it. */
 public final class Make {
@@ -43,8 +45,23 @@ public final class Make {
 		return new GlassBlock(properties.emissiveRendering((state, level, pos) -> true));
 	}
 
+	/** Nothing a piston could do anything about. */
+	public static BlockBehaviour.Properties fixed(BlockBehaviour.Properties properties) {
+		return properties.pushReaction(PushReaction.BLOCK);
+	}
+
+	/** Glass that one can see through. */
+	public static Block pane(BlockBehaviour.Properties properties) {
+		return new GlassBlock(properties);
+	}
+
 	public static Item.Properties item(String name) {
 		return new Item.Properties();
+	}
+
+	/** The properties of something to put on one's head. Earlier versions ask the item itself, see {@link Finery}. */
+	public static Item.Properties worn(Item.Properties properties) {
+		return properties;
 	}
 
 	public static Item blockItem(String name, Block block) {
@@ -67,8 +84,9 @@ public final class Make {
 		return type;
 	}
 
-	public static void structures(Registrar to, String name) {
-		to.put(Registries.STRUCTURE_TYPE, name, CathedralStructure.TYPE);
+	public static void structures(Registrar to) {
+		to.put(Registries.STRUCTURE_TYPE, "cathedral", CathedralStructure.TYPE);
+		to.put(Registries.STRUCTURE_TYPE, "greenhouse", GreenhouseStructure.TYPE);
 	}
 
 	public static CreativeModeTab tab(CreativeModeTab.Builder builder, String title, Supplier<Item> icon, Collection<Item> items) {

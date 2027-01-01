@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"key": {
+		"#": {
+			"item": "minecraft:glass"
+		},
+		"I": {
+			"item": "tilldeath:wrought_iron"
+		}
+	},
+	"pattern": [
+		"###",
+		"#I#",
+		"###"
+	],
+	"result": {
+		"item": "tilldeath:greenhouse_glass",
+		"count": 8
+	}
+}

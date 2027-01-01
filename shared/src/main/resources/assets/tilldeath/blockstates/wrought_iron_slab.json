@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"type=bottom": {
+			"model": "tilldeath:block/wrought_iron_slab"
+		},
+		"type=top": {
+			"model": "tilldeath:block/wrought_iron_slab_top"
+		},
+		"type=double": {
+			"model": "tilldeath:block/wrought_iron"
+		}
+	}
+}
