@@ -3,7 +3,8 @@
 
 Usage: python3 tools/make_music.py [name ...]        (from anywhere; needs numpy, and ffmpeg with libvorbis)
 
-A name is that of a piece, "effects" for what else the organ does, or "florist" for the Florist's shears and roses.
+A name is that of a piece, "effects" for what else the organ does, "florist" for the Florist's shears and roses, or "nightshade" for
+Nightshade's blades, boots and neon.
 
 There are no recordings and no samples in here. Every pipe is a sum of sines with a bit of wind in it, and the church is
 a tail of noise that dies away. The four pieces of the fight are all in D minor, at tempos that go into each other, so that
@@ -12,6 +13,11 @@ the Organist can change from one to the next in the middle of it.
 The Florist would not be seen dead with an organ. She has a band: a harpsichord, plucked and bowed strings, a celesta, a music
 box, castanets, a spade, and her shears. It plays in a greenhouse, and in F sharp minor. What her music box knows is the same
 tune in A major.
+
+Nightshade has a club, and what stands in there has to be plugged in: a drum machine, a few synthesizers, and a guitar that is mostly chorus.
+It is all in C minor, and all made of one tune. What she fights to is at exactly 120 beats a minute, with the kick on the very first sample,
+because she comes down on every other beat and the game does the counting. Whoever changes the tempo, or puts a breath in front of it,
+changes the fight.
 
 Each piece is there twice. In the world it goes round for as long as somebody plays it, so its end leads back to its
 beginning. On a record it has a quiet start, a loud middle and a last chord.
@@ -278,6 +284,193 @@ class Band:
         return room, length
 
 
+class Machine(Band):
+    """What stands in Nightshade's club: a box with drums in it, a few synthesizers that were cheap once, and a guitar that has been left
+    out in the rain. Nobody in here has ever been late. It is loud, so everything makes room for the kick."""
+
+    # How much of each goes round the echo and round the cellar, and how far it steps back when the kick wants to get past.
+    PLACE = {"kick": (0, 0.03, 0), "snare": (0, 0.2, 0), "clap": (0, 0.22, 0), "hat": (0, 0.03, 0.1), "open": (0, 0.05, 0.15), "tom": (0, 0.2, 0),
+             "crash": (0, 0.2, 0.2), "swell": (0, 0.2, 0), "bass": (0, 0.02, 0.6), "stab": (0.22, 0.2, 0.4), "guitar": (0.34, 0.3, 0.3),
+             "strings": (0, 0.4, 0.5), "choir": (0.1, 0.5, 0.45), "lead": (0.28, 0.3, 0.15), "bell": (0.36, 0.45, 0.15)}
+    # These go through the small box that makes three of whatever comes in.
+    CHORUS = ("guitar", "strings", "choir")
+
+    def buzz(self, hz, seconds, colour, door, edge=1.1):
+        """One oscillator with every overtone there is, and a door that is shut on the upper ones. The pitch, the colour and the door may all move."""
+        n = round(seconds * RATE)
+        turn = np.exp(2j * math.pi * np.cumsum(np.broadcast_to(hz, n)) / RATE)
+        middle = float(np.mean(hz))
+        out = np.zeros(n, complex)
+        for h in range(min(70, int(12000 / middle)), 0, -1):
+            far = h * middle / door
+            out = (out + colour(h) / np.sqrt((1 - far ** 2) ** 2 + (far * edge) ** 2)) * turn
+        return out.imag
+
+    def kick(self, _, __):
+        """A pillow with a microphone in it. All of it is there from the first sample, because somebody counts on that."""
+        t = np.arange(round(0.3 * RATE)) / RATE
+        skin = np.sin(2 * math.pi * np.cumsum(53 + 125 * np.exp(-t * 30) + 700 * np.exp(-t * 300)) / RATE)
+        out = np.tanh(2.4 * skin * np.exp(-t * 10.5))
+        beater = self.hiss(0.02, 1500, 6500, 260) * 0.9
+        out[:len(beater)] += beater
+        return self.let_go(out, 0.12)
+
+    def gate(self, sound, shut):
+        """A room as large as a hangar, and after a moment somebody shuts it."""
+        t = np.arange(len(sound)) / RATE
+        return sound * np.clip((shut - t) / 0.018, 0, 1)
+
+    def snare(self, hz, _):
+        t = np.arange(round(0.3 * RATE)) / RATE
+        skin = self.ring(188 * hz / 261.6, 0.3, [(1, 1, 22), (1.72, 0.6, 30)], bend=0.9)
+        wires = self.hiss(0.3, 900, 8500) * (0.9 * np.exp(-t * 38) + 0.34 * np.exp(-t * 3))
+        return self.gate(np.tanh(1.2 * (skin + wires)), 0.2)
+
+    def clap(self, _, __):
+        """Four people, or one of them four times."""
+        out = self.hiss(0.26, 800, 3600)
+        t = np.arange(len(out)) / RATE
+        hands = sum(np.where(t >= late, np.exp(-(t - late) * 190), 0) for late in (0, 0.011, 0.021)) + np.where(t >= 0.031, np.exp(-(t - 0.031) * 17), 0) * 0.8
+        return self.gate(np.tanh(out * hands * 1.2), 0.2)
+
+    def hat(self, _, __):
+        return self.hiss(0.05, 6000, 13000, 85) + self.ring(5310, 0.05, [(1, 0.25, 90), (1.34, 0.25, 90), (1.79, 0.2, 90)])
+
+    def open(self, _, __):
+        return self.let_go(self.hiss(0.24, 5500, 12500, 9) + self.ring(5310, 0.24, [(1, 0.2, 12), (1.34, 0.2, 12), (1.79, 0.15, 12)]), 0.05)
+
+    def tom(self, hz, _):
+        """The same hangar."""
+        t = np.arange(round(0.36 * RATE)) / RATE
+        skin = np.sin(2 * math.pi * np.cumsum(hz * (1 + 0.55 * np.exp(-t * 24))) / RATE) * np.exp(-t * 8)
+        stick = self.hiss(0.36, 300, 3500) * (0.5 * np.exp(-t * 90) + 0.1 * np.exp(-t * 4))
+        return self.gate(skin + stick, 0.27)
+
+    def crash(self, _, __):
+        metal = self.ring(3170, 2.2, [(times, 0.12, 3 + times) for times in (1, 1.37, 1.72, 2.16, 2.83, 3.41)])
+        return self.let_go(self.hiss(2.2, 3200, 12000, 2.6) + metal, 1.0)
+
+    def swell(self, _, seconds):
+        """A cymbal, backwards. Everybody knows what comes next, and looks forward to it."""
+        out = self.hiss(seconds, 1500, 9000)
+        return out * np.linspace(0, 1, len(out)) ** 3 * np.minimum(1, np.arange(len(out), 0, -1) / 300)
+
+    def bass(self, hz, seconds):
+        """Two saws that do not quite agree, and under them something round that does not care."""
+        t = np.arange(round((seconds + 0.03) * RATE)) / RATE
+        door = 420 + 6 * hz + 3600 * np.exp(-t * 12)
+        saws = sum(self.buzz(hz * off, seconds + 0.03, lambda h: 1 / h, door) for off in (0.9955, 1.0045))
+        hollow = self.buzz(hz, seconds + 0.03, lambda h: math.sin(math.pi * h * 0.3) / h, door)
+        out = saws + 0.9 * hollow + 0.5 * np.sin(2 * math.pi * hz * t)
+        return self.let_go(out * np.minimum(1, t / 0.002) * (0.72 + 0.28 * np.exp(-t * 9)), 0.03)
+
+    def stab(self, hz, seconds):
+        """The synthesizer next to it. It has one sound, and it is this one."""
+        t = np.arange(round((seconds + 0.08) * RATE)) / RATE
+        door = 350 + 1.5 * hz + 4200 * np.exp(-t * 13)
+        out = sum(self.buzz(hz * off, len(t) / RATE, lambda h: 1 / h, door, 0.9) for off in (0.994, 1, 1.0065))
+        return self.let_go(out * np.minimum(1, t / 0.002) * np.exp(-t * 3.5), 0.08)
+
+    def guitar(self, hz, seconds):
+        """Clean, thin, and played with a pick close to the bridge. The box with the chorus does the rest."""
+        parts = [(h * math.sqrt(1 + 9e-5 * h * h), abs(math.sin(math.pi * h * 0.14)) * h ** -0.75 * math.exp(-hz * h / 4200), 1.6 + hz / 420 + 0.55 * h) for h in range(1, 32)]
+        out = self.ring(hz, seconds + 0.12, parts, bend=0.004)
+        pick = self.hiss(0.02, 2200, 6000, 260) * 0.25
+        out[:len(pick)] += pick
+        return self.let_go(out, 0.1)
+
+    def strings(self, hz, seconds):
+        """A machine that was told about violins over the telephone."""
+        t = np.arange(round((seconds + 0.5) * RATE)) / RATE
+        out = sum(much * self.buzz(hz * times * (1 + 0.0016 * np.sin(2 * math.pi * 5.9 * t + times)), len(t) / RATE, lambda h: 1 / h, 3600, 1.4)
+                  for times, much in ((0.9975, 1), (1.0025, 1), (2.002, 0.5)))
+        return self.let_go(out * (1 - np.exp(-t * 9)), 0.5)
+
+    def choir(self, hz, seconds):
+        """Eight ladies on a strip of tape. They have been dead for a while, but the tape is good."""
+        t = np.arange(round((seconds + 0.45) * RATE)) / RATE
+        mouth = lambda h: sum(much * math.exp(-((h * hz - at) / wide) ** 2) for at, wide, much in ((0, 500, 0.35), (620, 170, 1), (1050, 190, 0.55), (2700, 420, 0.13))) + 0.004
+        out = sum(self.buzz(hz * off * (1 + 0.005 * np.sin(2 * math.pi * pace * t + pace * 9)), len(t) / RATE, mouth, 6000) for off, pace in ((0.996, 4.7), (1, 5.3), (1.005, 6.1)))
+        air = self.hiss(len(t) / RATE, 2000, 6000) * 0.02
+        return self.let_go((out / np.abs(out).max() + air) * (1 - np.exp(-t * 11)), 0.45)
+
+    def lead(self, hz, seconds):
+        """The one that sings. It comes up to a note from just below, and only trembles when it has to hold it."""
+        t = np.arange(round((seconds + 0.09) * RATE)) / RATE
+        bent = hz * (1 - 0.022 * np.exp(-t * 42) + 0.0065 * np.clip((t - 0.25) / 0.35, 0, 1) * np.sin(2 * math.pi * 5.3 * t))
+        door = 2000 + 3 * hz + 2500 * np.exp(-t * 5)
+        wide = 0.42 + 0.07 * np.sin(2 * math.pi * 0.9 * t)
+        out = self.buzz(bent, len(t) / RATE, lambda h: np.sin(math.pi * h * wide) / h, door, 1.2) + 0.5 * self.buzz(bent * 1.004, len(t) / RATE, lambda h: 1 / h, door, 1.2)
+        return self.let_go(out * (1 - np.exp(-t * 130)) * (0.84 + 0.16 * np.exp(-t * 6)), 0.08)
+
+    def bell(self, hz, _):
+        """Cold, and not quite in tune with itself."""
+        return self.let_go(self.ring(hz, 1.8, [(1, 1, 2.6), (2.003, 0.35, 4), (2.76, 0.3, 6), (4.07, 0.22, 8), (5.43, 0.18, 12), (8.1, 0.08, 20)]), 0.5)
+
+    def three(self, sound):
+        """The small box. Each of the three comes a little later, and never by the same amount."""
+        n = len(sound)
+        at = np.arange(n)
+        out = 0.7 * sound
+        for late, wide, pace in ((0.0095, 0.0021, 0.6), (0.0155, 0.0024, 0.87)):
+            # A whole number of turns, so that it can go round.
+            there = at - RATE * (late + wide * np.sin(2 * math.pi * round(pace * n / RATE) / n * at))
+            whole = np.floor(there).astype(int)
+            share = there - whole
+            out += 0.6 * (sound[whole % n] * (1 - share) + sound[(whole + 1) % n] * share)
+        return out
+
+    def play(self, voices, step, loop=False):
+        """All voices, like in the band, but on time. What goes round is round in here already: it ends with a full echo of its own beginning."""
+        total = max(read(voice[0])[1] for voice in voices)
+        length = round(total * step * RATE)
+        size = length if loop else length + RATE * 6
+        rooms, known = {}, {}
+        beats = np.zeros(size)
+        t = np.arange(-0.005, 0.3, 1 / RATE)
+        knock = np.where(t < 0, 1 + t / 0.005, np.exp(-np.maximum(0, t - 0.03) * 13)) * np.clip((0.3 - t) / 0.05, 0, 1)
+        for text, instrument, loud, held in voices:
+            notes, whole = read(text)
+            if abs(total / whole - round(total / whole)) > 1e-6:
+                raise ValueError(f"a voice of {whole} steps does not fit into {total}: {str(text)[:50]}")
+            if not notes:
+                continue
+            room = rooms.setdefault(instrument, np.zeros(size))
+            span = (notes[0][1], notes[-1][1] + notes[-1][2])
+            for again in range(round(total / whole)):
+                for keys, at, long in notes:
+                    seconds = round(max(0.05, long * step * held), 4)
+                    strong = np.interp(at, span, loud) if isinstance(loud, tuple) else loud
+                    strong *= 1.0 if at % 4 == 0 else 0.93 if at % 2 == 0 else 0.84
+                    start = round((at + again * whole) * step * RATE)
+                    for key in keys:
+                        # A machine plays the same note the same way every time, which saves a lot of work.
+                        if (instrument, key, seconds) not in known:
+                            sound = getattr(self, instrument)(440 * 2 ** ((key - 69) / 12), seconds)
+                            whiles = sound[: max(1, len(sound) // 2205) * 2205]
+                            known[instrument, key, seconds] = sound / np.sqrt((whiles.reshape(-1, min(2205, len(whiles))) ** 2).mean(axis=1).max())
+                        sound = known[instrument, key, seconds]
+                        room[np.arange(start, start + len(sound)) % size] += sound * strong
+                    if instrument == "kick":
+                        where = np.arange(start - RATE // 200, start - RATE // 200 + len(knock)) % size
+                        beats[where] = np.maximum(beats[where], knock)
+        out, echoed, cellared = np.zeros(size), np.zeros(size), np.zeros(size)
+        for instrument, sound in rooms.items():
+            echo, walls, back = self.PLACE[instrument]
+            sound = (self.three(sound) if instrument in self.CHORUS else sound) * (1 - back * beats)
+            out += sound
+            echoed += echo * sound
+            cellared += walls * sound
+        # The echo comes three steps later each time, and with less and less treble.
+        answers = np.zeros(size)
+        for i in range(1, 6):
+            at, wide = round(3 * step * i * RATE), 1 + 5 * i
+            answers[at:at + wide] += 0.55 ** (i - 1) / wide
+        echoed = np.fft.irfft(np.fft.rfft(echoed) * np.fft.rfft(answers), size)
+        out += echoed + np.fft.irfft(np.fft.rfft(cellared + 0.35 * echoed) * np.fft.rfft(cellar(1.6), size), size)
+        return out[: length + RATE * 3], length
+
+
 def church(seconds, seed=3):
     """What the walls give back: a few early answers, then a long dark tail."""
     dice = np.random.default_rng(seed)
@@ -302,6 +495,17 @@ def greenhouse(seconds, seed=9):
     tail = sum(band.hiss(seconds, low, high, dies) for low, high, dies in ((150, 700, 10), (700, 2800, 8), (2800, 9000, 11)))
     for ms, much in ((5, 9), (9, 8), (14, 7), (22, 6), (31, 4)):
         tail[int(ms / 1000 * RATE)] += much * 3
+    return tail / np.sqrt((tail ** 2).sum())
+
+
+def cellar(seconds, seed=17):
+    """Concrete, with velvet on it. The speakers are larger than the room was made for."""
+    band = Band(seed)
+    tail = sum(band.hiss(seconds, low, high, dies) * much for low, high, dies, much in ((180, 800, 5.5, 0.8), (800, 3000, 4.6, 1), (3000, 9000, 7, 0.7)))
+    tail[: int(0.012 * RATE)] = 0
+    for ms, much in ((12, 8), (19, 7), (29, 6), (41, 4)):
+        tail[int(ms / 1000 * RATE)] += much * 2
+    tail[-RATE // 5:] *= np.linspace(1, 0, RATE // 5)
     return tail / np.sqrt((tail ** 2).sum())
 
 
@@ -375,6 +579,23 @@ def chain(*sections):
         out += [(([(keys, at + start, held) for keys, start, held in part(text, 0, long)[0]], sum(lengths)), *rest) for text, *rest in voices]
         at += long
     return out
+
+
+def higher(text, by):
+    """The same by so many keys further up."""
+    notes, whole = read(text)
+    return [([key + by for key in keys], at, long) for keys, at, long in notes], whole
+
+
+def row(buttons):
+    """A drum machine has sixteen buttons in a row. An x is one that is lit."""
+    buttons = re.sub(r"[\s|]", "", buttons)
+    return [([60], float(at), 1.0) for at, button in enumerate(buttons) if button == "x"], float(len(buttons))
+
+
+def pattern(chords, shape):
+    """An arpeggio with a rhythm to it: "0:3 2:1" is the lowest note of each chord for three steps, and the third one for another."""
+    return " | ".join(re.sub(r"(?<![:.\d])\d", lambda found: chord.split()[int(found[0])], shape) for chord in chords)
 
 
 # ---- The pieces. One step is a sixteenth.
@@ -538,8 +759,130 @@ def potpourri():
     return 0.32, [(tune, "box", 0.5, 1), (teeth, "box", 0.23, 1), (far, "box", 0.1, 1), (air, "pad", 0.075, 1), ("c4:2 a3:2 a3:2", "tick", 0.05, 1)]
 
 
-PIECES = {"requiem": requiem, "dirge": dirge, "toccata": toccata, "nocturne": nocturne, "vesper": vesper, "wedding": wedding, "deadheading": deadheading, "potpourri": potpourri}
+# ---- Nightshade's. Four beats to a bar, a step is a sixteenth, and the game counts along: a beat is twelve ticks here, and ten when she fights.
+
+
+# What she hums. A fifth down in four notes, and then the same from somewhere else.
+POISON = ("g5:6 f5:2 eb5:4 c5:4 | d5:6 eb5:2 d5:4 bb4:4 | c5:6 d5:2 eb5:4 ab5:4 | g5:4 f5:12 |"
+          " g5:6 f5:2 eb5:4 c5:4 | f5:6 eb5:2 db5:4 ab4:4 | ab4:4 c5:4 f5:4 eb5:4 | d5:6 c5:2 b4:8 ")
+# A third below, for when she hums it with somebody.
+ANTIDOTE = ("eb5:6 d5:2 c5:4 g4:4 | bb4:6 c5:2 bb4:4 g4:4 | ab4:6 bb4:2 c5:4 c5:4 | c5:4 ab4:12 |"
+            " eb5:6 d5:2 c5:4 g4:4 | db5:6 c5:2 ab4:4 f4:4 | f4:4 ab4:4 c5:4 c5:4 | g4:16 ")
+
+
+def belladonna_scenes():
+    """The verse, the tune, something in between, the far side of it, and the tune again with everybody."""
+    hook = ("c4:2 g4 eb5 g4 d5 g4 c5 d5 | eb5 g4 d5 g4 bb4 g4 c5 g4 | ab3 eb4 c5 eb4 bb4 eb4 ab4 bb4 | c5 eb4 bb4 eb4 g4 eb4 ab4 eb4 |"
+            " f3 c4 ab4 c4 g4 c4 f4 g4 | ab4 c4 g4 c4 eb4 c4 f4 c4 | db4 ab4 f5 ab4 eb5 ab4 db5 ab4 | g3 d4 b4 d4 f4 d4 g4 b4 ")
+    low = ["c2 g2 c3 g2", "c2 g2 c3 bb1", "ab1 eb2 ab2 eb2", "ab1 eb2 ab2 g1", "f1 c2 f2 c2", "f1 c2 f2 eb2", "db2 ab2 db3 ab1", "g1 d2 g2 b1"]
+    verse = [(hook, "guitar", 0.3, 1.9), (pattern(low, "0:3 0:1 2:2 0:2 0:2 2:2 0:2 3:2"), "bass", 0.4, 0.86),
+             ("-:64 [ab3 c4 f4]:32 [ab3 db4 f4]:16 [b3 d4 g4]:16", "strings", 0.085, 1), ("-:28 eb6:2 g6:2 | -:28 c6:2 eb6:2 | -:28 ab5:2 c6:2 | -:32", "bell", 0.07, 1),
+             (row("x......x..x..... x......x..x..x.. x......x..x..... x..x...x..x..x.. x......x..x..... x......x..x..x.. x......x..x..... x......x..x....."), "kick", 0.85, 1),
+             (row("....x.......x..." * 7 + "....x..x.x..x.xx"), "snare", 0.46, 1), (row("x.x.x.x.x.x.x.x."), "hat", 0.125, 1), (row("...x.......x.x.. .......x.....x.."), "hat", 0.08, 1),
+             (row("." * 62 + "x."), "open", 0.13, 1), ("-:120 d3:2 d3:1 a2:1 a2:2 e2:2", "tom", 0.42, 1), ("-:112 c4:16", "swell", 0.11, 1)]
+
+    chords = ["g3 c4 eb4 g4", "g3 bb3 d4 g4", "ab3 c4 eb4 ab4", "ab3 c4 f4 ab4", "g3 c4 eb4 g4", "ab3 db4 f4 ab4", "ab3 c4 f4 ab4"]
+    held = " | ".join(f"[{c}]:16" for c in chords) + " | [g3 c4 d4 g4]:8 [g3 b3 d4 g4]:8"
+    walk = ["c2 g2 c3 c3", "bb1 f2 bb2 bb2", "ab1 eb2 ab2 eb2", "f1 c2 f2 d2", "eb2 bb2 eb3 eb3", "db2 ab2 db3 eb2", "f2 c3 f3 f2", "g1 d2 g2 b1"]
+    steady = pattern(walk, "0:2 2:2 0:2 2:2 0:2 2:2 0:2 3:2")
+    whole = ["c4 eb4 g4 c5", "bb3 d4 g4 bb4", "c4 eb4 ab4 c5", "c4 f4 ab4 c5", "c4 eb4 g4 c5", "db4 f4 ab4 db5", "c4 f4 ab4 c5"]
+    halves = [chord for chord in whole for _ in range(2)] + ["c4 d4 g4 c5", "b3 d4 g4 b4"]
+    four = row("x...x...x...x..." * 3 + "x...x...x...x.x.")
+    tune = [(POISON, "lead", 0.28, 0.97), (held, "strings", 0.07, 1), (steady, "bass", 0.4, 0.8), (pattern(halves, "0:2 2:2 1:2 3:2"), "guitar", 0.15, 1.5),
+            (four, "kick", 0.85, 1), (row("....x.......x..." * 7 + "....x.......x..x"), "snare", 0.46, 1), (row("..x...x...x...x."), "open", 0.13, 1), (row("x..xx..xx..xx..x"), "hat", 0.1, 1),
+            ("c4:128", "crash", 0.13, 1), ("-:118 a3:2 f3:2 d3:2 a2:2 f2:2", "tom", 0.42, 1)]
+
+    # For four bars the bass has the tune, and the others leave it alone with it.
+    between = [("g2:6 f2:2 eb2:4 c2:4 | eb2:6 d2:2 c2:4 ab1:4 | c2:6 bb1:2 ab1:4 f1:4 | g1:4 d2:4 f2:4 b1:4", "bass", 0.48, 0.92),
+               ("-:2 [eb4 g4 c5]:1 -:3 [eb4 g4 c5]:1 -:5 [eb4 g4 bb4]:2 -:2 | -:2 [eb4 ab4 c5]:1 -:3 [eb4 ab4 c5]:1 -:5 [eb4 g4 c5]:2 -:2 |"
+                " -:2 [f4 ab4 c5]:1 -:3 [f4 ab4 c5]:1 -:5 [eb4 ab4 c5]:2 -:2 | -:2 [d4 g4 b4]:1 -:3 [d4 g4 b4]:1 -:5 [f4 b4 d5]:2 -:2", "guitar", 0.13, 1.6),
+               ("-:12 g5:2 c6:2 | -:12 eb6:2 c6:2 | -:12 ab5:2 c6:2 | -:16", "bell", 0.12, 1), (four, "kick", 0.85, 1), (row("....x.......x..." * 3 + "....x.......xxxx"), "clap", 0.3, 1),
+               (row("x.xxx.xxx.xxx.xx"), "hat", 0.1, 1), ("-:48 c4:16", "swell", 0.12, 1)]
+
+    # On the far side it takes half as many steps, and for a moment one could think that it ends well.
+    there = ["ab3 c4 eb4 ab4", "bb3 d4 f4 bb4", "g3 bb3 d4 g4", "g3 c4 eb4 g4", "ab3 c4 eb4 ab4", "bb3 d4 f4 bb4", "ab3 db4 f4 ab4", "g3 b3 d4 f4"]
+    hope = "eb5:8 c5:4 eb5:4 | f5:10 eb5:2 d5:4 | bb4:8 d5:4 g5:4 | g5:4 eb5:12 | ab5:6 g5:2 eb5:4 c5:4 | f5:6 g5:2 f5:4 d5:4 | f5:4 ab5:4 f5:4 db5:4 | d5:4 f5:4 b5:8 "
+    far = [(hope, "bell", 0.3, 1), (hope, "strings", 0.1, 0.98),
+           (" | ".join(f"[{c}]:16" for c in there), "choir", 0.08, 0.99), (pattern(there, "0:2 1:2 2:2 3:2 2:2 1:2 3:2 2:2"), "guitar", 0.13, 1.8),
+           (pattern(["ab1 eb2", "bb1 bb2", "g1 bb1", "c2 bb1", "ab1 ab2", "bb1 c2", "db2 ab1", "g1 g2"], "0:8 -:2 0:2 0:2 1:2"), "bass", 0.42, 0.95),
+           (row("x.........x....." * 4 + "x.....x...x....." * 3 + "x...x...x.x.x.x."), "kick", 0.85, 1), (row("........x......." * 7 + "........x.x.xxxx"), "snare", 0.46, 1),
+           (row("x...x...x...x..." * 4 + "x.x.x.x.x.x.x.x." * 4), "hat", 0.11, 1), ("-:60 f3:2 d3:2 | -:48 | -:6 a2:2 f2:2 -:6", "tom", 0.4, 1),
+           ("c4:128", "crash", 0.11, 1), ("-:96 c4:32", "swell", 0.16, 1)]
+
+    last = POISON[: POISON.rindex("| ab4")] + "| ab4:4 c5:4 f5:4 ab5:4 | g5:4 f5:4 d5:4 b4:4 "
+    everybody = [(last, "lead", 0.28, 0.97), (ANTIDOTE, "lead", 0.12, 0.97), (held, "strings", 0.06, 1), ("c6:16 | bb5:16 | c6:16 | c6:16 | eb6:16 | db6:16 | c6:16 | d6:8 b5:8", "strings", 0.08, 1),
+                 (held, "choir", 0.06, 1), (steady, "bass", 0.4, 0.8), (pattern(halves, "0:1 1:1 2:1 3:1 2:1 1:1 3:1 2:1"), "guitar", 0.15, 1.7),
+                 ("-:44 ab6:4 | -:72 b5:2 d6:2 g6:4", "bell", 0.1, 1), (four, "kick", 0.85, 1), (row("....x.......x..." * 7 + "....x..x....x..x"), "snare", 0.46, 1),
+                 (row("....x.......x..."), "clap", 0.2, 1), (row("..x...x...x...x."), "open", 0.14, 1), (row("xx.xxx.xxx.xxx.x"), "hat", 0.1, 1), ("c4:64", "crash", 0.13, 1),
+                 ("-:56 a3:2 a3:2 f3:2 d3:2 | -:48 | -:4 a3:1 a3:1 f3:2 -:2 d3:1 d3:1 a2:2 f2:2", "tom", 0.4, 1)]
+    return verse, tune, between, far, everybody
+
+
+def belladonna():
+    """What is on while nobody fights. It is slow enough to lean against a wall to."""
+    return 0.15, chain(*belladonna_scenes())
+
+
+def curfew_scenes():
+    """The riff, the tune, a slow look at what it is made of, the riff with a guitar over it, and the tune again with everybody."""
+    beat = "x...x...x...x..."
+    gallop = "0:1 0:1 2:2 0:1 0:1 2:2 0:1 0:1 2:2 0:1 0:1 3:2"
+    down = ["c2 g2 c3 bb2", "c2 g2 c3 eb3", "db2 ab2 db3 ab2", "c2 g2 c3 bb2", "ab1 eb2 ab2 g2", "bb1 f2 bb2 ab2", "db2 ab2 db3 db2", "g1 d2 g2 b1"]
+    line = ("g4:3 f4:3 eb4:2 c4:2 -:2 c4:1 eb4:1 f4:2 | g4:3 f4:3 eb4:2 c4:2 -:2 g3:1 bb3:1 c4:2 | ab4:3 f4:3 eb4:2 db4:2 -:2 db4:1 eb4:1 f4:2 | g4:3 f4:3 eb4:2 c4:8 |"
+            " ab4:3 g4:3 eb4:2 c4:2 -:2 c4:1 eb4:1 g4:2 | bb4:3 ab4:3 f4:2 d4:2 -:2 d4:1 f4:1 ab4:2 | ab4:3 f4:3 eb4:2 db4:2 -:2 db4:1 f4:1 ab4:2 | g4:3 f4:3 d4:2 b3:2 d4:2 f4:2 b4:2 ")
+    riff = [(line, "stab", 0.3, 0.8), (lower(line), "stab", 0.18, 0.8), (pattern(down, "0:2 2:2 0:2 2:2 0:2 2:2 0:2 3:2"), "bass", 0.44, 0.78),
+            ("-:64 | [c5 eb5]:16 [d5 f5]:16 [db5 f5]:16 [b4 d5]:16", "strings", 0.1, 1),
+            (row(beat * 7 + "x...x...x...x.x."), "kick", 0.9, 1), (row("....x.......x..." * 3 + "....x.......x..x" + "....x.......x..." * 3 + "....x.......xxxx"), "snare", 0.46, 1),
+            (row("..x...x...x...x."), "open", 0.13, 1), (row("xx.xxx.xxx.xxx.x"), "hat", 0.1, 1), ("c4:128", "crash", 0.12, 1), ("-:112 c4:16", "swell", 0.1, 1)]
+
+    song = ("g5:3 f5:3 eb5:2 c5:4 eb5:4 | eb5:3 d5:3 c5:2 ab4:8 | f5:3 eb5:3 d5:2 bb4:4 d5:4 | d5:3 eb5:3 d5:2 g4:8 |"
+            " g5:3 f5:3 eb5:2 c5:4 g5:4 | ab5:3 g5:3 eb5:2 c5:8 | f5:3 eb5:3 db5:2 ab4:4 db5:4 | d5:4 b4:4 d5:4 g5:4 ")
+    chords = ["g3 c4 eb4 g4", "ab3 c4 eb4 ab4", "f3 bb3 d4 f4", "g3 bb3 d4 g4", "g3 c4 eb4 g4", "ab3 c4 eb4 ab4", "ab3 db4 f4 ab4", "g3 b3 d4 g4"]
+    under = ["c2 g2 c3 bb1", "ab1 eb2 ab2 ab2", "bb1 f2 bb2 f2", "g1 d2 g2 bb1", "c2 g2 c3 bb1", "ab1 eb2 ab2 c2", "db2 ab2 db3 ab1", "g1 d2 g2 b1"]
+    drive = pattern(under, gallop)
+    high = ["c4 eb4 g4 c5", "c4 eb4 ab4 c5", "bb3 d4 f4 bb4", "bb3 d4 g4 bb4", "c4 eb4 g4 c5", "c4 eb4 ab4 c5", "db4 f4 ab4 db5", "b3 d4 g4 b4"]
+    tune = [(song, "lead", 0.33, 0.95), (" | ".join(f"[{c}]:16" for c in chords), "strings", 0.075, 1), (drive, "bass", 0.42, 0.85), (pattern(high, "0:1 2:1 1:1 3:1 " * 4), "guitar", 0.135, 1.6),
+            ("-:24 c5:2 eb5:2 ab5:4 | -:24 bb4:2 d5:2 g5:4 | -:24 eb5:2 ab5:2 c6:4 | -:32", "bell", 0.17, 1),
+            (row(beat), "kick", 0.9, 1), (row("....x.......x..." * 7 + "....x..x..x.x..."), "snare", 0.46, 1), (row("....x.......x..."), "clap", 0.2, 1), (row("..x...x...x...x."), "open", 0.14, 1),
+            (row("xx.xxx.xxx.xxx.x"), "hat", 0.1, 1), ("c4:128", "crash", 0.13, 1), ("-:112 -:10 a3:2 f3:1 d3:1 a2:2", "tom", 0.42, 1)]
+
+    # What she hums in her club, twice as wide, while the floor goes on underneath.
+    wide = "c6:12 bb5:4 ab5:8 f5:8 | g5:12 f5:4 eb5:8 c5:8 | ab5:12 g5:4 f5:8 db5:8 | g5:8 f5:8 d5:8 b4:8 "
+    hits = "[0 1 2]:3 [0 1 2]:3 [0 1 2]:2 -:8"
+    three = ["f4 ab4 c5", "f4 ab4 c5", "eb4 g4 c5", "eb4 g4 c5", "f4 ab4 db5", "f4 ab4 db5", "d4 g4 b4", "f4 g4 b4"]
+    pulse = ["f1 f2", "f1 eb2", "c2 c3", "c2 eb2", "db2 db3", "db2 ab1", "g1 g2", "g1 b1"]
+    look = [(wide, "strings", 0.19, 1), (lower(wide), "choir", 0.24, 1), ("[ab3 c4 f4]:32 | [g3 c4 eb4]:32 | [ab3 db4 f4]:32 | [g3 b3 d4]:16 [g3 b3 f4]:16", "choir", 0.07, 1),
+            (pattern(three, hits), "stab", 0.12, 0.7), (pattern(pulse, "0:1 " * 12 + "1:2 0:1 1:1"), "bass", 0.42, 0.8),
+            (row(beat), "kick", 0.9, 1), (row("." * 96 + "....x.......x..." + "x.x.x.x.xxxxxxxx"), "snare", (0.3, 0.46), 1), (row("............x..." * 6 + "." * 32), "clap", 0.3, 1),
+            ("-:3 a2:3 a2:2 f2:4 -:4 | -:3 a2:3 a2:2 f2:2 d3:2 a2:2 f2:2 | " * 3 + "-:32", "tom", 0.36, 1), (row("..x...x...x...x."), "hat", 0.125, 1),
+            ("c4:128", "crash", 0.12, 1), ("-:96 c4:32", "swell", 0.17, 1)]
+
+    over = ("c5:12 d5:2 eb5:2 | d5:4 c5:4 bb4:4 c5:4 | db5:12 eb5:2 f5:2 | eb5:4 db5:4 c5:8 | eb5:8 ab5:6 g5:2 | f5:8 bb5:6 ab5:2 | ab5:4 f5:4 db5:4 f5:4 | [d5 g5]:2 -:14 ")
+    short = cut(riff, 0, 112)
+    run = "g4:3 f4:3 d4:2 b3:2 d4:2 f4:2 b4:2"
+    stop = [(run, "stab", 0.3, 0.8), (lower(run), "stab", 0.2, 0.8), (lower(lower(run)), "bass", 0.5, 0.8), (row(beat), "kick", 0.9, 1), (row("............xxxx"), "snare", (0.3, 0.45), 1)]
+    answer = chain([voice for voice in short if voice[1] != "strings"] + [(part(over, 0, 112), "guitar", 0.34, 1.3), (row("....x.......x..."), "clap", 0.16, 1)], stop)
+
+    last = song[: song.rindex("| f5")] + "| f5:3 eb5:3 db5:2 ab5:8 | g5:4 f5:4 d5:4 b4:4 "
+    second = ("eb5:3 d5:3 c5:2 g4:4 c5:4 | c5:3 bb4:3 ab4:2 eb4:8 | d5:3 c5:3 bb4:2 f4:4 bb4:4 | bb4:3 c5:3 bb4:2 d4:8 |"
+              " eb5:3 d5:3 c5:2 g4:4 eb5:4 | c5:3 bb4:3 c5:2 ab4:8 | db5:3 c5:3 ab4:2 f5:8 | d5:8 b4:4 g4:4 ")
+    everybody = [voice for voice in tune if voice[1] not in ("lead", "tom", "snare")] + [
+        (last, "lead", 0.33, 0.95), (second, "lead", 0.13, 0.95), ("c6:32 | bb5:32 | c6:16 | eb6:16 | db6:16 | d6:8 b5:8", "strings", 0.08, 1),
+        (" | ".join(f"[{c}]:16" for c in chords), "choir", 0.06, 1),
+        (row("....x.......x..x ....x.......x... ....x.......x..x ....x.......x.xx ....x.......x..x ....x.......x... ....x.......x..x ....x.x.x.x.xxxx"), "snare", 0.46, 1),
+        ("-:60 d3:1 d3:1 a2:2 | -:48 | -:8 a3:1 a3:1 f3:1 f3:1 d3:1 d3:1 a2:2", "tom", 0.42, 1)]
+    return riff, tune, look, answer, everybody
+
+
+def curfew():
+    """What she fights to. The first beat is the first thing there is, and the kick is on every one of them: she lands on every other one."""
+    return 0.125, chain(*curfew_scenes())
+
+
+PIECES = {"requiem": requiem, "dirge": dirge, "toccata": toccata, "nocturne": nocturne, "vesper": vesper, "wedding": wedding, "deadheading": deadheading, "potpourri": potpourri,
+          "belladonna": belladonna, "curfew": curfew}
 FLORIST = ("deadheading", "potpourri")
+NIGHTSHADE = ("belladonna", "curfew")
 
 
 # ---- The same on a record: a list of sections, one after another, each a step and its voices
@@ -634,8 +977,47 @@ def potpourri_disc():
     return [(0.075, key), (step * 1.25, cut(voices, 0, 48), 0.8), (step, cut(voices, 48, 192)), (step, down, 2.6), (step, last)]
 
 
+def belladonna_disc():
+    """The guitar is there first, and has nobody to talk to. In the end everybody has gone home, and the tune has come down an octave."""
+    verse, tune, between, far, everybody = belladonna_scenes()
+    hook = verse[0]
+    alone = chain(cut([hook], 0, 32), cut([hook], 96, 128)) + [
+        ("-:32 [db4 f4 ab4]:16 [b3 d4 g4]:16", "strings", (0.03, 0.09), 1), ("-:32 db2:3 db2:1 -:12 | g1:3 g1:1 -:8 b1:4", "bass", 0.38, 0.95), ("-:28 eb6:2 g6:2 | -:32", "bell", 0.08, 1),
+        (row("." * 32 + "x............... x......x..x....."), "kick", 0.85, 1), (row("." * 32 + "x.x.x.x.x.x.x.x." * 2), "hat", 0.125, 1),
+        ("-:56 d3:2 d3:2 a2:2 f2:2", "tom", 0.4, 1), ("-:48 c4:16", "swell", 0.13, 1)]
+    end = [("g5:6 f5:2 eb5:4 c5:4 | d5:6 eb5:2 d5:4 bb4:4 | c5:6 bb4:2 ab4:4 f4:4 | g4:6 f4:2 d4:4 b3:4 | c4:16", "lead", (0.27, 0.18), 0.98),
+           ("[g3 c4 eb4 g4]:16 | [g3 bb3 d4 g4]:16 | [ab3 c4 eb4]:8 [ab3 c4 f4]:8 | [g3 c4 d4]:8 [g3 b3 d4]:8 | [c3 g3 eb4]:16", "strings", 0.08, 1),
+           ("[g3 c4 eb4 g4]:16 | [g3 bb3 d4 g4]:16 | [ab3 c4 eb4]:8 [ab3 c4 f4]:8 | [g3 c4 d4]:8 [g3 b3 d4]:8 | [g3 c4 eb4]:16", "choir", 0.06, 1),
+           (pattern(["c2 g2 c3 c3", "bb1 f2 bb2 bb2"], "0:2 2:2 0:2 2:2 0:2 2:2 0:2 3:2") + " | ab1:8 f1:8 | g1:8 g1:8 | c2:16", "bass", 0.42, 0.95),
+           (row("x...x...x...x..." * 2 + "x.......x......." + "x.......x......." + "x..............."), "kick", 0.85, 1), (row("....x.......x..." * 2 + "." * 48), "snare", 0.46, 1),
+           (row("x.x.x.x.x.x.x.x." * 4 + "." * 16), "hat", 0.1, 1), ("-:56 a2:4 f2:4 | -:16", "tom", 0.4, 1), ("-:64 c4:16", "crash", 0.1, 1),
+           ("-:64 | c4:2 g4 c5 d5 eb5 g5:6", "guitar", 0.28, 2.5), ("-:72 eb6:2 g6:2 c7:4", "bell", 0.07, 1)]
+    return [(0.15, chain(alone, verse, tune, between, far, everybody, end))]
+
+
+def curfew_disc():
+    """Somebody lets the crowd in first. Near the end it goes up by one key, as it used to in those days, and then the lights come on."""
+    riff, tune, look, answer, everybody = curfew_scenes()
+    beat, bass = row("x...x...x...x..."), ("c2:2", "bass", 0.4, 0.7)
+    door = [(beat, "kick", 0.9, 1), bass, (row("." * 32 + "..x...x...x...x." * 2), "open", 0.13, 1), ("-:32 g4:3 f4:3 eb4:2 c4:8 -:16", "guitar", 0.2, 2), ("-:32 [c5 g5]:32", "strings", 0.06, 1)]
+    stairs = [(part(riff[1][0], 0, 64), "stab", 0.18, 0.8), (row("x...x...x...x..." * 3 + "x...x...x.x.x.x."), "kick", 0.9, 1), bass, (row("..x...x...x...x."), "open", 0.13, 1),
+              (row("xx.xxx.xxx.xxx.x"), "hat", 0.1, 1), (row("............x..." * 3 + "....x.......xxxx"), "clap", 0.28, 1), ("-:32 [db5 ab5]:16 [c5 g5]:16", "strings", 0.06, 1),
+              ("-:48 c4:16", "swell", 0.14, 1)]
+    # The floor is empty for four bars, and then it is not.
+    hush = [voice for voice in cut(look, 0, 64) if voice[1] in ("strings", "choir", "crash")] + [
+        ("f1:32 | c2:32", "bass", 0.36, 1), ("-:12 c6:2 f6:2 | -:12 c6:2 ab5:2 | -:12 g5:2 c6:2 | -:12 eb6:2 g6:2", "bell", 0.1, 1), ("-:32 c4:32", "swell", 0.08, 1)]
+    up = [(higher(text, 1), *rest) for text, *rest in everybody]
+    turn = chain(cut(answer, 0, 112), [(higher(text, 1), *rest) for text, *rest in cut(answer, 112, 128)])
+    last = "g4:3 f4:3 eb4:2 c4:8 | eb4:3 d4:3 c4:2 ab3:8 | f4:3 eb4:3 db4:2 ab3:4 db4:4 | c4:2 -:14"
+    knock = "x..x..x.x......."
+    end = [(higher(last, 13), "lead", 0.27, 0.95), (higher(last, 1), "stab", 0.24, 0.9), (higher(last, -11), "stab", 0.18, 0.9), (higher(last, -23), "bass", 0.46, 0.9),
+           (row(knock * 2 + "x..x..x.x...x..." + "x..............."), "kick", 0.9, 1), (row("............x.xx" * 2 + "..........x.xxxx" + "x..............."), "snare", 0.5, 1),
+           ("-:42 a3:1 a3:1 f3:1 d3:1 a2:1 f2:1 | -:16", "tom", 0.42, 1), ("c4:48 | c4:16", "crash", 0.14, 1), (higher("[c5 g5]:16 [c5 ab5]:16 [db5 ab5]:16 | [c5 g5]:4 -:12", 1), "strings", 0.08, 1)]
+    return [(0.125, chain(door, stairs, riff, tune, hush, cut(look, 64, 128), turn, up, end))]
+
+
 DISCS = {"requiem": requiem_disc, "dirge": dirge_disc, "toccata": toccata_disc, "nocturne": nocturne_disc, "vesper": vesper_disc, "wedding": wedding_disc,
-         "deadheading": deadheading_disc, "potpourri": potpourri_disc}
+         "deadheading": deadheading_disc, "potpourri": potpourri_disc, "belladonna": belladonna_disc, "curfew": curfew_disc}
 
 
 # ---- The other sounds
@@ -701,27 +1083,147 @@ def florist(_):
         save(f"florist/{name}", sound * peak / np.abs(sound).max())
 
 
-WET = {"nocturne": 0.7, "vesper": 0.6, "toccata": 0.42, "deadheading": 0.3, "potpourri": 0.4}
-LOUD = {"nocturne": 0.14, "vesper": 0.14, "deadheading": 0.16, "potpourri": 0.12}
+# What one hears of Nightshade herself, apart from the speakers
+
+
+def clash(seed):
+    """Two blades meet in the middle, and neither of them gives in. The longer they think about it, the less of it is left."""
+    box = Machine(seed)
+    out = box.hiss(0.62, 2500, 9500) * np.exp(-np.arange(round(0.62 * RATE)) / RATE * 150) * 1.6
+    for hz in (1290 + 90 * seed, 1730 - 70 * seed):
+        for off in (1, 1.0043):
+            out += box.ring(hz * off, 0.62, [(1, 0.35, 9), (1.53, 0.5, 8), (2.27, 0.7, 7), (3.06, 0.6, 9), (3.94, 0.5, 12), (5.21, 0.4, 16), (6.57, 0.25, 24)]) * 0.5
+    out += box.ring(560 + 40 * seed, 0.62, [(1, 1, 34), (1.47, 0.6, 42)])
+    # Then they slide along each other, if only for the length of a hand.
+    slide = box.hiss(0.16, 3200, 9000) * np.sin(np.linspace(0, math.pi, round(0.16 * RATE))) ** 2 * (0.3 + 0.05 * seed)
+    at = round(0.03 * RATE)
+    out[at:at + len(slide)] += slide
+    return box.let_go(out, 0.2)
+
+
+def glint():
+    """The light runs along the edge. Whoever hears it has eight ticks to do something about it, so it is there at once."""
+    box = Machine(3)
+    t = np.arange(round(0.36 * RATE)) / RATE
+    out = box.ring(4186, 0.36, [(1, 1, 9), (1.0062, 0.8, 9), (0.749, 0.5, 14), (1.498, 0.45, 15), (1.335, 0.3, 20)], bend=-0.02)
+    edge = box.hiss(0.36, 4000, 9000) * (0.9 * np.exp(-t * 130) + 0.12 * np.exp(-t * 14))
+    return box.let_go(out + edge, 0.1)
+
+
+def boot(seed, heavy):
+    """Ten centimetres of sole. The floor is hollow, which is not an accident: she had it built for this."""
+    box = Machine(40 + seed)
+    if heavy:
+        t = np.arange(round(0.37 * RATE)) / RATE
+        fall = np.tanh(2.5 * np.sin(2 * math.pi * np.cumsum(46 + 3 * seed + 90 * np.exp(-t * 26)) / RATE) * np.exp(-t * 9))
+        boards = sum(box.ring(hz * (0.94 + 0.05 * seed), 0.37, [(1, much, dies)], bend=0.1) for hz, much, dies in ((118, 0.8, 12), (187, 0.9, 15), (291, 0.75, 20), (463, 0.55, 28), (742, 0.3, 40)))
+        return box.let_go(fall + boards + box.hiss(0.37, 250, 2600, 75) * 0.9 + box.hiss(0.37, 90, 400, 16) * 0.3, 0.1)
+    heel = box.ring(1650 + 130 * seed, 0.16, [(1, 0.5, 110), (1.62, 0.4, 140), (2.7, 0.25, 190)]) + box.hiss(0.16, 1200, 5000, 230) * 0.6
+    sole = box.ring(92 + 5 * seed, 0.16, [(1, 1, 26), (1.9, 0.5, 34), (3.1, 0.25, 50)], bend=0.5) + box.hiss(0.16, 200, 1100, 70) * 0.4
+    late = round((0.014 + 0.003 * seed) * RATE)
+    heel[late:] += sole[:-late] * 0.9
+    return box.let_go(heel, 0.05)
+
+
+def neon(seed):
+    """It has to be asked two or three times. After that it only hums, and not always the same note."""
+    box = Machine(60 + seed)
+    n = round(0.72 * RATE)
+    t = np.arange(n) / RATE
+    # The mains, and everything that is wrong with them.
+    buzz = box.buzz(100.0, 0.72, lambda h: (1 if h % 2 == 0 else 0.45) * h ** -0.35, 4200, 1.6)
+    asked = ((0, 0.045), (0.11, 0.05), (0.25, 0.5)) if seed == 1 else ((0, 0.03), (0.075, 0.03), (0.17, 0.07), (0.33, 0.4))
+    on = np.zeros(n)
+    out = np.zeros(n)
+    for start, long in asked:
+        since = t - start
+        on = np.where((since >= 0) & (since < long), 0.28 + 0.9 * np.exp(-np.maximum(since, 0) * 16), on)
+        at = round(start * RATE)
+        tick = box.ring(2350 + 180 * seed, 0.06, [(1, 0.7, 90), (1.83, 0.5, 120), (3.3, 0.3, 160)]) + box.hiss(0.06, 2000, 9000, 330) * 1.3
+        out[at:at + len(tick)] += tick
+    gas = box.hiss(0.72, 3000, 9000) * np.abs(np.sin(2 * math.pi * 50 * t)) * 0.25
+    return box.let_go(out + (buzz * 0.5 + gas) * on, 0.22)
+
+
+def scratch(seed):
+    """What becomes of a tune when somebody puts a hand on it, or takes the needle home across all the other ones."""
+    box = Machine(70 + seed)
+    n = round((0.58 if seed == 1 else 0.64) * RATE)
+    t = np.arange(n) / n
+    # What was on the record: she has enough of these to spare one.
+    groove = sum(box.stab(440 * 2 ** ((key - 69) / 12), 0.5) for key in (43, 50, 55, 59))
+    groove = groove / np.abs(groove).max() + box.hiss(len(groove) / RATE, 250, 1800) * 0.25
+    if seed == 1:
+        hand = np.interp(t, (0, 0.04, 0.2, 0.25, 0.3, 0.47, 0.52, 0.57, 0.72, 0.76, 1), (1.2, 2.6, 0.9, 0, -1.7, -2.2, 0, 3.4, 2.7, 0, -1.2))
+    else:
+        hand = 0.8 + 5.2 * t ** 1.3
+    where = (np.cumsum(hand) + 0.15 * len(groove)) % (len(groove) - 1)
+    fast = np.abs(hand) / np.abs(hand).max()
+    whole = where.astype(int)
+    out = (groove[whole] * (1 - where + whole) + groove[whole + 1] * (where - whole)) * (0.25 + 0.75 * fast)
+    dust = (box.hiss(n / RATE, 1200, 3500) * (1 - fast) + box.hiss(n / RATE, 2500, 9000) * fast) * fast * 0.22
+    if seed == 2:
+        # One groove after another goes by underneath.
+        dust *= 1 + 0.8 * np.sin(2 * math.pi * np.cumsum(30 + 60 * t) / RATE)
+    return box.let_go((out + dust) * np.minimum(1, np.arange(n) / 40), 0.07)
+
+
+def thump(seed):
+    """One kick, and a speaker that is taller than whoever stands in front of it."""
+    box = Machine(80 + seed)
+    t = np.arange(round(0.33 * RATE)) / RATE
+    cone = np.tanh(3.2 * np.sin(2 * math.pi * np.cumsum(47 + 4 * seed + 100 * np.exp(-t * 28) + 400 * np.exp(-t * 260)) / RATE) * np.exp(-t * 7.5))
+    return box.let_go(cone + box.hiss(0.33, 800, 4000, 210) * 0.5 + box.hiss(0.33, 90, 300, 14) * 0.18, 0.12)
+
+
+def gong():
+    """Ding, ding. The second one is for those who were still talking."""
+    box = Machine(90)
+    n = round(1.42 * RATE)
+    out = np.zeros(n)
+    for start, much in ((0, 1), (0.27, 0.92)):
+        at = round(start * RATE)
+        seconds = (n - at) / RATE
+        shell = [(1, 0.8, 3.2), (1.0035, 0.5, 3.4), (2.02, 0.7, 4), (2.77, 0.55, 5), (3.71, 0.4, 7), (4.9, 0.35, 9), (6.3, 0.2, 14)]
+        out[at:] += (box.ring(1046.5, seconds, shell) + box.hiss(seconds, 1500, 7000, 240) * 1.2)[: n - at] * much
+    return box.let_go(out, 0.5)
+
+
+def nightshade(_):
+    sounds = {f"parry_{i}": (clash(i), 0.85, 0.12) for i in (1, 2, 3)} | {"glint_1": (glint(), 0.7, 0.06), "bell_1": (gong(), 0.8, 0.15)}
+    sounds |= {f"stomp_{i}": (boot(i, True), 0.95, 0.12) for i in (1, 2, 3)} | {f"step_{i}": (boot(i, False), 0.35, 0.08) for i in (1, 2, 3, 4)}
+    sounds |= {f"{name}_{i}": (make(i), peak, 0.08) for name, make, peak in (("neon", neon, 0.4), ("scratch", scratch, 0.65), ("thump", thump, 0.95)) for i in (1, 2)}
+    for name, (sound, peak, wet) in sounds.items():
+        n = len(sound)
+        sound = finish(sound, n, False, wet, 0.05, *CELLAR)[:n] * np.minimum(1, np.arange(n, 0, -1) / (RATE // 25)) ** 2
+        save(f"nightshade/{name}", sound * peak / np.abs(sound).max())
+
+
+# The machine brings its own walls.
+WET = {"nocturne": 0.7, "vesper": 0.6, "toccata": 0.42, "deadheading": 0.3, "potpourri": 0.4, "belladonna": 0, "curfew": 0}
+LOUD = {"nocturne": 0.14, "vesper": 0.14, "deadheading": 0.16, "potpourri": 0.12, "belladonna": 0.15, "curfew": 0.18}
 ROOM = (greenhouse, 0.1)
+CELLAR = (cellar, 0.14)
 
 
 def music(name):
     step, voices = PIECES[name]()
     loop = name != "wedding"
-    dry, length = Band().play(voices, step) if name in FLORIST else Organ().play(voices, step, loop)
-    save(f"music/{name}", finish(dry, length, loop, WET.get(name, 0.52), LOUD.get(name, 0.19), *(ROOM if name in FLORIST else ())))
+    dry, length = Machine().play(voices, step, loop) if name in NIGHTSHADE else Band().play(voices, step) if name in FLORIST else Organ().play(voices, step, loop)
+    save(f"music/{name}", finish(dry, length, loop, WET.get(name, 0.52), LOUD.get(name, 0.19), *(CELLAR if name in NIGHTSHADE else ROOM if name in FLORIST else ())))
 
 
 def disc(name):
     organ = Organ()
-    played = [Band(at).play(voices, step, *slow) if name in FLORIST else organ.play(voices, step, False) for at, (step, voices, *slow) in enumerate(DISCS[name]())]
+    played = [Machine().play(voices, step) if name in NIGHTSHADE else Band(at).play(voices, step, *slow) if name in FLORIST else organ.play(voices, step, False)
+              for at, (step, voices, *slow) in enumerate(DISCS[name]())]
     whole = np.zeros(sum(length for _, length in played) + RATE * 3)
     at = 0
     for sound, length in played:
         whole[at:at + len(sound)] += sound
         at += length
-    save(f"disc/{name}", finish(whole, at, False, WET.get(name, 0.52), LOUD.get(name, 0.19), *(ROOM if name in FLORIST else ())), 2 if name in FLORIST else 3)
+    save(f"disc/{name}", finish(whole, at, False, WET.get(name, 0.52), LOUD.get(name, 0.19), *(CELLAR if name in NIGHTSHADE else ROOM if name in FLORIST else ())),
+         2 if name in FLORIST + NIGHTSHADE else 3)
 
 
 def effects(_):
@@ -739,6 +1241,8 @@ def main(which):
             jobs.append(pool.apply_async(effects, (None,)))
         if not which or "florist" in which:
             jobs.append(pool.apply_async(florist, (None,)))
+        if not which or "nightshade" in which:
+            jobs.append(pool.apply_async(nightshade, (None,)))
         for job in jobs:
             job.get()
 

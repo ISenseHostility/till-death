@@ -1,6 +1,7 @@
 package isensehostility.tilldeath.test;
 
 import isensehostility.tilldeath.land.CathedralPiece;
+import isensehostility.tilldeath.land.ClubPiece;
 import isensehostility.tilldeath.land.Frame;
 import isensehostility.tilldeath.land.GreenhousePiece;
 import isensehostility.tilldeath.land.Plot;
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Plays through one part of the mod, in a real world: the one that -Ppart names. They are data, fight, court, items,
- * all (which is those four), and pictures. pictures-inside and the like take only some of them.
+ * garden, way, club, rival, all (which is all of those), and pictures. pictures-inside and the like take only some of them.
  */
 public class DeathTest implements Stage.Script {
 	private static final String OVERWORLD = "minecraft:overworld";
@@ -260,6 +261,26 @@ public class DeathTest implements Stage.Script {
 		Plot plot = (Plot) peek(piece, "plot");
 		report("middle %s, turn %d, box %s", plot.at().toShortString(), plot.turn(), piece.getBoundingBox());
 		return new Frame(null, plot.at().getX(), plot.at().getY(), plot.at().getZ(), plot.turn()).at(0, 0, -Garden.MIDDLE, 0);
+	}
+
+	/** Goes to the nearest club, and measures from the front of the crypt, up from the dance floor. Null if there is none. */
+	Frame club(int around, BlockPos from) {
+		this.goTo(false, new Vec3(from.getX(), 160, from.getZ()));
+		long start = System.nanoTime();
+		BlockPos found = this.ask(level -> Props.nearest(level, from, 60, "club"));
+		report("club at %s, found in %.1f s", found == null ? "nowhere" : found.toShortString(), (System.nanoTime() - start) / 1e9);
+		if (!check(found != null, "there is a club")) {
+			return null;
+		}
+		this.go(new Vec3(found.getX(), 160, found.getZ()));
+		this.waitForLand(found, around);
+		ClubPiece piece = this.ask(level -> Props.piece(level, found, ClubPiece.class));
+		if (!check(piece != null, "and it is where it was said to be")) {
+			return null;
+		}
+		Plot plot = (Plot) peek(piece, "plot");
+		report("crypt %s, turn %d, box %s", plot.at().toShortString(), plot.turn(), piece.getBoundingBox());
+		return new Frame(null, plot.at().getX(), plot.at().getY(), plot.at().getZ(), plot.turn()).at(0, 0, -Duel.MIDDLE, 0);
 	}
 
 	// ---- What our own classes keep to themselves

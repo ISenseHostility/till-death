@@ -590,7 +590,7 @@ public final class Club {
 		if (this.f.holds(0, 2, STAGE + 3)) {
 			BlockPos pos = this.f.pos(0, 2, STAGE + 3);
 			float yaw = this.f.yaw();
-			Game.settle(this.f.brush().level(), Content.NIGHTSHADE, pos, yaw, nightshade -> nightshade.moveIn(pos, yaw));
+			Game.settle(this.f.brush().level(), Content.NIGHTSHADE, pos, yaw, nightshade -> nightshade.moveIn(pos, yaw, STAGE + 3 - CRYPT + 2));
 		}
 	}
 }

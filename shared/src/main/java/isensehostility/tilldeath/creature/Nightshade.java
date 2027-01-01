@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -132,6 +133,8 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 	private final ServerBossEvent bar = Game.bossBar(this, BossEvent.BossBarColor.PURPLE);
 	private BlockPos home = BlockPos.ZERO;
 	private int homeYaw;
+	/** How far in front of her there is anything to light. */
+	private int cables = CABLES;
 	/** Whether this is her club, rather than somebody's front door. */
 	private boolean isHost = true;
 	private int since;
@@ -270,9 +273,10 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 	}
 
 	/** Where she stands when nobody wants anything from her. */
-	public void moveIn(BlockPos pos, float yaw) {
+	public void moveIn(BlockPos pos, float yaw, int cables) {
 		this.home = pos;
 		this.homeYaw = Math.round(yaw);
+		this.cables = Math.max(CABLES, cables);
 	}
 
 	private void goHome() {
@@ -321,7 +325,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 	protected void live(ServerLevel level) {
 		this.since++;
 		if (this.home.equals(BlockPos.ZERO)) {
-			this.moveIn(this.blockPosition(), this.getYRot());
+			this.moveIn(this.blockPosition(), this.getYRot(), 0);
 		}
 		this.kick(level);
 		if (this.isSiding()) {
@@ -353,18 +357,22 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 				}
 			}
 		}
-		if (this.sweeps > CABLES) {
+		if (this.sweeps > this.cables) {
 			if (++this.dark > 600) {
 				this.dark = 0;
 				this.sweeps = -CABLES;
 			}
 			return;
 		}
+		// Whatever is further away than that is the way out, and goes up.
+		boolean isOutside = this.sweeps > CABLES;
+		Direction ahead = Direction.fromYRot(this.homeYaw);
+		Direction aside = ahead.getClockWise();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		for (int z = -CABLES; z <= CABLES; z++) {
-			pos.set(this.home.getX() + this.sweeps, this.home.getY(), this.home.getZ() + z);
+		for (int side = isOutside ? -15 : -CABLES; side <= (isOutside ? 15 : CABLES); side++) {
+			pos.set(this.home.getX() + ahead.getStepX() * this.sweeps + aside.getStepX() * side, this.home.getY(), this.home.getZ() + ahead.getStepZ() * this.sweeps + aside.getStepZ() * side);
 			if (level.isLoaded(pos)) {
-				for (int y = -4; y <= 9; y++) {
+				for (int y = -4; y <= (isOutside ? 21 : 9); y++) {
 					Neon.turn(level, pos.setY(this.home.getY() + y), this.isOpen());
 				}
 			}
@@ -411,7 +419,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 			return;
 		}
 		if (!this.isHost) {
-			this.moveIn(this.blockPosition(), this.getYRot());
+			this.moveIn(this.blockPosition(), this.getYRot(), 0);
 		}
 		this.entityData.set(OPEN, true);
 		this.entityData.set(SPLIT, false);
@@ -1069,7 +1077,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 			one.isHost = false;
 			one.friend = by.getUUID().toString();
 			one.left = NIGHT;
-			one.moveIn(by.blockPosition(), by.getYRot());
+			one.moveIn(by.blockPosition(), by.getYRot(), 0);
 			one.entityData.set(SPLIT, true);
 			one.begin(Doing.SIDING);
 		});
@@ -1292,7 +1300,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 			Nightshade her = Game.settle(level, Content.NIGHTSHADE, spot, yaw, one -> {
 				one.isHost = false;
 				one.friend = on.getUUID().toString();
-				one.moveIn(spot, yaw);
+				one.moveIn(spot, yaw, 0);
 				one.begin(Doing.VISITING);
 			});
 			if (her != null) {
@@ -1336,7 +1344,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 	/** For the turntable: a club has opened, and there she is. */
 	public static void open(ServerLevel level, BlockPos pos, ServerPlayer by) {
 		float yaw = (float) (Mth.atan2(by.getZ() - pos.getZ() - 0.5, by.getX() - pos.getX() - 0.5) * Mth.RAD_TO_DEG) - 90;
-		Nightshade her = Game.settle(level, Content.NIGHTSHADE, pos, yaw, one -> one.moveIn(pos, yaw));
+		Nightshade her = Game.settle(level, Content.NIGHTSHADE, pos, yaw, one -> one.moveIn(pos, yaw, 0));
 		if (her != null) {
 			her.puff(level);
 			her.rouse(level);
@@ -1417,6 +1425,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 		notes.put("HomeY", this.home.getY());
 		notes.put("HomeZ", this.home.getZ());
 		notes.put("HomeYaw", this.homeYaw);
+		notes.put("Cables", this.cables);
 		notes.put("Friend", this.friend);
 		notes.put("Left", this.left);
 		notes.put("Asked", this.hasAsked);
@@ -1426,6 +1435,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 	protected void read(Notes notes) {
 		this.home = new BlockPos(notes.get("HomeX", 0), notes.get("HomeY", 0), notes.get("HomeZ", 0));
 		this.homeYaw = notes.get("HomeYaw", 0);
+		this.cables = Math.max(CABLES, notes.get("Cables", CABLES));
 		this.isHost = notes.get("Host", true);
 		this.round = Math.max(1, Math.min(3, notes.get("Round", 1)));
 		this.friend = notes.get("Friend", "");

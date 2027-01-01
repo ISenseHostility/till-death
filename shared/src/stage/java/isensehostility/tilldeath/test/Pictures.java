@@ -4,6 +4,7 @@ import isensehostility.tilldeath.Content;
 import isensehostility.tilldeath.Song;
 import isensehostility.tilldeath.block.FlowerStall;
 import isensehostility.tilldeath.creature.Florist;
+import isensehostility.tilldeath.creature.Nightshade;
 import isensehostility.tilldeath.creature.Widow;
 import isensehostility.tilldeath.land.Frame;
 import java.util.List;
@@ -51,6 +52,12 @@ final class Pictures {
 		}
 		if (which.equals("things")) {
 			return;
+		}
+		if (all || which.startsWith("club")) {
+			this.club(which);
+			if (!all) {
+				return;
+			}
 		}
 		if (all || which.startsWith("garden")) {
 			this.garden(which);
@@ -251,6 +258,86 @@ final class Pictures {
 		this.shoot(name + "table", this.in(1.6, 3, 37.5), this.in(-0.3, 1.5, 40));
 		this.shoot(name + "herself", this.in(1.2, 2.9, 20.8), this.in(3.2, 2, 24.2));
 		this.florist();
+	}
+
+	/** Everything that belongs to Nightshade. "club-1", "club-2" and so on go to another club each. */
+	private void club(String which) {
+		int number = which.contains("-") && which.substring(which.indexOf('-') + 1).matches("\\d+") ? Integer.parseInt(which.substring(which.indexOf('-') + 1)) : 0;
+		this.church = this.test.club(9, new BlockPos(300 + number * 2600, 64, 300 - number * 1700));
+		if (this.church == null) {
+			return;
+		}
+		String name = "club" + (number > 0 ? number : "") + "-";
+		this.shoot(name + "front", this.in(-3, 21, -11), this.in(0, 19.5, 2));
+		this.shoot(name + "corner", this.in(-11, 24, -8), this.in(0, 19, 6));
+		this.shoot(name + "top", this.in(0, 52, 4), this.in(0, 17, 5));
+		this.test.command("time set 18000");
+		this.test.go(this.in(0, 6, 41));
+		this.test.stage.waitTicks(60);
+		this.shoot(name + "night", this.in(-2, 20.5, -9), this.in(0, 19, 4));
+		this.shoot(name + "stairs", this.in(0, 19, 3), this.in(0, 8, 16));
+		this.shoot(name + "lobby", this.in(0, 3.5, 20.5), this.in(-0.5, 2, 28));
+		this.shoot(name + "hall", this.in(0, 3.2, 29.5), this.in(0, 3.5, 52));
+		if (number > 0) {
+			this.test.command("time set 3000");
+			return;
+		}
+		this.shoot(name + "hall-corner", this.in(-12, 7, 30), this.in(3, 1, 48));
+		this.shoot(name + "hall-back", this.in(3, 5, 52), this.in(-1, 3, 29));
+		this.shoot(name + "floor", this.in(6, 8, 33), this.in(-1, 0, 43));
+		this.shoot(name + "bar", this.in(-5, 3, 44), this.in(-12, 2, 39));
+		this.shoot(name + "booths", this.in(6.5, 3, 37), this.in(12.5, 1.8, 42));
+		this.shoot(name + "stage", this.in(0, 3.2, 46), this.in(0, 4, 56));
+		this.shoot(name + "office", this.in(10.3, 4.2, 56.5), this.in(13.5, 2, 53));
+		this.shoot(name + "herself", this.in(1.3, 3.6, 51.2), this.in(0, 3.1, 55));
+		this.shoot(name + "decks", this.in(-2.6, 4.6, 53.4), this.in(0, 3, 54.8));
+		this.nightshade();
+		this.test.command("time set 3000");
+		this.test.go(this.in(0, 6, 41));
+		this.test.stage.waitTicks(60);
+		this.shoot(name + "closed", this.in(0, 3.2, 29.5), this.in(0, 3.5, 52));
+	}
+
+	private void duel(Nightshade.Doing doing, boolean isSplit) {
+		this.test.ask(level -> {
+			level.getEntitiesOfClass(Nightshade.class, DeathTest.player(level).getBoundingBox().inflate(60)).forEach(one -> {
+				Duel.set(one, "SPLIT", isSplit);
+				DeathTest.call(one, "begin", doing);
+			});
+			return null;
+		});
+	}
+
+	private void moment(String name, Nightshade.Doing doing, boolean isSplit, int ticks, Vec3 from, Vec3 stands) {
+		this.duel(Nightshade.Doing.CIRCLING, isSplit);
+		this.test.go(from.add(0, -1.62, 0));
+		this.test.lookAt(stands.add(0, 1.2, 0));
+		this.test.stage.waitTicks(12);
+		this.duel(doing, isSplit);
+		this.test.stage.waitTicks(ticks);
+		this.test.stage.takeScreenshot(name, this.width, this.height);
+	}
+
+	private void nightshade() {
+		Vec3 stands = this.in(0, 1, 42);
+		Vec3 eye = this.in(0.7, 2.7, 38.6);
+		this.test.go(this.in(0, 5, 39));
+		this.clear();
+		this.summon("nightshade", stands, eye, "Open:1b");
+		this.duel(Nightshade.Doing.CIRCLING, false);
+		this.shoot("nightshade", eye, stands.add(0, 1.25, 0));
+		this.shoot("nightshade-face", this.in(0.35, 3, 40.3), stands.add(0, 1.9, 0));
+		this.shoot("nightshade-side", this.in(-3.1, 2.6, 41.4), stands.add(0, 1.2, 0));
+		this.shoot("nightshade-behind", this.in(-1.3, 3.1, 44.9), stands.add(0, 1.2, 0));
+		this.moment("nightshade-rising", Nightshade.Doing.RISING, false, 30, eye, stands);
+		this.moment("nightshade-drawing", Nightshade.Doing.SLASHING, false, 20, eye, stands);
+		this.moment("nightshade-slashing", Nightshade.Doing.SLASHING, false, 25, eye, stands);
+		this.moment("nightshade-sickles", Nightshade.Doing.CIRCLING, true, 20, eye, stands);
+		this.moment("nightshade-flurry", Nightshade.Doing.FLURRYING, true, 30, eye, stands);
+		this.moment("nightshade-leaping", Nightshade.Doing.STOMPING, true, 14, this.in(2.4, 2.4, 38.6), stands);
+		this.moment("nightshade-reeling", Nightshade.Doing.REELING, false, 20, eye, stands);
+		this.moment("nightshade-calm", Nightshade.Doing.VISITING, false, 30, eye, stands);
+		this.clear();
 	}
 
 	/** Those that are on the front page. */
@@ -503,7 +590,7 @@ final class Pictures {
 			this.test.stage.takeScreenshot("items");
 		}
 		this.test.stage.setScreen(() -> null);
-		for (Item item : List.of(Content.SCYTHE, Content.PARASOL, Content.SHEARS, Content.ROSE_CROWN)) {
+		for (Item item : List.of(Content.SCYTHE, Content.PARASOL, Content.SHEARS, Content.ROSE_CROWN, Content.SICKLE, Content.PLATFORM_BOOTS)) {
 			this.test.hold(new ItemStack(item));
 			this.test.stage.waitTicks(12);
 			this.test.stage.takeScreenshot("held-" + BuiltInRegistries.ITEM.getKey(item).getPath());

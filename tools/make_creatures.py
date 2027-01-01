@@ -1049,10 +1049,10 @@ def nightshade():
         "llllllll",
         "llllllll",
         "sssllsss",
-        "KKEssEKK",
-        "sWCssCWs",
         "EKKssKKE",
-        "sEsMMsEs",
+        "KWCssCWK",
+        "sEEssEEs",
+        "ssEMMsEs",
         "dssmmssd",
     ]
     colors = {

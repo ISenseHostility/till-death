@@ -80,6 +80,13 @@ final class Checks {
 		}
 		if (all || part.equals("way")) {
 			new Garden(this.test).way();
+			new Duel(this.test).way();
+		}
+		if (all || part.equals("club")) {
+			new Duel(this.test).visit();
+		}
+		if (all || part.equals("rival")) {
+			new Duel(this.test).home();
 		}
 	}
 
@@ -105,7 +112,7 @@ final class Checks {
 			Props.blocks().forEach(block -> all.add(block.getDescriptionId()));
 			Props.creatures().forEach(type -> all.add(type.getDescriptionId()));
 			Props.titles(level.getServer()).forEach(title -> all.add(key(title)));
-			for (Item item : List.of(Content.SCYTHE, Content.PARASOL, Content.WIDOWS_RING, Content.WEDDING_BAND, Content.INVITATION, Content.SHEARS, Content.ROSE_CROWN, Content.COMPLAINT)) {
+			for (Item item : List.of(Content.SCYTHE, Content.PARASOL, Content.WIDOWS_RING, Content.WEDDING_BAND, Content.INVITATION, Content.SHEARS, Content.ROSE_CROWN, Content.COMPLAINT, Content.SICKLE, Content.PLATFORM_BOOTS, Content.PHONE_NUMBER, Content.FLYER)) {
 				all.add(item.getDescriptionId() + ".about");
 			}
 			for (Song song : Song.values()) {
@@ -122,9 +129,13 @@ final class Checks {
 			for (String one : List.of("nowhere", "here", "way")) {
 				all.add("item.tilldeath.funeral_invitation." + one);
 				all.add("item.tilldeath.letter_of_complaint." + one);
+				all.add("item.tilldeath.club_flyer." + one);
 			}
 			for (String one : List.of("taken", "empty", "bare")) {
 				all.add("block.tilldeath.potting_table." + one);
+			}
+			for (String one : List.of("taken", "bare", "early")) {
+				all.add("block.tilldeath.turntable." + one);
 			}
 			for (String one : List.of("label", "cut")) {
 				all.add("block.tilldeath.prize_rose." + one);
