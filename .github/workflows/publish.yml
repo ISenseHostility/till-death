@@ -77,14 +77,28 @@ jobs:
             21
             25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Forge's server has bad hours, in which it answers one request and drops the next. What has arrived stays on
+      # the machine, so another try only needs the rest. Any failure that is not a download ends the build at once.
       - name: Build the jars
+        shell: bash
         env:
           MINECRAFT: ${{ inputs.minecraft }}
           LOADER: ${{ inputs.loader }}
         run: |
           targets=$(python3 tools/publish_curseforge.py targets --minecraft "$MINECRAFT" --loader "$LOADER")
           echo "Building $targets"
-          ./gradlew release "-Ptargets=$targets"
+          log="$RUNNER_TEMP/build.log"
+          for try in 1 2 3 4 5 6 7 8 9 10; do
+            if ./gradlew release "-Ptargets=$targets" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -qE 'timed out|Returned (404|429|5[0-9][0-9]): http|Could not (GET|HEAD) |Connection reset' "$log"; then
+              exit 1
+            fi
+            echo "::warning::Try $try: a download failed. The next try follows in a minute."
+            sleep 60
+          done
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: till-death
