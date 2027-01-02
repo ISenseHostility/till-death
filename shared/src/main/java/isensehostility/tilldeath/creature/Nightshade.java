@@ -1111,7 +1111,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 				continue;
 			}
 			if (one.tickCount % 20 < 2) {
-				Game.stay(here, one);
+				Game.stay(here, one.blockPosition());
 			}
 			if (!friend.isAlive() || friend.isSpectator()) {
 				continue;
@@ -1120,7 +1120,7 @@ public class Nightshade extends Beast implements Motion.Maker, Musician {
 			double far = there == here ? one.distanceToSqr(friend) : Double.MAX_VALUE;
 			if (far > 24 * 24 && (there != here || friend.onGround() || far > 48 * 48)) {
 				Vec3 spot = Organist.beside(one, there, friend);
-				Game.stay(there, friend);
+				Game.stay(there, friend.blockPosition());
 				one.getNavigation().stop();
 				one.begin(Doing.SIDING);
 				if (there == here) {

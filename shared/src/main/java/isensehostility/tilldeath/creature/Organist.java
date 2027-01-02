@@ -63,8 +63,8 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 	public static final int WON_OVER = 3;
 	private static final int DAY = 1200;
 	private static final double CHURCH = 40;
-	/** Those who are walking after somebody right now. */
-	private static final Set<Organist> FOLLOWERS = new LinkedHashSet<>();
+	/** Those who are married, as far as the world has them at hand. */
+	private static final Set<Organist> WIVES = new LinkedHashSet<>();
 
 	// How she came to be here
 	private BlockPos seat = BlockPos.ZERO;
@@ -419,6 +419,10 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 		ServerPlayer beloved = this.beloved(level.getServer());
 		if (beloved == null || beloved.level() != level) {
 			this.getNavigation().stop();
+			if (beloved == null) {
+				// Nobody else takes her for a ride.
+				this.stopRiding();
+			}
 			return;
 		}
 		this.getLookControl().setLookAt(beloved, 20, 20);
@@ -458,39 +462,75 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 
 	/** Called once a tick, for all worlds. Those who follow somebody are not left behind, wherever that may be. */
 	public static void keepUp(MinecraftServer server) {
-		for (Organist one : List.copyOf(FOLLOWERS)) {
-			if (one.isRemoved() || !one.isFollowing || one.isBound || !(one.level() instanceof ServerLevel here) || here.getServer() != server) {
-				FOLLOWERS.remove(one);
+		for (Organist one : List.copyOf(WIVES)) {
+			if (one.isRemoved() || !one.isWed() || !(one.level() instanceof ServerLevel here) || here.getServer() != server) {
+				WIVES.remove(one);
+				Register.leaves(server, one);
 				continue;
 			}
-			ServerPlayer beloved = one.beloved(server);
-			if (beloved == null) {
-				continue;
+			if (one.tickCount % 20 == 0) {
+				Register.note(server, one);
 			}
-			if (one.tickCount % 20 < 2 || !beloved.isAlive() || beloved.isSpectator()) {
-				// Whoever leaves takes along what keeps this place loaded, at times before anyone has looked after her here. So
-				// she keeps it loaded herself.
-				Game.stay(here, one);
-			}
-			if (!beloved.isAlive() || beloved.isSpectator()) {
-				// Dead, watching the credits, or a ghost: she waits.
-				continue;
-			}
-			ServerLevel there = (ServerLevel) beloved.level();
-			boolean isElsewhere = there != here;
-			if (isElsewhere || one.distanceToSqr(beloved) > 20 * 20 && (beloved.onGround() || one.distanceToSqr(beloved) > 48 * 48)) {
-				Vec3 spot = beside(one, there, beloved);
-				// They may be gone again before she has looked after her new place herself.
-				Game.stay(there, beloved);
-				one.getNavigation().stop();
-				one.stopRiding();
-				if (isElsewhere) {
-					Game.carry(one, there, spot);
-				} else {
-					one.teleportTo(spot.x, spot.y, spot.z);
-				}
+			if (one.isFollowing && !one.isBound) {
+				one.keepUp(server, here);
 			}
 		}
+		if (server.getTickCount() % 20 == 0) {
+			Register.fetch(server, WIVES);
+		}
+	}
+
+	private void keepUp(MinecraftServer server, ServerLevel here) {
+		ServerPlayer beloved = this.beloved(server);
+		if (beloved == null) {
+			return;
+		}
+		if (this.tickCount % 20 < 2 || !beloved.isAlive() || beloved.isSpectator()) {
+			// Whoever leaves takes along what keeps this place loaded, at times before anyone has looked after her here. So she
+			// keeps it loaded herself.
+			Game.stay(here, this.blockPosition());
+		}
+		if (!beloved.isAlive() || beloved.isSpectator()) {
+			// Dead, watching the credits, or a ghost: she waits.
+			return;
+		}
+		ServerLevel there = (ServerLevel) beloved.level();
+		boolean isElsewhere = there != here;
+		if (isElsewhere || this.distanceToSqr(beloved) > 20 * 20 && (beloved.onGround() || this.distanceToSqr(beloved) > 48 * 48)) {
+			Vec3 spot = beside(this, there, beloved);
+			// They may be gone again before she has looked after her new place herself.
+			Game.stay(there, beloved.blockPosition());
+			this.getNavigation().stop();
+			this.stopRiding();
+			if (isElsewhere) {
+				Game.carry(this, there, spot);
+			} else {
+				this.teleportTo(spot.x, spot.y, spot.z);
+			}
+		}
+	}
+
+	String spouse() {
+		return this.spouse;
+	}
+
+	boolean isFollowing() {
+		return this.isFollowing;
+	}
+
+	/** Her band has been rubbed, wherever she was told to wait. */
+	void called(ServerPlayer by) {
+		if (this.isFollowing) {
+			this.say(by, "here", 0);
+		} else if (!this.isBound) {
+			this.setFollowing(true);
+			this.say(by, "called", 2);
+		}
+	}
+
+	/** Whoever wears the band asks for her. */
+	public static void call(ServerPlayer player) {
+		Register.call(player, WIVES);
 	}
 
 	/** Somewhere next to somebody, if there is room. */
@@ -610,9 +650,7 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 		if (following) {
 			this.standUp();
 			this.sing(Song.SILENCE);
-			FOLLOWERS.add(this);
 		} else {
-			FOLLOWERS.remove(this);
 			this.getNavigation().stop();
 			this.seat = this.blockPosition();
 		}
@@ -656,6 +694,9 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 		this.spouse = player.getUUID().toString();
 		this.entityData.set(WED, true);
 		this.wedding = 800;
+		// From now on, and not only once the music is over: nobody leaves her behind at her own wedding.
+		this.isFollowing = true;
+		WIVES.add(this);
 		this.nextPresent = (int) (level.getGameTime() / 20) + DAY;
 		this.sing(Song.WEDDING);
 		Game.hand(player, new ItemStack(Content.WEDDING_BAND));
@@ -715,6 +756,12 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 	}
 
 	// ---- What is done to her
+
+	/** Only whoever she is with may take her somewhere. Waiting at home, she would never find the way back from wherever a portal leads. */
+	@Override
+	protected boolean isRooted() {
+		return this.level() instanceof ServerLevel level && (!this.isFollowing || this.beloved(level.getServer()) == null);
+	}
 
 	@Override
 	protected boolean struck(ServerLevel level, DamageSource source, float damage) {
@@ -793,12 +840,12 @@ public class Organist extends Beast implements Motion.Maker, Musician {
 		Arrays.stream(notes.get("Presents", "").split(" ")).map(one -> one.split("=", 2)).filter(one -> one.length == 2).forEach(one -> this.presents.computeIfAbsent(one[0], who -> new LinkedHashSet<>()).add(one[1]));
 		this.spouse = notes.get("Spouse", "");
 		this.entityData.set(WED, !this.spouse.isEmpty());
-		this.isFollowing = notes.get("Following", false);
 		this.nextPresent = notes.get("NextPresent", 0);
 		this.favourite = Song.of(notes.get("Favourite", Song.VESPER.ordinal()));
 		this.wedding = notes.get("Wedding", 0);
-		if (this.isFollowing && !this.level().isClientSide()) {
-			FOLLOWERS.add(this);
+		this.isFollowing = notes.get("Following", false) || this.wedding > 0;
+		if (this.isWed() && !this.level().isClientSide()) {
+			WIVES.add(this);
 		}
 	}
 

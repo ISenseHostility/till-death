@@ -10,7 +10,7 @@ And under the dark forest, the last one is waiting for you to ask her to dance.
 
 [![Build](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/ISenseHostility/till-death/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8a57d8?labelColor=1a0f2e)](LICENSE)
-[![Version 1.2.0](https://img.shields.io/badge/version-1.2.0-ea4b7c?labelColor=1a0f2e)](CHANGELOG.md)
+[![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-ea4b7c?labelColor=1a0f2e)](CHANGELOG.md)
 ![Client and server](https://img.shields.io/badge/needed_on-client_%26_server-a35384?labelColor=1a0f2e)
 
 ![Minecraft 26.x LTS](https://img.shields.io/badge/Minecraft-26.x_LTS-634867?labelColor=1a0f2e)
@@ -125,6 +125,7 @@ Once the Widow is dead, the Organist gets up from the bench. What happens next i
 - **Then the ring.** The Widow leaves one behind. Offer it too early and she will say so.
 - **The wedding.** For once the music is for her. You get a **Wedding Band**, and she swaps her hat for a veil.
 - **She comes along.** Through portals, across oceans, and back to you if you die. Sneak and use her, and she waits where she is.
+- **She comes when you call.** Use the Wedding Band, and she is on her way from wherever you asked her to wait, even from another world.
 - **She thinks of you.** Once a Minecraft day she has a little something for you, if you are around.
 - **She plays for you.** Put an organ near her at home and ask her to stay. She sits down and plays, and everybody close by feels better for it. Use the organ to turn the page for her.
 
@@ -133,7 +134,7 @@ Nothing can hurt her, so you do not have to look after her in a fight. She takes
 <h3 align="center"><img src="branding/headings/things.gif" alt="Things to find"></h3>
 
 - **Widow's Scythe.** As good as netherite. Heals you a little with every hit, and carries you off in a cloud of bats when you use it.
-- **Wedding Band.** Carry it, and death has to ask twice. It brings you back from a blow that would have killed you, and then needs 20 minutes on you to recover. It does not help against the void.
+- **Wedding Band.** Carry it, and death has to ask twice. It brings you back from a blow that would have killed you, and then needs 20 minutes on you to recover. It does not help against the void. Use it to call the Organist.
 - **Lace Parasol.** Hold it while you fall, and you come down slowly. Sneak to drop faster.
 - **Funeral Invitation.** Read it in the End, and it tells you how far away the nearest cathedral is, and in which direction. Laid on the altar, it calls the Widow back for another fight.
 - **Six records**, one for each song, with Vesper and the Wedding March. All of the music was written for this mod.
@@ -392,6 +393,9 @@ Her too. Put a potting table down, with prize roses not too far from it, and use
 
 **She has stopped following me.**
 Sneak and use her again: that switches between coming along and waiting.
+
+**I cannot remember where I asked her to wait.**
+Use the Wedding Band, and she comes to you. If you got married before version 1.2.0, she has to have seen you once since then.
 
 **Do I need it on both sides?**
 Yes, on the server and on every client.

@@ -122,7 +122,7 @@ final class Checks {
 			}
 			Song.BATTLE.forEach(song -> all.add("song.tilldeath." + song.id() + ".fight"));
 			Song.HOME.forEach(song -> all.add("song.tilldeath." + song.id() + ".home"));
-			all.addAll(List.of("song.tilldeath.playing", "song.tilldeath.choked", "itemGroup.tilldeath", "item.tilldeath.wedding_band.holds"));
+			all.addAll(List.of("song.tilldeath.playing", "song.tilldeath.choked", "itemGroup.tilldeath", "item.tilldeath.wedding_band.holds", "item.tilldeath.wedding_band.silent"));
 			for (String one : List.of("taken", "empty", "silent")) {
 				all.add("block.tilldeath.mourning_altar." + one);
 			}
@@ -160,11 +160,11 @@ final class Checks {
 				all.add("entity.tilldeath.widow.rises." + i);
 			}
 			for (String one : List.of(
-				"free", "page", "fighting", "bound", "follows", "stays", "again", "too_soon", "already", "yes", "afterwards", "hurt", "rain", "nether", "end", "sun", "hit", "present_1", "present_2", "present_3"
+				"free", "page", "fighting", "bound", "follows", "stays", "here", "again", "too_soon", "already", "yes", "afterwards", "hurt", "rain", "nether", "end", "sun", "hit", "present_1", "present_2", "present_3"
 			)) {
 				all.add("entity.tilldeath.organist." + one);
 			}
-			Map.of("taken", 2, "talk", 6, "spoiled", 3, "present", 3, "house", 5, "love", 9).forEach((what, count) -> {
+			Map.of("taken", 2, "called", 2, "talk", 6, "spoiled", 3, "present", 3, "house", 5, "love", 9).forEach((what, count) -> {
 				for (int i = 0; i < count; i++) {
 					all.add("entity.tilldeath.organist." + what + "." + i);
 				}
@@ -880,16 +880,23 @@ final class Checks {
 		}
 		check(this.has("courting"), "advancement: courting");
 
+		this.test.hold(new ItemStack(Content.WEDDING_BAND));
+		String said = this.test.heard(this::use);
+		check(said.startsWith("Nobody answers"), "nobody comes to somebody who is not married: %s", said);
+		this.lay("overworld", 895, 495, "deepslate_tiles");
 		this.offer(new ItemStack(Content.WIDOWS_RING));
 		check(this.of(Organist.class, Organist::isWed, false) && this.test.askPlayer(player -> this.one((ServerLevel) player.level(), Organist.class).isWedTo(player)), "she says yes");
 		check(this.of(Organist.class, one -> one.song() == Song.WEDDING, false), "there is music");
 		check(this.carried(Content.WIDOWS_RING) == 0 && this.carried(Content.WEDDING_BAND) == 1, "one ring for another");
 		check(this.has("married"), "advancement: married");
+		this.hurry();
 		int waited = this.untilShe(one -> one.song() == Song.SILENCE, 900);
 		check(waited >= 0 && this.isFollowing(), "after %d ticks the wedding is over, and she comes along", waited);
 
 		this.following();
 		this.cart();
+		this.waits();
+		this.called();
 		this.left();
 		this.home();
 		this.band();
@@ -1006,16 +1013,132 @@ final class Checks {
 			this.test.go(this.heart);
 			this.test.waitUntil(level -> this.apart() < 8, 200);
 		}
-		int[] everywhere = this.test.game.computeOnServer(server -> {
+		check(this.everywhere() == 1, "there is still only one of her: %d", this.everywhere());
+	}
+
+	/** The player cannot even wait until the music is over. */
+	private void hurry() {
+		this.stage = new Vec3(900.5, 200, 500.5);
+		this.test.go(this.stage);
+		int waited = this.test.waitUntil(level -> this.apart() < 8, 200);
+		check(waited >= 0 && this.of(Organist.class, one -> one.song() == Song.WEDDING, false), "she leaves her own wedding with the player, after %d ticks, and the music comes along", waited);
+		this.stage = this.heart;
+		this.test.go(this.heart);
+		check(this.test.waitUntil(level -> this.apart() < 8, 200) >= 0, "and comes back to it");
+	}
+
+	/** Whether she gets into the cart that stands around, if nobody makes her. */
+	private boolean boards() {
+		// Nobody gets in again right after they got out.
+		this.test.stage.waitTicks(70);
+		return this.test.ask(level -> {
+			Organist organist = this.one(level, Organist.class);
+			Entity cart = level.getEntitiesOfClass(Entity.class, new AABB(this.heart, this.heart).inflate(40), one -> BuiltInRegistries.ENTITY_TYPE.getKey(one.getType()).getPath().equals("minecart")).get(0);
+			boolean rides = organist.startRiding(cart);
+			organist.stopRiding();
+			return rides;
+		});
+	}
+
+	/** While she waits, nothing takes her away, and nobody does. */
+	private void waits() {
+		this.stand(0, 0);
+		this.test.waitUntil(level -> this.apart() < 5, 200);
+		check(this.boards(), "with the player she would get into a cart");
+		this.sneakClick();
+		check(!this.boards(), "while she waits for them, she does not");
+
+		BlockPos other = this.spot(12, 0, 12);
+		Mob husk = this.test.ask(level -> {
+			Mob mob = Props.husk(level);
+			Props.put(mob, Vec3.atBottomCenterOf(other));
+			mob.setPersistenceRequired();
+			level.addFreshEntity(mob);
+			mob.removeFreeWill();
+			level.setBlockAndUpdate(other, Blocks.END_PORTAL.defaultBlockState());
+			level.setBlockAndUpdate(this.one(level, Organist.class).blockPosition(), Blocks.END_PORTAL.defaultBlockState());
+			return mob;
+		});
+		int waited = this.test.waitUntil(level -> husk.isRemoved() || husk.level() != level, 200);
+		this.test.stage.waitTicks(20);
+		check(waited >= 0 && this.of(Organist.class, one -> true, false), "nor does she go through a door that takes others after %d ticks", waited);
+		this.test.command("fill %d %d %d %d %d %d minecraft:air replace minecraft:end_portal", this.spot(-15, 0, 0).getX(), FLOOR, this.spot(0, 0, -15).getZ(), this.spot(15, 0, 0).getX(), FLOOR, this.spot(0, 0, 15).getZ());
+
+		// Her player is not there, but somebody else is.
+		this.stand(0, 0);
+		this.sneakClick();
+		String spouse = this.test.ask(level -> {
+			Organist one = this.one(level, Organist.class);
+			String whose = (String) DeathTest.peek(one, "spouse");
+			DeathTest.poke(one, "spouse", "00000000-0000-0001-0000-000000000001");
+			return whose;
+		});
+		check(this.isFollowing() && !this.boards(), "nobody else takes her for a ride");
+		this.test.ask(level -> {
+			DeathTest.poke(this.one(level, Organist.class), "spouse", spouse);
+			return null;
+		});
+	}
+
+	/** How many of her there are, in all worlds together. */
+	private int everywhere() {
+		return this.test.game.computeOnServer(server -> {
 			int count = 0;
 			for (ServerLevel level : server.getAllLevels()) {
 				for (Entity entity : level.getAllEntities()) {
 					count += entity instanceof Organist && entity.isAlive() ? 1 : 0;
 				}
 			}
-			return new int[] {count};
+			return count;
 		});
-		check(everywhere[0] == 1, "there is still only one of her: %d", everywhere[0]);
+	}
+
+	/** Leaves her in a place that the world puts away, and goes to another world. */
+	private void forsake(Vec3 end) {
+		Organist before = this.of(Organist.class, one -> one, null);
+		this.test.command("gamemode spectator @a");
+		this.stage = end;
+		this.test.goTo(true, end);
+		this.abandon(before, end);
+		check(this.everywhere() == 0, "and is nowhere at hand");
+	}
+
+	/** Where she is, the world does not know by itself. The band does. */
+	private void called() {
+		Vec3 end = new Vec3(2000.5, 200, 0.5);
+		this.test.waitUntil(level -> this.apart() < 5, 200);
+		this.sneakClick();
+		check(!this.isFollowing(), "she waits");
+		this.test.stage.waitTicks(25);
+		this.forsake(end);
+		this.test.command("gamemode survival @a");
+		this.test.hold(new ItemStack(Content.WEDDING_BAND));
+		this.use();
+		int waited = this.test.waitUntil(level -> this.apart() < 8, 1000);
+		check(waited >= 0 && this.isFollowing(), "called with the band, she comes from another world in %d ticks", waited);
+		check(this.test.askPlayer(player -> {
+			Organist organist = this.one((ServerLevel) player.level(), Organist.class);
+			return organist != null && organist.isWedTo(player) && organist.fondness() == Organist.WON_OVER;
+		}) && this.everywhere() == 1, "she is the same as ever, and there is one of her: %d", this.everywhere());
+		this.test.stage.waitTicks(70);
+		String said = this.test.heard(this::use);
+		check(said.contains("with you already"), "called once more, she says: %s", said);
+
+		// And if the world should ever lose sight of her while she follows, nobody has to call.
+		this.test.command("gamemode spectator @a");
+		this.test.stage.waitTicks(25);
+		this.test.ask(level -> {
+			((Set<?>) DeathTest.peek(this.one(level, Organist.class), "WIVES")).clear();
+			return null;
+		});
+		Organist before = this.of(Organist.class, one -> one, null);
+		this.stage = this.heart;
+		this.test.goTo(false, this.heart.add(0, 1, 0));
+		this.abandon(before, this.heart.add(0, 1, 0));
+		this.test.command("gamemode survival @a");
+		this.stand(0, 0);
+		waited = this.test.waitUntil(level -> this.apart() < 8, 1000);
+		check(waited >= 0 && this.everywhere() == 1, "lost on the way, she is looked for and there in %d ticks", waited);
 	}
 
 	/** She sits in something, and the player goes. */

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0
+## 1.3.0
 
 **Nightshade.** For the same versions and loaders as before. Her club is under dark forests nobody has visited yet, so there is no need for a new world.
 
@@ -10,6 +10,15 @@
 - **Things to win, find and make.** Nightshade's Sickles, Platform Boots, club flyers, dance floor tiles, neon tubes and signs, velvet curtains, speakers and turntables.
 - **Music.** Two new pieces of darkwave, in the world and on records.
 - Seven more advancements, and all of it in English, German and Dutch.
+
+## 1.2.0
+
+**She comes when you call.** For the same versions and loaders as before.
+
+- **Call her with the Wedding Band.** Use it, and the Organist you married comes to you from wherever you asked her to wait, even from another world. If you were married before this update, visit her once first, so that the band knows where she is.
+- Fixed: if you left during the forty seconds of your own wedding, the Organist stayed behind.
+- Fixed: while she waited for you, the Organist could wander through a portal or be taken away in somebody's boat or minecart. Now only you can take her anywhere.
+- If the world ever loses sight of her while she follows you, she is now looked for where she was last, and comes back by herself.
 
 ## 1.1.0
 

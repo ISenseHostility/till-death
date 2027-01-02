@@ -2,6 +2,7 @@ package isensehostility.tilldeath.item;
 
 import isensehostility.tilldeath.Content;
 import isensehostility.tilldeath.Noises;
+import isensehostility.tilldeath.creature.Organist;
 import isensehostility.tilldeath.platform.Gadget;
 import isensehostility.tilldeath.platform.Game;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,12 +10,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
-/** Till death. Death has to ask twice, though, and may only do so every so often. */
+/** Till death. Death has to ask twice, though, and may only do so every so often. Used, it calls whoever wears the other one. */
 public class WeddingBand extends Gadget {
 	/** In seconds. How far along it is shows as its durability. */
 	public static final int RESTS = 1200;
@@ -28,6 +32,16 @@ public class WeddingBand extends Gadget {
 		if (stack.getDamageValue() > 0 && level.getGameTime() % 20 == 0) {
 			stack.setDamageValue(stack.getDamageValue() - 1);
 		}
+	}
+
+	@Override
+	protected boolean used(Level level, Player player, ItemStack held, InteractionHand hand) {
+		this.rest(player, held, 60);
+		player.playSound(Noises.CHIME, 1, 0.8F);
+		if (player instanceof ServerPlayer caller) {
+			Organist.call(caller);
+		}
+		return true;
 	}
 
 	@Override
