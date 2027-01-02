@@ -12,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -75,6 +76,21 @@ public final class Game {
 		return level.isBrightOutside();
 	}
 
+	/** What a world is called. */
+	public static String world(Level level) {
+		return level.dimension().identifier().toString();
+	}
+
+	/** The world of that name. Nothing if there is none any more. */
+	public static @Nullable ServerLevel world(MinecraftServer server, String name) {
+		for (ServerLevel level : server.getAllLevels()) {
+			if (world(level).equals(name)) {
+				return level;
+			}
+		}
+		return null;
+	}
+
 	/** Fences, panes and stairs look at their neighbours once those have been built as well. */
 	public static void joinLater(WorldGenLevel level, BlockPos pos) {
 		level.getChunk(pos).markPosForPostProcessing(pos);
@@ -114,9 +130,9 @@ public final class Game {
 		entity.teleportTo(to, spot.x, spot.y, spot.z, Set.of(), entity.getYRot(), 0, false);
 	}
 
-	/** Keeps the place where something stands from being put away for the next 15 seconds. */
-	public static void stay(ServerLevel level, Entity entity) {
-		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(entity.blockPosition()), 2);
+	/** Keeps the place where something is from being put away for the next 15 seconds. */
+	public static void stay(ServerLevel level, BlockPos pos) {
+		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(pos), 2);
 	}
 
 	public static boolean hurt(ServerLevel level, Entity target, DamageSource source, float damage) {

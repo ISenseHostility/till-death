@@ -133,6 +133,7 @@ public final class StageWorld implements AutoCloseable {
 	@Override
 	public void close() {
 		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+		this.finishLand();
 		Thread watch = new Thread(() -> watch(server), "Watch");
 		watch.setDaemon(true);
 		leaving = true;
@@ -140,6 +141,39 @@ public final class StageWorld implements AutoCloseable {
 		this.stage.runOnClient(Rig::leaveWorld);
 		watch.interrupt();
 		up = false;
+	}
+
+	/**
+	 * Since 1.21 the game never stops if it is closed while land is still being made: it goes through what it has to put away
+	 * again and again, and never gets to what that land is waiting for. Nobody's mod can help that, so it is made first.
+	 */
+	private void finishLand() {
+		int waited = 0;
+		while (waited < 6000 && this.computeOnServer(StageWorld::isMakingLand)) {
+			this.stage.waitTick();
+			waited++;
+		}
+		System.out.println("[stage] no land is being made any more after " + waited + " ticks");
+	}
+
+	private static boolean isMakingLand(MinecraftServer server) {
+		try {
+			Field field = ChunkMap.class.getDeclaredField("visibleChunkMap");
+			field.setAccessible(true);
+			for (ServerLevel level : server.getAllLevels()) {
+				for (Object holder : ((Map<?, ?>) field.get(level.getChunkSource().chunkMap)).values()) {
+					if ((int) holder.getClass().getMethod("getGenerationRefCount").invoke(holder) > 0) {
+						return true;
+					}
+				}
+			}
+		} catch (NoSuchMethodException e) {
+			// An older version, which does not have this problem
+			return false;
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+		return false;
 	}
 
 	/** A world that never closes looks like one that takes its time. After a while, this tells what everybody is waiting for, and gives up. */
