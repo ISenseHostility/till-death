@@ -138,10 +138,20 @@ public class DeathTest implements Stage.Script {
 
 	/** Goes somewhere, and waits until the land there has been made. */
 	void go(Vec3 to) {
-		this.command("tp @a %.2f %.2f %.2f", to.x, to.y, to.z);
 		int x = (int) Math.floor(to.x) >> 4;
 		int z = (int) Math.floor(to.z) >> 4;
-		this.stage.waitFor(client -> client.player != null && client.level.dimension().equals(this.dimension()) && client.player.position().distanceTo(to) < 4 && client.level.getChunkSource().hasChunk(x, z), 1800);
+		boolean isThere = false;
+		for (int i = 0; i < 1800 && !isThere; i++) {
+			if (i % 200 == 0) {
+				// Where there is nothing to stand on, a slow arrival is over before anybody has seen it. Then once more.
+				this.command("tp @a %.2f %.2f %.2f", to.x, to.y, to.z);
+			}
+			this.stage.waitTick();
+			isThere = this.stage.computeOnClient(client -> client.player != null && client.level.dimension().equals(this.dimension()) && client.player.position().distanceTo(to) < 4 && client.level.getChunkSource().hasChunk(x, z));
+		}
+		if (!isThere) {
+			throw new AssertionError("Never got to " + to);
+		}
 		this.waitUntil(level -> level.hasChunk(x, z), 1200);
 		this.stage.waitTicks(5);
 	}
