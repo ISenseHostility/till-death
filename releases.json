@@ -46,8 +46,8 @@
   },
   "1.3.0": {
     "status": "publishing",
-    "commit": "1befafa",
-    "runs": [],
+    "commit": "7f598c4",
+    "runs": [53326074730],
     "files": {}
   }
 }
