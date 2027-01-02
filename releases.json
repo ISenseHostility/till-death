@@ -31,8 +31,8 @@
   },
   "1.2.0": {
     "status": "publishing",
-    "commit": "4d70068",
-    "runs": [],
+    "commit": "3a0897d",
+    "runs": [53280236130],
     "files": {}
   }
 }
