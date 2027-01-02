@@ -952,11 +952,17 @@ final class Duel {
 			DeathTest.call(widow, "begin", Widow.Doing.STALKING);
 			return null;
 		});
+		// The Widow feeds on whoever stands around like this, so what counts is what is taken from her, not what she has left.
+		float[] widows = {0, 0};
 		waited = this.test.waitUntil(level -> {
 			this.heal(DeathTest.player(level));
-			return level.getEntitiesOfClass(Widow.class, new AABB(this.stage, this.stage).inflate(40)).stream().anyMatch(widow -> widow.getHealth() < widow.getMaxHealth() - 20);
+			level.getEntitiesOfClass(Widow.class, new AABB(this.stage, this.stage).inflate(40)).forEach(widow -> {
+				widows[1] += Math.max(0, widows[0] - widow.getHealth());
+				widows[0] = widow.getHealth();
+			});
+			return widows[1] > 20;
 		}, 900);
-		check(waited >= 0, "not even the Widow frightens her, after %d ticks: %s", waited, this.test.told.stream().filter(one -> one.contains("Countess")).findFirst().orElse("nothing"));
+		check(waited >= 0, "not even the Widow frightens her, who has lost %.0f after %d ticks: %s", widows[1], waited, this.test.told.stream().filter(one -> one.contains("Countess")).findFirst().orElse("nothing"));
 		this.test.command("kill @e[type=tilldeath:widow]");
 		this.test.command("kill @e[type=minecraft:item]");
 
