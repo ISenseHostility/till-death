@@ -944,7 +944,13 @@ final class Duel {
 
 		// Somebody else
 		Mob husk = this.husk(3, 7);
-		int waited = this.test.waitUntil(level -> !husk.isAlive(), 400);
+		int waited = this.test.waitUntil(level -> {
+			// Her blows carry it off. One with a will of its own would walk back.
+			if (husk.isAlive() && husk.distanceTo(DeathTest.player(level)) > 12) {
+				Props.put(husk, this.stage.add(3, 0, 7));
+			}
+			return !husk.isAlive();
+		}, 400);
 		check(waited >= 0, "whoever bothers her friends does not live long: %d ticks", waited);
 		this.test.ask(level -> {
 			Widow widow = Game.settle(level, Content.WIDOW, this.spot(-4, 0, 9), 180, one -> {
